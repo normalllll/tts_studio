@@ -1,0 +1,150 @@
+name: Set up Flutter and Rust
+description: Install pinned SDKs and cache dependencies and native compilation.
+inputs:
+  platform:
+    description: Build platform (separates SDK and compiler caches)
+    required: true
+  flutter-version:
+    description: Exact Flutter version
+    required: false
+    default: '3.50.2'
+  rust-targets:
+    description: Additional Rust targets required by the build
+    required: false
+    default: ''
+  flutter:
+    description: Install Flutter and restore its dependencies ('true' or 'false')
+    required: false
+    default: 'true'
+  compiler-cache:
+    description: Route Rust and C++ compilation through sccache ('true' or 'false')
+    required: false
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Read Rust version
+      id: rust-version
+      shell: pwsh
+      run: |
+        $match = Select-String -LiteralPath rust/rust-toolchain.toml -Pattern '^channel = "([^"]*)"'
+        if (-not $match) { throw 'No channel in rust/rust-toolchain.toml' }
+        "version=$($match.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
+
+    - name: Install Rust
+      uses: actions-rust-lang/setup-rust-toolchain@v1
+      with:
+        toolchain: ${{ steps.rust-version.outputs.version }}
+        target: ${{ inputs.rust-targets }}
+        rust-src-dir: rust
+        components: rustfmt, clippy
+        cache: false
+        rustflags: ''
+
+    # Native Assets supplies its own --target-dir (including temporary paths on
+    # Windows), so caching rust/target would not cache Flutter's Rust builds.
+    - name: Cache Cargo downloads
+      id: cargo-cache
+      uses: actions/cache@v5
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/registry/src
+          ~/.cargo/git/db
+        key: cargo-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.platform }}-${{ hashFiles('rust/Cargo.lock', 'rust/rust-toolchain.toml') }}
+        restore-keys: |
+          cargo-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.platform }}-
+
+    - name: Set up compiler cache
+      if: inputs.compiler-cache == 'true'
+      uses: mozilla-actions/sccache-action@v0.0.11
+      with:
+        version: v0.16.0
+
+    - name: Enable compiler cache
+      if: inputs.compiler-cache == 'true'
+      shell: bash
+      run: |
+        echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+        echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+        echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        echo "SCCACHE_GHA_VERSION=tts-studio-v1-${{ inputs.platform }}" >> "$GITHUB_ENV"
+        # CMake builds of the engines and the converter go through the same cache.
+        echo "CMAKE_C_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"
+        echo "CMAKE_CXX_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"
+
+    - name: Connect Native Assets to compiler cache
+      if: inputs.compiler-cache == 'true'
+      shell: bash
+      run: |
+        # Hooks filter RUSTC_WRAPPER and the GHA credentials out of their env.
+        # Start the daemon here with credentials; Cargo hooks use its local socket.
+        # Keep credentials out of hook inputs and verbose Cargo environment logs.
+        SCCACHE_IDLE_TIMEOUT=0 sccache --start-server
+        mkdir -p .cargo
+        if [ -f .cargo/config.toml ] || [ -f .cargo/config ]; then
+          echo "A Cargo config already exists; merge the CI wrapper settings explicitly."
+          exit 1
+        fi
+        printf '[build]\nrustc-wrapper = "sccache"\nincremental = false\n' > .cargo/config.toml
+
+    - name: Prefetch Rust dependencies with retries
+      shell: bash
+      env:
+        RUST_VERSION: ${{ steps.rust-version.outputs.version }}
+        RUST_TARGETS: ${{ inputs.rust-targets }}
+        CARGO_NET_RETRY: '5'
+        CARGO_HTTP_TIMEOUT: '120'
+      run: |
+        args=(--locked --manifest-path rust/Cargo.toml)
+        if [ -n "$RUST_TARGETS" ]; then
+          IFS=',' read -r -a targets <<< "$RUST_TARGETS"
+          for target in "${targets[@]}"; do
+            if [ -n "$target" ]; then
+              args+=(--target "$target")
+            fi
+          done
+        fi
+        # Native Assets buffers Cargo output until its hook completes. Fetch
+        # first so download failures and retries are visible in the CI log.
+        cargo +"$RUST_VERSION" fetch "${args[@]}"
+
+    - name: Set up Flutter
+      if: inputs.flutter == 'true'
+      id: flutter
+      uses: subosito/flutter-action@v2
+      with:
+        channel: stable
+        flutter-version: ${{ inputs.flutter-version }}
+        cache: true
+        pub-cache: true
+        cache-key: flutter-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.flutter-version }}-${{ inputs.platform }}
+        # pubspec.lock is not tracked, so the pubspec stands in for it.
+        pub-cache-key: pub-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.flutter-version }}-${{ hashFiles('pubspec.yaml') }}
+
+    - name: Restore Flutter dependencies
+      if: inputs.flutter == 'true'
+      shell: pwsh
+      run: flutter pub get
+
+    - name: Summarize dependency caches
+      shell: bash
+      env:
+        FLUTTER_HIT: ${{ steps.flutter.outputs.CACHE-HIT }}
+        PUB_HIT: ${{ steps.flutter.outputs.PUB-CACHE-HIT }}
+        CARGO_HIT: ${{ steps.cargo-cache.outputs.cache-hit }}
+      run: |
+        {
+          echo "### ${{ inputs.platform }} caches"
+          echo "| Cache | Exact hit |"
+          echo "| --- | --- |"
+          if [ "${{ inputs.flutter }}" = true ]; then
+            echo "| Flutter SDK | ${FLUTTER_HIT:-false} |"
+            echo "| Pub packages | ${PUB_HIT:-false} |"
+          fi
+          echo "| Cargo downloads | ${CARGO_HIT:-false} |"
+          echo ""
+          echo "Rust: ${{ steps.rust-version.outputs.version }}. Compiler statistics appear in the sccache post step."
+          echo "Tag caches are isolated; run this workflow on the default branch to warm reusable caches."
+        } >> "$GITHUB_STEP_SUMMARY"

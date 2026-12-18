@@ -1,0 +1,1873 @@
+///
+/// Generated file. Do not edit.
+///
+// coverage:ignore-file
+// ignore_for_file: type=lint, unused_import
+
+part of 'translations.g.dart';
+
+// Path: <root>
+typedef TranslationsEn = Translations; // ignore: unused_element
+
+class Translations with BaseTranslations<AppLocale, Translations> {
+  /// Returns the current translations of the given [context].
+  ///
+  /// Usage:
+  /// final t = Translations.of(context);
+  static Translations of(BuildContext context) =>
+      InheritedLocaleData.of<AppLocale, Translations>(context).translations;
+
+  /// You can call this constructor and build your own translation instance of this locale.
+  /// Constructing via the enum [AppLocale.build] is preferred.
+  Translations({
+    Map<String, Node>? overrides,
+    PluralResolver? cardinalResolver,
+    PluralResolver? ordinalResolver,
+    TranslationMetadata<AppLocale, Translations>? meta,
+  }) : assert(
+         overrides == null,
+         'Set "translation_overrides: true" in order to enable this feature.',
+       ),
+       _meta =
+           meta ??
+           TranslationMetadata(
+             locale: AppLocale.en,
+             overrides: overrides ?? {},
+             cardinalResolver: cardinalResolver,
+             ordinalResolver: ordinalResolver,
+           ) {
+    _meta.setFlatMapFunction(_flatMapFunction);
+  }
+
+  /// Metadata for the translations of <en>.
+  final TranslationMetadata<AppLocale, Translations> _meta;
+  @override
+  TranslationMetadata<AppLocale, Translations> get $meta => _meta;
+
+  /// Access flat map
+  dynamic operator [](String key) => _meta.getTranslation(key);
+
+  late final Translations _root = this; // ignore: unused_field
+
+  Translations $copyWith({
+    TranslationMetadata<AppLocale, Translations>? meta,
+  }) => Translations(meta: meta ?? this.$meta);
+
+  // Translations
+  late final Translations$common$en common = Translations$common$en.internal(
+    _root,
+  );
+  late final Translations$frost$en frost = Translations$frost$en.internal(
+    _root,
+  );
+  late final Translations$app$en app = Translations$app$en.internal(_root);
+  late final Translations$logs$en logs = Translations$logs$en.internal(_root);
+  late final Translations$synthesis$en synthesis =
+      Translations$synthesis$en.internal(_root);
+  late final Translations$params$en params = Translations$params$en.internal(
+    _root,
+  );
+  late final Translations$engines$en engines = Translations$engines$en.internal(
+    _root,
+  );
+  late final Translations$library$en library = Translations$library$en.internal(
+    _root,
+  );
+  late final Translations$history$en history = Translations$history$en.internal(
+    _root,
+  );
+  late final Translations$jianying$en jianying =
+      Translations$jianying$en.internal(_root);
+  late final Translations$settings$en settings =
+      Translations$settings$en.internal(_root);
+}
+
+// Path: common
+class Translations$common$en {
+  Translations$common$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Cancel'
+  String get cancel => 'Cancel';
+
+  /// en: 'Delete'
+  String get delete => 'Delete';
+
+  /// en: 'Apply'
+  String get apply => 'Apply';
+
+  /// en: 'Save'
+  String get save => 'Save';
+
+  /// en: 'Undo'
+  String get undo => 'Undo';
+
+  /// en: 'Off'
+  String get off => 'Off';
+
+  /// en: 'Play'
+  String get play => 'Play';
+
+  /// en: 'Pause'
+  String get pause => 'Pause';
+
+  /// en: 'Refresh'
+  String get refresh => 'Refresh';
+
+  /// en: 'Copy all'
+  String get copyAll => 'Copy all';
+
+  /// en: 'Restore default'
+  String get restoreDefault => 'Restore default';
+
+  /// en: 'Rescan'
+  String get rescan => 'Rescan';
+
+  /// en: 'Start engine'
+  String get startEngine => 'Start engine';
+
+  /// en: 'Engine'
+  String get engine => 'Engine';
+
+  /// en: 'Address'
+  String get address => 'Address';
+
+  /// en: 'Running'
+  String get running => 'Running';
+
+  /// en: 'Failed'
+  String get failed => 'Failed';
+
+  /// en: 'Stopped'
+  String get stopped => 'Stopped';
+
+  /// en: 'Shared'
+  String get shared => 'Shared';
+
+  /// en: 'No logs yet'
+  String get noLogs => 'No logs yet';
+
+  /// en: 'Refresh failed: $error'
+  String refreshFailed({required Object error}) => 'Refresh failed: ${error}';
+
+  /// en: ', '
+  String get listSeparator => ', ';
+}
+
+// Path: frost
+class Translations$frost$en {
+  Translations$frost$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Retry'
+  String get retry => 'Retry';
+
+  /// en: '(one) {Retry in $n second} (other) {Retry in $n seconds}'
+  String retryAfter({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: 'Retry in ${n} second',
+        other: 'Retry in ${n} seconds',
+      );
+
+  /// en: 'Something went wrong'
+  String get error => 'Something went wrong';
+
+  /// en: 'Error details'
+  String get errorDetails => 'Error details';
+
+  /// en: 'Copy details'
+  String get copyDetails => 'Copy details';
+
+  /// en: 'Copied'
+  String get copied => 'Copied';
+
+  /// en: 'Loading'
+  String get loading => 'Loading';
+
+  /// en: 'Done'
+  String get actionSucceeded => 'Done';
+
+  /// en: 'Action failed'
+  String get actionFailed => 'Action failed';
+
+  /// en: 'Failed to load'
+  String get loadFailed => 'Failed to load';
+
+  /// en: 'No more items'
+  String get noMoreItems => 'No more items';
+
+  /// en: 'Nothing here yet'
+  String get noItems => 'Nothing here yet';
+
+  /// en: 'Pull to refresh'
+  String get pullToRefresh => 'Pull to refresh';
+
+  /// en: 'Release to refresh'
+  String get releaseToRefresh => 'Release to refresh';
+
+  /// en: 'Refreshing'
+  String get refreshing => 'Refreshing';
+
+  /// en: 'Refreshed'
+  String get refreshComplete => 'Refreshed';
+
+  /// en: 'Refresh failed'
+  String get refreshFailed => 'Refresh failed';
+
+  /// en: 'Previous'
+  String get previous => 'Previous';
+
+  /// en: 'Next'
+  String get next => 'Next';
+
+  /// en: 'Back'
+  String get back => 'Back';
+
+  /// en: 'More'
+  String get more => 'More';
+
+  /// en: 'Expand navigation'
+  String get expandNavigation => 'Expand navigation';
+
+  /// en: 'Collapse navigation'
+  String get collapseNavigation => 'Collapse navigation';
+
+  /// en: '(one) {$n item} (other) {$n items}'
+  String navigationItems({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} item',
+        other: '${n} items',
+      );
+
+  /// en: ', '
+  String get navigationSeparator => ', ';
+
+  /// en: 'Clear text'
+  String get clearText => 'Clear text';
+
+  /// en: 'Search'
+  String get search => 'Search';
+
+  /// en: 'No results for “$query”'
+  String noResults({required Object query}) => 'No results for “${query}”';
+
+  /// en: 'Clear search'
+  String get clearSearch => 'Clear search';
+
+  /// en: 'Dismiss'
+  String get dismiss => 'Dismiss';
+
+  /// en: 'Show more'
+  String get expandText => 'Show more';
+
+  /// en: 'Show less'
+  String get collapseText => 'Show less';
+
+  /// en: 'All'
+  String get showAll => 'All';
+
+  /// en: 'Copy'
+  String get copy => 'Copy';
+
+  /// en: 'Reset'
+  String get clearAll => 'Reset';
+
+  /// en: 'Show password'
+  String get showPassword => 'Show password';
+
+  /// en: 'Hide password'
+  String get hidePassword => 'Hide password';
+
+  /// en: 'Choose date'
+  String get chooseDate => 'Choose date';
+
+  /// en: 'Choose time'
+  String get chooseTime => 'Choose time';
+
+  /// en: 'Increase'
+  String get increment => 'Increase';
+
+  /// en: 'Decrease'
+  String get decrement => 'Decrease';
+
+  /// en: 'Drag to reorder'
+  String get reorderHandle => 'Drag to reorder';
+
+  /// en: 'Ascending'
+  String get sortAscending => 'Ascending';
+
+  /// en: 'Descending'
+  String get sortDescending => 'Descending';
+
+  /// en: 'Loop'
+  String get loop => 'Loop';
+
+  /// en: 'Mute'
+  String get mute => 'Mute';
+
+  /// en: 'Unmute'
+  String get unmute => 'Unmute';
+
+  /// en: 'Full screen'
+  String get fullscreen => 'Full screen';
+
+  /// en: 'Exit full screen'
+  String get exitFullscreen => 'Exit full screen';
+
+  /// en: 'Minimize'
+  String get minimize => 'Minimize';
+
+  /// en: 'Maximize'
+  String get maximize => 'Maximize';
+
+  /// en: 'Restore'
+  String get restore => 'Restore';
+
+  /// en: 'Close'
+  String get close => 'Close';
+
+  /// en: 'Clear'
+  String get clear => 'Clear';
+
+  /// en: 'Choose'
+  String get choose => 'Choose';
+
+  /// en: 'Show in folder'
+  String get showInFolder => 'Show in folder';
+
+  /// en: '(one) {$n selected} (other) {$n selected}'
+  String selectedCount({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} selected',
+        other: '${n} selected',
+      );
+
+  /// en: 'Page $page of $total'
+  String pageOf({required Object page, required Object total}) =>
+      'Page ${page} of ${total}';
+
+  /// en: 'Select all'
+  String get selectAll => 'Select all';
+
+  /// en: 'Done'
+  String get done => 'Done';
+
+  /// en: 'Queued'
+  String get taskQueued => 'Queued';
+
+  /// en: 'In progress'
+  String get taskRunning => 'In progress';
+
+  /// en: 'Paused'
+  String get taskPaused => 'Paused';
+
+  /// en: 'Completed'
+  String get taskCompleted => 'Completed';
+
+  /// en: 'Cancelled'
+  String get taskCancelled => 'Cancelled';
+
+  /// en: 'Remove'
+  String get remove => 'Remove';
+
+  /// en: 'Playback position'
+  String get seek => 'Playback position';
+
+  /// en: 'Live'
+  String get live => 'Live';
+
+  /// en: '(one) {Show $n reply} (other) {Show $n replies}'
+  String showReplies({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: 'Show ${n} reply',
+        other: 'Show ${n} replies',
+      );
+}
+
+// Path: app
+class Translations$app$en {
+  Translations$app$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Synthesis'
+  String get synthesis => 'Synthesis';
+
+  /// en: 'Engines'
+  String get engines => 'Engines';
+
+  /// en: 'Library'
+  String get library => 'Library';
+
+  /// en: 'Jianying'
+  String get jianying => 'Jianying';
+
+  /// en: 'History'
+  String get history => 'History';
+
+  /// en: 'Settings'
+  String get settings => 'Settings';
+
+  /// en: 'Logs'
+  String get logs => 'Logs';
+
+  /// en: 'Starting'
+  String get starting => 'Starting';
+
+  /// en: 'Startup failed: $error'
+  String startupFailed({required Object error}) => 'Startup failed: ${error}';
+
+  /// en: 'Number of engines ready'
+  String get readyEnginesHint => 'Number of engines ready';
+
+  /// en: '(one) {$n engine ready} (other) {$n engines ready}'
+  String readyEngines({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} engine ready',
+        other: '${n} engines ready',
+      );
+
+  /// en: 'Local gateway'
+  String get gateway => 'Local gateway';
+
+  /// en: 'Gateway :$port'
+  String gatewayPort({required Object port}) => 'Gateway :${port}';
+
+  /// en: 'Gateway off'
+  String get gatewayOff => 'Gateway off';
+}
+
+// Path: logs
+class Translations$logs$en {
+  Translations$logs$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Log source'
+  String get source => 'Log source';
+
+  /// en: 'All'
+  String get all => 'All';
+
+  /// en: 'Engines'
+  String get engines => 'Engines';
+
+  /// en: 'Logs copied'
+  String get copied => 'Logs copied';
+}
+
+// Path: synthesis
+class Translations$synthesis$en {
+  Translations$synthesis$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'No engines available'
+  String get noEngines => 'No engines available';
+
+  /// en: 'Put a plugin containing engine.json in an engine folder, then rescan on the Engines page.'
+  String get noEnginesHint =>
+      'Put a plugin containing engine.json in an engine folder, then rescan on the Engines page.';
+
+  /// en: 'Go to Engines'
+  String get goToEngines => 'Go to Engines';
+
+  /// en: '$count queued'
+  String queued({required Object count}) => '${count} queued';
+
+  /// en: 'Engine settings'
+  String get engineSettings => 'Engine settings';
+
+  /// en: 'Recent'
+  String get recent => 'Recent';
+
+  /// en: 'Generated audio appears here'
+  String get recentEmpty => 'Generated audio appears here';
+
+  /// en: 'Engine not ready'
+  String get engineNotReady => 'Engine not ready';
+
+  /// en: 'Enter some text'
+  String get enterText => 'Enter some text';
+
+  /// en: '(one) {Over the $n-character limit} (other) {Over the $n-character limit}'
+  String overLimit({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: 'Over the ${n}-character limit',
+        other: 'Over the ${n}-character limit',
+      );
+
+  /// en: 'Complete these parameters: $names'
+  String completeParams({required Object names}) =>
+      'Complete these parameters: ${names}';
+
+  /// en: 'Starting: $message'
+  String engineStarting({required Object message}) => 'Starting: ${message}';
+
+  /// en: 'loading'
+  String get loading => 'loading';
+
+  /// en: 'Engine failed: $message'
+  String engineFailed({required Object message}) => 'Engine failed: ${message}';
+
+  /// en: 'unknown error'
+  String get unknownError => 'unknown error';
+
+  /// en: 'Generation failed'
+  String get generationFailed => 'Generation failed';
+
+  /// en: 'Enter the text to speak'
+  String get textPlaceholder => 'Enter the text to speak';
+
+  /// en: '(one) {$n char} (other) {$n chars}'
+  String characters({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} char',
+        other: '${n} chars',
+      );
+
+  /// en: 'Clear'
+  String get clearText => 'Clear';
+
+  /// en: 'Cancelling'
+  String get cancelling => 'Cancelling';
+
+  /// en: 'Generate'
+  String get generate => 'Generate';
+
+  /// en: 'Elapsed ${seconds}s'
+  String elapsed({required Object seconds}) => 'Elapsed ${seconds}s';
+}
+
+// Path: params
+class Translations$params$en {
+  Translations$params$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Parameters'
+  String get title => 'Parameters';
+
+  /// en: 'Refresh parameters and library'
+  String get refresh => 'Refresh parameters and library';
+
+  /// en: 'Parameters refreshed'
+  String get refreshed => 'Parameters refreshed';
+
+  /// en: 'Reset all to defaults'
+  String get resetAll => 'Reset all to defaults';
+
+  /// en: 'All parameters reset to defaults'
+  String get allReset => 'All parameters reset to defaults';
+
+  /// en: 'Parameters appear once the engine is ready'
+  String get waiting => 'Parameters appear once the engine is ready';
+
+  /// en: 'The engine provides the parameters, defaults and descriptions after it starts.'
+  String get waitingHint =>
+      'The engine provides the parameters, defaults and descriptions after it starts.';
+
+  /// en: 'This engine has no adjustable parameters'
+  String get none => 'This engine has no adjustable parameters';
+
+  /// en: 'Presets'
+  String get presets => 'Presets';
+
+  /// en: 'Apply preset'
+  String get applyPreset => 'Apply preset';
+
+  /// en: 'Applied preset “$name”'
+  String presetApplied({required Object name}) => 'Applied preset “${name}”';
+
+  /// en: 'Delete preset'
+  String get deletePreset => 'Delete preset';
+
+  /// en: 'Deleted preset “$name”'
+  String presetDeleted({required Object name}) => 'Deleted preset “${name}”';
+
+  /// en: 'Save current parameters as preset'
+  String get saveAsPreset => 'Save current parameters as preset';
+
+  /// en: 'Save preset'
+  String get savePreset => 'Save preset';
+
+  /// en: 'Preset name'
+  String get presetName => 'Preset name';
+
+  /// en: 'Updated preset “$name”'
+  String presetUpdated({required Object name}) => 'Updated preset “${name}”';
+
+  /// en: 'Saved preset “$name”'
+  String presetSaved({required Object name}) => 'Saved preset “${name}”';
+
+  /// en: 'Advanced parameters · $count'
+  String advanced({required Object count}) => 'Advanced parameters · ${count}';
+
+  /// en: 'Reset to default'
+  String get resetOne => 'Reset to default';
+
+  /// en: 'The engine decides. Click to set it yourself.'
+  String get autoOn => 'The engine decides. Click to set it yourself.';
+
+  /// en: 'Let the engine decide'
+  String get autoOff => 'Let the engine decide';
+
+  /// en: 'Auto'
+  String get auto => 'Auto';
+
+  /// en: 'Preview'
+  String get preview => 'Preview';
+
+  /// en: 'Choose a folder'
+  String get chooseFolder => 'Choose a folder';
+
+  /// en: 'Choose a file'
+  String get chooseFile => 'Choose a file';
+
+  /// en: 'None'
+  String get noAsset => 'None';
+
+  /// en: 'Not in the library'
+  String get notInLibrary => 'Not in the library';
+
+  /// en: 'Choose a WAV file'
+  String get chooseWav => 'Choose a WAV file';
+
+  /// en: 'The library has no reference audio yet. You can choose a WAV file directly.'
+  String get noReferences =>
+      'The library has no reference audio yet. You can choose a WAV file directly.';
+
+  /// en: 'The library has no matching assets yet.'
+  String get noAssets => 'The library has no matching assets yet.';
+
+  /// en: 'Required'
+  String get required => 'Required';
+
+  /// en: 'Must be at least $min'
+  String tooSmall({required Object min}) => 'Must be at least ${min}';
+
+  /// en: 'Must be at most $max'
+  String tooLarge({required Object max}) => 'Must be at most ${max}';
+
+  /// en: 'Enter a number'
+  String get notNumber => 'Enter a number';
+
+  /// en: 'Choose again'
+  String get chooseAgain => 'Choose again';
+}
+
+// Path: engines
+class Translations$engines$en {
+  Translations$engines$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Not started'
+  String get notStarted => 'Not started';
+
+  /// en: 'Starting'
+  String get starting => 'Starting';
+
+  /// en: 'Generating'
+  String get generating => 'Generating';
+
+  /// en: 'Ready'
+  String get ready => 'Ready';
+
+  /// en: 'Stopping'
+  String get stopping => 'Stopping';
+
+  /// en: 'Stop an engine that is in use?'
+  String get stopBusyTitle => 'Stop an engine that is in use?';
+
+  /// en: '$names: generating or has queued requests. The limit on running engines has been reached, so starting this engine stops it and cancels those requests.'
+  String stopBusyMessage({required Object names}) =>
+      '${names}: generating or has queued requests. The limit on running engines has been reached, so starting this engine stops it and cancels those requests.';
+
+  /// en: 'Stop and start'
+  String get stopAndStart => 'Stop and start';
+
+  /// en: 'Engine folders rescanned'
+  String get rescanned => 'Engine folders rescanned';
+
+  /// en: '(one) {Scan finished with $n problem} (other) {Scan finished with $n problems}'
+  String scanProblems({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: 'Scan finished with ${n} problem',
+        other: 'Scan finished with ${n} problems',
+      );
+
+  /// en: 'Engines · $count'
+  String title({required Object count}) => 'Engines · ${count}';
+
+  /// en: 'Could not read the engine list: $error'
+  String listFailed({required Object error}) =>
+      'Could not read the engine list: ${error}';
+
+  /// en: 'Reading engines'
+  String get reading => 'Reading engines';
+
+  /// en: 'No engines found'
+  String get noneFound => 'No engines found';
+
+  /// en: 'Put engine plugins in an engine folder (one folder per plugin, containing engine.json), then rescan.'
+  String get noneFoundHint =>
+      'Put engine plugins in an engine folder (one folder per plugin, containing engine.json), then rescan.';
+
+  /// en: 'Select an engine'
+  String get select => 'Select an engine';
+
+  /// en: 'Launch settings'
+  String get launchSettings => 'Launch settings';
+
+  /// en: 'Restart the engine to apply changes'
+  String get restartToApply => 'Restart the engine to apply changes';
+
+  /// en: 'Runtime'
+  String get runtimeInfo => 'Runtime';
+
+  /// en: 'Process'
+  String get process => 'Process';
+
+  /// en: 'Parameters'
+  String get parameters => 'Parameters';
+
+  /// en: '(one) {$n} (other) {$n}'
+  String parameterCount({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n}',
+        other: '${n}',
+      );
+
+  /// en: 'Plugin folder'
+  String get pluginFolder => 'Plugin folder';
+
+  /// en: 'Homepage'
+  String get homepage => 'Homepage';
+
+  /// en: 'Restart'
+  String get restart => 'Restart';
+
+  /// en: 'Stop'
+  String get stop => 'Stop';
+
+  /// en: 'Start'
+  String get start => 'Start';
+
+  /// en: 'How it runs'
+  String get runMode => 'How it runs';
+
+  /// en: 'Mode'
+  String get mode => 'Mode';
+
+  /// en: 'Managed by Studio'
+  String get managed => 'Managed by Studio';
+
+  /// en: 'External service'
+  String get external => 'External service';
+
+  /// en: 'Studio starts and stops the engine process, and ends it when Studio exits.'
+  String get managedHint =>
+      'Studio starts and stops the engine process, and ends it when Studio exits.';
+
+  /// en: 'Connect to an already running service that implements the engine protocol.'
+  String get externalHint =>
+      'Connect to an already running service that implements the engine protocol.';
+
+  /// en: 'Service URL'
+  String get serviceUrl => 'Service URL';
+
+  /// en: 'Start with Studio'
+  String get autoStart => 'Start with Studio';
+
+  /// en: 'Start this engine when Studio opens.'
+  String get autoStartHint => 'Start this engine when Studio opens.';
+
+  /// en: 'Start on request'
+  String get onDemand => 'Start on request';
+
+  /// en: 'If the engine is not running, a Jianying or gateway request starts it and waits until it is ready. When the running-engine limit is reached, the request fails and no other engine is stopped.'
+  String get onDemandHint =>
+      'If the engine is not running, a Jianying or gateway request starts it and waits until it is ready. When the running-engine limit is reached, the request fails and no other engine is stopped.';
+
+  /// en: 'Engine log'
+  String get log => 'Engine log';
+}
+
+// Path: library
+class Translations$library$en {
+  Translations$library$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Reference audio'
+  String get kindReference => 'Reference audio';
+
+  /// en: 'Qwen3 voice'
+  String get kindQwen3Voice => 'Qwen3 voice';
+
+  /// en: 'Irodori LoRA'
+  String get kindIrodoriLora => 'Irodori LoRA';
+
+  /// en: 'Speaker embedding'
+  String get kindSpeakerEmbedding => 'Speaker embedding';
+
+  /// en: 'Condition vector'
+  String get kindGptCondition => 'Condition vector';
+
+  /// en: 'S2Mel LoRA'
+  String get kindS2melLora => 'S2Mel LoRA';
+
+  /// en: 'Unspecified'
+  String get unspecified => 'Unspecified';
+
+  /// en: 'Chinese'
+  String get chinese => 'Chinese';
+
+  /// en: 'Japanese'
+  String get japanese => 'Japanese';
+
+  /// en: 'English'
+  String get english => 'English';
+
+  /// en: 'Korean'
+  String get korean => 'Korean';
+
+  /// en: 'German'
+  String get german => 'German';
+
+  /// en: 'French'
+  String get french => 'French';
+
+  /// en: 'Russian'
+  String get russian => 'Russian';
+
+  /// en: 'Portuguese'
+  String get portuguese => 'Portuguese';
+
+  /// en: 'Spanish'
+  String get spanish => 'Spanish';
+
+  /// en: 'Italian'
+  String get italian => 'Italian';
+
+  /// en: 'Import $kind…'
+  String importKind({required Object kind}) => 'Import ${kind}…';
+
+  /// en: 'Import $kind'
+  String importTitle({required Object kind}) => 'Import ${kind}';
+
+  /// en: 'Choose $kind'
+  String chooseKind({required Object kind}) => 'Choose ${kind}';
+
+  /// en: 'Type'
+  String get type => 'Type';
+
+  /// en: 'All types'
+  String get allTypes => 'All types';
+
+  /// en: 'All engines'
+  String get allEngines => 'All engines';
+
+  /// en: 'Open library folder'
+  String get openFolder => 'Open library folder';
+
+  /// en: 'Import'
+  String get import => 'Import';
+
+  /// en: 'Could not read the library: $error'
+  String readFailed({required Object error}) =>
+      'Could not read the library: ${error}';
+
+  /// en: 'Reading the library'
+  String get reading => 'Reading the library';
+
+  /// en: 'The library is empty'
+  String get empty => 'The library is empty';
+
+  /// en: 'Use Import to add reference audio, LoRAs, embeddings or voice packs.'
+  String get emptyHint =>
+      'Use Import to add reference audio, LoRAs, embeddings or voice packs.';
+
+  /// en: '(one) {$n folder could not be read} (other) {$n folders could not be read}'
+  String unreadable({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} folder could not be read',
+        other: '${n} folders could not be read',
+      );
+
+  /// en: 'No assets match the filters'
+  String get noMatches => 'No assets match the filters';
+
+  /// en: 'Delete asset?'
+  String get deleteTitle => 'Delete asset?';
+
+  /// en: 'The folder of “$name” will be permanently deleted. This cannot be undone.'
+  String deleteMessage({required Object name}) =>
+      'The folder of “${name}” will be permanently deleted. This cannot be undone.';
+
+  /// en: 'Deleted “$name”'
+  String deleted({required Object name}) => 'Deleted “${name}”';
+
+  /// en: 'Open in File Explorer'
+  String get openInExplorer => 'Open in File Explorer';
+
+  /// en: 'Delete asset'
+  String get deleteAsset => 'Delete asset';
+
+  /// en: 'Imported “$name”'
+  String imported({required Object name}) => 'Imported “${name}”';
+
+  /// en: 'Name'
+  String get name => 'Name';
+
+  /// en: 'Reference text'
+  String get referenceText => 'Reference text';
+
+  /// en: 'What is said in the audio, word for word. Optional.'
+  String get referenceTextHelp =>
+      'What is said in the audio, word for word. Optional.';
+
+  /// en: 'Language'
+  String get language => 'Language';
+
+  /// en: 'Base model'
+  String get baseModel => 'Base model';
+
+  /// en: 'Unknown'
+  String get unknownModel => 'Unknown';
+
+  /// en: 'Engines skip the compatibility check'
+  String get unknownModelHint => 'Engines skip the compatibility check';
+}
+
+// Path: history
+class Translations$history$en {
+  Translations$history$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Search text or engine'
+  String get searchPlaceholder => 'Search text or engine';
+
+  /// en: 'Source'
+  String get source => 'Source';
+
+  /// en: 'All'
+  String get all => 'All';
+
+  /// en: 'Manual'
+  String get manual => 'Manual';
+
+  /// en: 'Could not read the history: $error'
+  String readFailed({required Object error}) =>
+      'Could not read the history: ${error}';
+
+  /// en: 'Reading the history'
+  String get reading => 'Reading the history';
+
+  /// en: 'No history yet'
+  String get empty => 'No history yet';
+
+  /// en: 'Audio from manual synthesis, Jianying dubbing and the API is saved here.'
+  String get emptyHint =>
+      'Audio from manual synthesis, Jianying dubbing and the API is saved here.';
+
+  /// en: '(one) {$n clip · $duration total} (other) {$n clips · $duration total}'
+  String summary({required num n, required Object duration}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} clip · ${duration} total',
+        other: '${n} clips · ${duration} total',
+      );
+
+  /// en: '$month/$day $time'
+  String date({
+    required Object month,
+    required Object day,
+    required Object time,
+  }) => '${month}/${day} ${time}';
+
+  /// en: 'Delete this record?'
+  String get deleteTitle => 'Delete this record?';
+
+  /// en: 'The record and its audio file will be permanently deleted. This cannot be undone.'
+  String get deleteMessage =>
+      'The record and its audio file will be permanently deleted. This cannot be undone.';
+
+  /// en: 'Record deleted'
+  String get deleted => 'Record deleted';
+
+  /// en: 'Delete failed: $error'
+  String deleteFailed({required Object error}) => 'Delete failed: ${error}';
+
+  /// en: 'took ${seconds}s'
+  String elapsed({required Object seconds}) => 'took ${seconds}s';
+
+  /// en: 'seed $seed'
+  String seed({required Object seed}) => 'seed ${seed}';
+
+  /// en: 'Hide parameters'
+  String get hideParams => 'Hide parameters';
+
+  /// en: 'Show parameters'
+  String get showParams => 'Show parameters';
+
+  /// en: 'Reuse text and parameters'
+  String get reuse => 'Reuse text and parameters';
+
+  /// en: 'Waveform'
+  String get waveform => 'Waveform';
+}
+
+// Path: jianying
+class Translations$jianying$en {
+  Translations$jianying$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Jianying dubbing'
+  String get title => 'Jianying dubbing';
+
+  /// en: 'Jianying’s text-to-speech uses your local engine: pick any reading voice in Jianying, and the settings below decide the actual voice and parameters.'
+  String get intro =>
+      'Jianying’s text-to-speech uses your local engine: pick any reading voice in Jianying, and the settings below decide the actual voice and parameters.';
+
+  /// en: 'Gateway running'
+  String get stepGateway => 'Gateway running';
+
+  /// en: 'Voice engine ready'
+  String get stepEngine => 'Voice engine ready';
+
+  /// en: 'Jianying injected'
+  String get stepInjected => 'Jianying injected';
+
+  /// en: 'Endpoints'
+  String get interface => 'Endpoints';
+
+  /// en: 'Stop gateway'
+  String get stopGateway => 'Stop gateway';
+
+  /// en: 'Start gateway'
+  String get startGateway => 'Start gateway';
+
+  /// en: 'Injected'
+  String get injected => 'Injected';
+
+  /// en: 'Injecting'
+  String get injecting => 'Injecting';
+
+  /// en: 'Not responding'
+  String get unresponsive => 'Not responding';
+
+  /// en: 'Not connected'
+  String get offline => 'Not connected';
+
+  /// en: 'Jianying injection'
+  String get injection => 'Jianying injection';
+
+  /// en: 'Jianying process'
+  String get process => 'Jianying process';
+
+  /// en: 'Gateway port'
+  String get port => 'Gateway port';
+
+  /// en: 'Inject again'
+  String get reinject => 'Inject again';
+
+  /// en: 'Inject into Jianying'
+  String get inject => 'Inject into Jianying';
+
+  /// en: 'Voice engine'
+  String get voiceEngine => 'Voice engine';
+
+  /// en: 'Save to history'
+  String get saveHistory => 'Save to history';
+
+  /// en: 'Audio made for Jianying is also recorded on the History page, so you can replay and reuse it.'
+  String get saveHistoryHint =>
+      'Audio made for Jianying is also recorded on the History page, so you can replay and reuse it.';
+
+  /// en: 'Choose an engine first.'
+  String get chooseEngine => 'Choose an engine first.';
+
+  /// en: 'Parameters can be edited once the engine is ready. While it is not running, Jianying tasks fail unless “Start on request” is on for it on the Engines page.'
+  String get engineRequired =>
+      'Parameters can be edited once the engine is ready. While it is not running, Jianying tasks fail unless “Start on request” is on for it on the Engines page.';
+
+  /// en: 'Dubbing settings'
+  String get voiceSettings => 'Dubbing settings';
+
+  /// en: 'Use Synthesis parameters'
+  String get useDraft => 'Use Synthesis parameters';
+
+  /// en: 'The Synthesis page has a different engine selected. Switch it to this one first.'
+  String get draftMismatch =>
+      'The Synthesis page has a different engine selected. Switch it to this one first.';
+
+  /// en: 'Using the Synthesis parameters'
+  String get draftApplied => 'Using the Synthesis parameters';
+
+  /// en: 'Default parameters restored'
+  String get defaultsApplied => 'Default parameters restored';
+}
+
+// Path: settings
+class Translations$settings$en {
+  Translations$settings$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Appearance'
+  String get appearance => 'Appearance';
+
+  /// en: 'Gateway'
+  String get gateway => 'Gateway';
+
+  /// en: 'Engines'
+  String get engines => 'Engines';
+
+  /// en: 'Folders'
+  String get directories => 'Folders';
+
+  /// en: 'Settings'
+  String get title => 'Settings';
+
+  /// en: 'The settings file could not be read'
+  String get unreadableTitle => 'The settings file could not be read';
+
+  /// en: 'Defaults are in use; saving overwrites the file. $error'
+  String unreadableMessage({required Object error}) =>
+      'Defaults are in use; saving overwrites the file.\n${error}';
+
+  /// en: 'Language'
+  String get language => 'Language';
+
+  /// en: 'System'
+  String get languageSystem => 'System';
+
+  /// en: 'Display mode'
+  String get displayMode => 'Display mode';
+
+  /// en: 'System'
+  String get followSystem => 'System';
+
+  /// en: 'Light'
+  String get light => 'Light';
+
+  /// en: 'Dark'
+  String get dark => 'Dark';
+
+  /// en: 'Tone'
+  String get tone => 'Tone';
+
+  /// en: 'Neutral'
+  String get neutral => 'Neutral';
+
+  /// en: 'Cool'
+  String get cool => 'Cool';
+
+  /// en: 'Warm'
+  String get warm => 'Warm';
+
+  /// en: 'Following the system uses the neutral tone. You are editing the light mode accent.'
+  String get followSystemLight =>
+      'Following the system uses the neutral tone. You are editing the light mode accent.';
+
+  /// en: 'Following the system uses the neutral tone. You are editing the dark mode accent.'
+  String get followSystemDark =>
+      'Following the system uses the neutral tone. You are editing the dark mode accent.';
+
+  /// en: 'Light accent'
+  String get lightAccent => 'Light accent';
+
+  /// en: 'Dark accent'
+  String get darkAccent => 'Dark accent';
+
+  /// en: 'Pink'
+  String get accentPink => 'Pink';
+
+  /// en: 'Blue'
+  String get accentBlue => 'Blue';
+
+  /// en: 'Teal'
+  String get accentTeal => 'Teal';
+
+  /// en: 'Purple'
+  String get accentPurple => 'Purple';
+
+  /// en: 'Amber'
+  String get accentAmber => 'Amber';
+
+  /// en: 'Orange'
+  String get accentOrange => 'Orange';
+
+  /// en: 'Custom'
+  String get custom => 'Custom';
+
+  /// en: 'Current color'
+  String get currentColor => 'Current color';
+
+  /// en: '#$hex · Default'
+  String defaultColor({required Object hex}) => '#${hex} · Default';
+
+  /// en: 'Transparency effects are turned off in Windows, so the window does not show Mica.'
+  String get micaBlocked =>
+      'Transparency effects are turned off in Windows, so the window does not show Mica.';
+
+  /// en: 'Window background'
+  String get windowBackground => 'Window background';
+
+  /// en: 'Enter a 6-digit hex color, for example #FF5C9A'
+  String get invalidHex => 'Enter a 6-digit hex color, for example #FF5C9A';
+
+  /// en: 'This color has low contrast; text may be hard to read'
+  String get weakContrast =>
+      'This color has low contrast; text may be hard to read';
+
+  /// en: 'This color is too light to use in light mode'
+  String get tooLight => 'This color is too light to use in light mode';
+
+  /// en: 'This color is too dark to use in dark mode'
+  String get tooDark => 'This color is too dark to use in dark mode';
+
+  /// en: 'Custom light accent'
+  String get customLight => 'Custom light accent';
+
+  /// en: 'Custom dark accent'
+  String get customDark => 'Custom dark accent';
+
+  /// en: 'Use default'
+  String get useDefault => 'Use default';
+
+  /// en: 'Apply anyway'
+  String get applyAnyway => 'Apply anyway';
+
+  /// en: 'Preview'
+  String get preview => 'Preview';
+
+  /// en: 'Button preview'
+  String get buttonPreview => 'Button preview';
+
+  /// en: 'Hue'
+  String get hue => 'Hue';
+
+  /// en: 'Saturation'
+  String get saturation => 'Saturation';
+
+  /// en: 'Brightness'
+  String get brightness => 'Brightness';
+
+  /// en: 'Saved. Restart the gateway to apply.'
+  String get restartToApply => 'Saved. Restart the gateway to apply.';
+
+  /// en: 'Restart now'
+  String get restartNow => 'Restart now';
+
+  /// en: 'Restart the gateway to apply a new address or port. In LAN mode other devices can reach it, so mind the network you are on.'
+  String get gatewayFooter =>
+      'Restart the gateway to apply a new address or port. In LAN mode other devices can reach it, so mind the network you are on.';
+
+  /// en: 'Listen address'
+  String get listenAddress => 'Listen address';
+
+  /// en: 'This PC (127.0.0.1)'
+  String get localOnly => 'This PC (127.0.0.1)';
+
+  /// en: 'LAN (0.0.0.0)'
+  String get lan => 'LAN (0.0.0.0)';
+
+  /// en: 'Port'
+  String get port => 'Port';
+
+  /// en: 'Start gateway with Studio'
+  String get gatewayAutoStart => 'Start gateway with Studio';
+
+  /// en: 'One local HTTP API: POST /tts calls any ready engine, and Jianying injection goes through it too.'
+  String get gatewayHint =>
+      'One local HTTP API: POST /tts calls any ready engine, and Jianying injection goes through it too.';
+
+  /// en: 'Status'
+  String get status => 'Status';
+
+  /// en: 'Copy address'
+  String get copyAddress => 'Copy address';
+
+  /// en: 'Gateway address copied'
+  String get addressCopied => 'Gateway address copied';
+
+  /// en: '0 means no limit. At the limit, starting an engine by hand stops another one (asking first if it is in use); a start triggered by a request fails.'
+  String get limitFooter =>
+      '0 means no limit. At the limit, starting an engine by hand stops another one (asking first if it is in use); a start triggered by a request fails.';
+
+  /// en: 'Running engine limit'
+  String get runningLimit => 'Running engine limit';
+
+  /// en: 'Applies to every result from the Synthesis page, the gateway and Jianying: silence below 1% of the peak (about −40 dB) is cut from the start and end, keeping 0.1 s on each side. History and Jianying store the trimmed audio.'
+  String get trimFooter =>
+      'Applies to every result from the Synthesis page, the gateway and Jianying: silence below 1% of the peak (about −40 dB) is cut from the start and end, keeping 0.1 s on each side. History and Jianying store the trimmed audio.';
+
+  /// en: 'Trim silence'
+  String get trimSilence => 'Trim silence';
+
+  /// en: 'Relative paths start from the Studio folder: $dir'
+  String relativePaths({required Object dir}) =>
+      'Relative paths start from the Studio folder: ${dir}';
+
+  /// en: 'Audio output folder'
+  String get outputDir => 'Audio output folder';
+
+  /// en: 'Each result is saved as a WAV file with a JSON record of the same name.'
+  String get outputDirHelp =>
+      'Each result is saved as a WAV file with a JSON record of the same name.';
+
+  /// en: 'Library folder'
+  String get assetDir => 'Library folder';
+
+  /// en: 'Reference audio, LoRAs, embeddings and voice packs, one subfolder per asset.'
+  String get assetDirHelp =>
+      'Reference audio, LoRAs, embeddings and voice packs, one subfolder per asset.';
+
+  /// en: 'Engine folders'
+  String get engineDirs => 'Engine folders';
+
+  /// en: 'Subfolders containing engine.json are picked up. Separate several folders with semicolons.'
+  String get engineDirsHelp =>
+      'Subfolders containing engine.json are picked up. Separate several folders with semicolons.';
+
+  /// en: 'Settings file'
+  String get settingsFile => 'Settings file';
+
+  /// en: 'Show settings file'
+  String get showSettingsFile => 'Show settings file';
+}
+
+/// The flat map containing all translations for locale <en>.
+/// Only for edge cases! For simple maps, use the map function of this library.
+///
+/// The Dart AOT compiler has issues with very large switch statements,
+/// so the map is split into smaller functions (512 entries each).
+extension on Translations {
+  dynamic _flatMapFunction(String path) {
+    return switch (path) {
+      'common.cancel' => 'Cancel',
+      'common.delete' => 'Delete',
+      'common.apply' => 'Apply',
+      'common.save' => 'Save',
+      'common.undo' => 'Undo',
+      'common.off' => 'Off',
+      'common.play' => 'Play',
+      'common.pause' => 'Pause',
+      'common.refresh' => 'Refresh',
+      'common.copyAll' => 'Copy all',
+      'common.restoreDefault' => 'Restore default',
+      'common.rescan' => 'Rescan',
+      'common.startEngine' => 'Start engine',
+      'common.engine' => 'Engine',
+      'common.address' => 'Address',
+      'common.running' => 'Running',
+      'common.failed' => 'Failed',
+      'common.stopped' => 'Stopped',
+      'common.shared' => 'Shared',
+      'common.noLogs' => 'No logs yet',
+      'common.refreshFailed' => ({
+        required Object error,
+      }) => 'Refresh failed: ${error}',
+      'common.listSeparator' => ', ',
+      'frost.retry' => 'Retry',
+      'frost.retryAfter' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one: 'Retry in ${n} second',
+              other: 'Retry in ${n} seconds',
+            ),
+      'frost.error' => 'Something went wrong',
+      'frost.errorDetails' => 'Error details',
+      'frost.copyDetails' => 'Copy details',
+      'frost.copied' => 'Copied',
+      'frost.loading' => 'Loading',
+      'frost.actionSucceeded' => 'Done',
+      'frost.actionFailed' => 'Action failed',
+      'frost.loadFailed' => 'Failed to load',
+      'frost.noMoreItems' => 'No more items',
+      'frost.noItems' => 'Nothing here yet',
+      'frost.pullToRefresh' => 'Pull to refresh',
+      'frost.releaseToRefresh' => 'Release to refresh',
+      'frost.refreshing' => 'Refreshing',
+      'frost.refreshComplete' => 'Refreshed',
+      'frost.refreshFailed' => 'Refresh failed',
+      'frost.previous' => 'Previous',
+      'frost.next' => 'Next',
+      'frost.back' => 'Back',
+      'frost.more' => 'More',
+      'frost.expandNavigation' => 'Expand navigation',
+      'frost.collapseNavigation' => 'Collapse navigation',
+      'frost.navigationItems' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one: '${n} item',
+              other: '${n} items',
+            ),
+      'frost.navigationSeparator' => ', ',
+      'frost.clearText' => 'Clear text',
+      'frost.search' => 'Search',
+      'frost.noResults' => ({
+        required Object query,
+      }) => 'No results for “${query}”',
+      'frost.clearSearch' => 'Clear search',
+      'frost.dismiss' => 'Dismiss',
+      'frost.expandText' => 'Show more',
+      'frost.collapseText' => 'Show less',
+      'frost.showAll' => 'All',
+      'frost.copy' => 'Copy',
+      'frost.clearAll' => 'Reset',
+      'frost.showPassword' => 'Show password',
+      'frost.hidePassword' => 'Hide password',
+      'frost.chooseDate' => 'Choose date',
+      'frost.chooseTime' => 'Choose time',
+      'frost.increment' => 'Increase',
+      'frost.decrement' => 'Decrease',
+      'frost.reorderHandle' => 'Drag to reorder',
+      'frost.sortAscending' => 'Ascending',
+      'frost.sortDescending' => 'Descending',
+      'frost.loop' => 'Loop',
+      'frost.mute' => 'Mute',
+      'frost.unmute' => 'Unmute',
+      'frost.fullscreen' => 'Full screen',
+      'frost.exitFullscreen' => 'Exit full screen',
+      'frost.minimize' => 'Minimize',
+      'frost.maximize' => 'Maximize',
+      'frost.restore' => 'Restore',
+      'frost.close' => 'Close',
+      'frost.clear' => 'Clear',
+      'frost.choose' => 'Choose',
+      'frost.showInFolder' => 'Show in folder',
+      'frost.selectedCount' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one: '${n} selected',
+              other: '${n} selected',
+            ),
+      'frost.pageOf' => ({
+        required Object page,
+        required Object total,
+      }) => 'Page ${page} of ${total}',
+      'frost.selectAll' => 'Select all',
+      'frost.done' => 'Done',
+      'frost.taskQueued' => 'Queued',
+      'frost.taskRunning' => 'In progress',
+      'frost.taskPaused' => 'Paused',
+      'frost.taskCompleted' => 'Completed',
+      'frost.taskCancelled' => 'Cancelled',
+      'frost.remove' => 'Remove',
+      'frost.seek' => 'Playback position',
+      'frost.live' => 'Live',
+      'frost.showReplies' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one: 'Show ${n} reply',
+              other: 'Show ${n} replies',
+            ),
+      'app.synthesis' => 'Synthesis',
+      'app.engines' => 'Engines',
+      'app.library' => 'Library',
+      'app.jianying' => 'Jianying',
+      'app.history' => 'History',
+      'app.settings' => 'Settings',
+      'app.logs' => 'Logs',
+      'app.starting' => 'Starting',
+      'app.startupFailed' => ({
+        required Object error,
+      }) => 'Startup failed: ${error}',
+      'app.readyEnginesHint' => 'Number of engines ready',
+      'app.readyEngines' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one: '${n} engine ready',
+              other: '${n} engines ready',
+            ),
+      'app.gateway' => 'Local gateway',
+      'app.gatewayPort' => ({required Object port}) => 'Gateway :${port}',
+      'app.gatewayOff' => 'Gateway off',
+      'logs.source' => 'Log source',
+      'logs.all' => 'All',
+      'logs.engines' => 'Engines',
+      'logs.copied' => 'Logs copied',
+      'synthesis.noEngines' => 'No engines available',
+      'synthesis.noEnginesHint' => 'Put a plugin containing engine.json in an engine folder, then rescan on the Engines page.',
+      'synthesis.goToEngines' => 'Go to Engines',
+      'synthesis.queued' => ({required Object count}) => '${count} queued',
+      'synthesis.engineSettings' => 'Engine settings',
+      'synthesis.recent' => 'Recent',
+      'synthesis.recentEmpty' => 'Generated audio appears here',
+      'synthesis.engineNotReady' => 'Engine not ready',
+      'synthesis.enterText' => 'Enter some text',
+      'synthesis.overLimit' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one: 'Over the ${n}-character limit',
+              other: 'Over the ${n}-character limit',
+            ),
+      'synthesis.completeParams' => ({
+        required Object names,
+      }) => 'Complete these parameters: ${names}',
+      'synthesis.engineStarting' => ({
+        required Object message,
+      }) => 'Starting: ${message}',
+      'synthesis.loading' => 'loading',
+      'synthesis.engineFailed' => ({
+        required Object message,
+      }) => 'Engine failed: ${message}',
+      'synthesis.unknownError' => 'unknown error',
+      'synthesis.generationFailed' => 'Generation failed',
+      'synthesis.textPlaceholder' => 'Enter the text to speak',
+      'synthesis.characters' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one: '${n} char',
+              other: '${n} chars',
+            ),
+      'synthesis.clearText' => 'Clear',
+      'synthesis.cancelling' => 'Cancelling',
+      'synthesis.generate' => 'Generate',
+      'synthesis.elapsed' => ({
+        required Object seconds,
+      }) => 'Elapsed ${seconds}s',
+      'params.title' => 'Parameters',
+      'params.refresh' => 'Refresh parameters and library',
+      'params.refreshed' => 'Parameters refreshed',
+      'params.resetAll' => 'Reset all to defaults',
+      'params.allReset' => 'All parameters reset to defaults',
+      'params.waiting' => 'Parameters appear once the engine is ready',
+      'params.waitingHint' => 'The engine provides the parameters, defaults and descriptions after it starts.',
+      'params.none' => 'This engine has no adjustable parameters',
+      'params.presets' => 'Presets',
+      'params.applyPreset' => 'Apply preset',
+      'params.presetApplied' => ({
+        required Object name,
+      }) => 'Applied preset “${name}”',
+      'params.deletePreset' => 'Delete preset',
+      'params.presetDeleted' => ({
+        required Object name,
+      }) => 'Deleted preset “${name}”',
+      'params.saveAsPreset' => 'Save current parameters as preset',
+      'params.savePreset' => 'Save preset',
+      'params.presetName' => 'Preset name',
+      'params.presetUpdated' => ({
+        required Object name,
+      }) => 'Updated preset “${name}”',
+      'params.presetSaved' => ({
+        required Object name,
+      }) => 'Saved preset “${name}”',
+      'params.advanced' => ({
+        required Object count,
+      }) => 'Advanced parameters · ${count}',
+      'params.resetOne' => 'Reset to default',
+      'params.autoOn' => 'The engine decides. Click to set it yourself.',
+      'params.autoOff' => 'Let the engine decide',
+      'params.auto' => 'Auto',
+      'params.preview' => 'Preview',
+      'params.chooseFolder' => 'Choose a folder',
+      'params.chooseFile' => 'Choose a file',
+      'params.noAsset' => 'None',
+      'params.notInLibrary' => 'Not in the library',
+      'params.chooseWav' => 'Choose a WAV file',
+      'params.noReferences' => 'The library has no reference audio yet. You can choose a WAV file directly.',
+      'params.noAssets' => 'The library has no matching assets yet.',
+      'params.required' => 'Required',
+      'params.tooSmall' => ({required Object min}) => 'Must be at least ${min}',
+      'params.tooLarge' => ({required Object max}) => 'Must be at most ${max}',
+      'params.notNumber' => 'Enter a number',
+      'params.chooseAgain' => 'Choose again',
+      'engines.notStarted' => 'Not started',
+      'engines.starting' => 'Starting',
+      'engines.generating' => 'Generating',
+      'engines.ready' => 'Ready',
+      'engines.stopping' => 'Stopping',
+      'engines.stopBusyTitle' => 'Stop an engine that is in use?',
+      'engines.stopBusyMessage' => ({
+        required Object names,
+      }) => '${names}: generating or has queued requests. The limit on running engines has been reached, so starting this engine stops it and cancels those requests.',
+      'engines.stopAndStart' => 'Stop and start',
+      'engines.rescanned' => 'Engine folders rescanned',
+      'engines.scanProblems' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one: 'Scan finished with ${n} problem',
+              other: 'Scan finished with ${n} problems',
+            ),
+      'engines.title' => ({required Object count}) => 'Engines · ${count}',
+      'engines.listFailed' => ({
+        required Object error,
+      }) => 'Could not read the engine list: ${error}',
+      'engines.reading' => 'Reading engines',
+      'engines.noneFound' => 'No engines found',
+      'engines.noneFoundHint' => 'Put engine plugins in an engine folder (one folder per plugin, containing engine.json), then rescan.',
+      'engines.select' => 'Select an engine',
+      'engines.launchSettings' => 'Launch settings',
+      'engines.restartToApply' => 'Restart the engine to apply changes',
+      'engines.runtimeInfo' => 'Runtime',
+      'engines.process' => 'Process',
+      'engines.parameters' => 'Parameters',
+      'engines.parameterCount' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one: '${n}',
+              other: '${n}',
+            ),
+      'engines.pluginFolder' => 'Plugin folder',
+      'engines.homepage' => 'Homepage',
+      'engines.restart' => 'Restart',
+      'engines.stop' => 'Stop',
+      'engines.start' => 'Start',
+      'engines.runMode' => 'How it runs',
+      'engines.mode' => 'Mode',
+      'engines.managed' => 'Managed by Studio',
+      'engines.external' => 'External service',
+      'engines.managedHint' => 'Studio starts and stops the engine process, and ends it when Studio exits.',
+      'engines.externalHint' => 'Connect to an already running service that implements the engine protocol.',
+      'engines.serviceUrl' => 'Service URL',
+      'engines.autoStart' => 'Start with Studio',
+      'engines.autoStartHint' => 'Start this engine when Studio opens.',
+      'engines.onDemand' => 'Start on request',
+      'engines.onDemandHint' => 'If the engine is not running, a Jianying or gateway request starts it and waits until it is ready. When the running-engine limit is reached, the request fails and no other engine is stopped.',
+      'engines.log' => 'Engine log',
+      'library.kindReference' => 'Reference audio',
+      'library.kindQwen3Voice' => 'Qwen3 voice',
+      'library.kindIrodoriLora' => 'Irodori LoRA',
+      'library.kindSpeakerEmbedding' => 'Speaker embedding',
+      'library.kindGptCondition' => 'Condition vector',
+      'library.kindS2melLora' => 'S2Mel LoRA',
+      'library.unspecified' => 'Unspecified',
+      'library.chinese' => 'Chinese',
+      'library.japanese' => 'Japanese',
+      'library.english' => 'English',
+      'library.korean' => 'Korean',
+      'library.german' => 'German',
+      'library.french' => 'French',
+      'library.russian' => 'Russian',
+      'library.portuguese' => 'Portuguese',
+      'library.spanish' => 'Spanish',
+      'library.italian' => 'Italian',
+      'library.importKind' => ({required Object kind}) => 'Import ${kind}…',
+      'library.importTitle' => ({required Object kind}) => 'Import ${kind}',
+      'library.chooseKind' => ({required Object kind}) => 'Choose ${kind}',
+      'library.type' => 'Type',
+      'library.allTypes' => 'All types',
+      'library.allEngines' => 'All engines',
+      'library.openFolder' => 'Open library folder',
+      'library.import' => 'Import',
+      'library.readFailed' => ({
+        required Object error,
+      }) => 'Could not read the library: ${error}',
+      'library.reading' => 'Reading the library',
+      'library.empty' => 'The library is empty',
+      'library.emptyHint' =>
+        'Use Import to add reference audio, LoRAs, embeddings or voice packs.',
+      'library.unreadable' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one: '${n} folder could not be read',
+              other: '${n} folders could not be read',
+            ),
+      'library.noMatches' => 'No assets match the filters',
+      'library.deleteTitle' => 'Delete asset?',
+      'library.deleteMessage' => ({
+        required Object name,
+      }) => 'The folder of “${name}” will be permanently deleted. This cannot be undone.',
+      'library.deleted' => ({required Object name}) => 'Deleted “${name}”',
+      'library.openInExplorer' => 'Open in File Explorer',
+      'library.deleteAsset' => 'Delete asset',
+      'library.imported' => ({required Object name}) => 'Imported “${name}”',
+      'library.name' => 'Name',
+      'library.referenceText' => 'Reference text',
+      'library.referenceTextHelp' =>
+        'What is said in the audio, word for word. Optional.',
+      'library.language' => 'Language',
+      'library.baseModel' => 'Base model',
+      'library.unknownModel' => 'Unknown',
+      'library.unknownModelHint' => 'Engines skip the compatibility check',
+      'history.searchPlaceholder' => 'Search text or engine',
+      'history.source' => 'Source',
+      'history.all' => 'All',
+      'history.manual' => 'Manual',
+      'history.readFailed' => ({
+        required Object error,
+      }) => 'Could not read the history: ${error}',
+      'history.reading' => 'Reading the history',
+      'history.empty' => 'No history yet',
+      'history.emptyHint' => 'Audio from manual synthesis, Jianying dubbing and the API is saved here.',
+      'history.summary' =>
+        ({required num n, required Object duration}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one: '${n} clip · ${duration} total',
+              other: '${n} clips · ${duration} total',
+            ),
+      'history.date' => ({
+        required Object month,
+        required Object day,
+        required Object time,
+      }) => '${month}/${day} ${time}',
+      'history.deleteTitle' => 'Delete this record?',
+      'history.deleteMessage' => 'The record and its audio file will be permanently deleted. This cannot be undone.',
+      'history.deleted' => 'Record deleted',
+      'history.deleteFailed' => ({
+        required Object error,
+      }) => 'Delete failed: ${error}',
+      'history.elapsed' => ({required Object seconds}) => 'took ${seconds}s',
+      'history.seed' => ({required Object seed}) => 'seed ${seed}',
+      'history.hideParams' => 'Hide parameters',
+      'history.showParams' => 'Show parameters',
+      'history.reuse' => 'Reuse text and parameters',
+      'history.waveform' => 'Waveform',
+      'jianying.title' => 'Jianying dubbing',
+      'jianying.intro' => 'Jianying’s text-to-speech uses your local engine: pick any reading voice in Jianying, and the settings below decide the actual voice and parameters.',
+      'jianying.stepGateway' => 'Gateway running',
+      'jianying.stepEngine' => 'Voice engine ready',
+      'jianying.stepInjected' => 'Jianying injected',
+      'jianying.interface' => 'Endpoints',
+      'jianying.stopGateway' => 'Stop gateway',
+      'jianying.startGateway' => 'Start gateway',
+      'jianying.injected' => 'Injected',
+      'jianying.injecting' => 'Injecting',
+      'jianying.unresponsive' => 'Not responding',
+      'jianying.offline' => 'Not connected',
+      'jianying.injection' => 'Jianying injection',
+      'jianying.process' => 'Jianying process',
+      'jianying.port' => 'Gateway port',
+      'jianying.reinject' => 'Inject again',
+      'jianying.inject' => 'Inject into Jianying',
+      'jianying.voiceEngine' => 'Voice engine',
+      'jianying.saveHistory' => 'Save to history',
+      'jianying.saveHistoryHint' => 'Audio made for Jianying is also recorded on the History page, so you can replay and reuse it.',
+      'jianying.chooseEngine' => 'Choose an engine first.',
+      'jianying.engineRequired' => 'Parameters can be edited once the engine is ready. While it is not running, Jianying tasks fail unless “Start on request” is on for it on the Engines page.',
+      'jianying.voiceSettings' => 'Dubbing settings',
+      'jianying.useDraft' => 'Use Synthesis parameters',
+      'jianying.draftMismatch' => 'The Synthesis page has a different engine selected. Switch it to this one first.',
+      'jianying.draftApplied' => 'Using the Synthesis parameters',
+      'jianying.defaultsApplied' => 'Default parameters restored',
+      'settings.appearance' => 'Appearance',
+      'settings.gateway' => 'Gateway',
+      'settings.engines' => 'Engines',
+      'settings.directories' => 'Folders',
+      'settings.title' => 'Settings',
+      'settings.unreadableTitle' => 'The settings file could not be read',
+      'settings.unreadableMessage' => ({
+        required Object error,
+      }) => 'Defaults are in use; saving overwrites the file.\n${error}',
+      'settings.language' => 'Language',
+      'settings.languageSystem' => 'System',
+      'settings.displayMode' => 'Display mode',
+      'settings.followSystem' => 'System',
+      'settings.light' => 'Light',
+      'settings.dark' => 'Dark',
+      'settings.tone' => 'Tone',
+      'settings.neutral' => 'Neutral',
+      'settings.cool' => 'Cool',
+      'settings.warm' => 'Warm',
+      'settings.followSystemLight' => 'Following the system uses the neutral tone. You are editing the light mode accent.',
+      'settings.followSystemDark' => 'Following the system uses the neutral tone. You are editing the dark mode accent.',
+      'settings.lightAccent' => 'Light accent',
+      'settings.darkAccent' => 'Dark accent',
+      'settings.accentPink' => 'Pink',
+      'settings.accentBlue' => 'Blue',
+      'settings.accentTeal' => 'Teal',
+      'settings.accentPurple' => 'Purple',
+      'settings.accentAmber' => 'Amber',
+      'settings.accentOrange' => 'Orange',
+      'settings.custom' => 'Custom',
+      'settings.currentColor' => 'Current color',
+      'settings.defaultColor' => ({required Object hex}) => '#${hex} · Default',
+      'settings.micaBlocked' => 'Transparency effects are turned off in Windows, so the window does not show Mica.',
+      'settings.windowBackground' => 'Window background',
+      'settings.invalidHex' => 'Enter a 6-digit hex color, for example #FF5C9A',
+      'settings.weakContrast' =>
+        'This color has low contrast; text may be hard to read',
+      'settings.tooLight' => 'This color is too light to use in light mode',
+      'settings.tooDark' => 'This color is too dark to use in dark mode',
+      'settings.customLight' => 'Custom light accent',
+      'settings.customDark' => 'Custom dark accent',
+      'settings.useDefault' => 'Use default',
+      'settings.applyAnyway' => 'Apply anyway',
+      'settings.preview' => 'Preview',
+      'settings.buttonPreview' => 'Button preview',
+      'settings.hue' => 'Hue',
+      'settings.saturation' => 'Saturation',
+      'settings.brightness' => 'Brightness',
+      'settings.restartToApply' => 'Saved. Restart the gateway to apply.',
+      'settings.restartNow' => 'Restart now',
+      'settings.gatewayFooter' => 'Restart the gateway to apply a new address or port. In LAN mode other devices can reach it, so mind the network you are on.',
+      'settings.listenAddress' => 'Listen address',
+      'settings.localOnly' => 'This PC (127.0.0.1)',
+      'settings.lan' => 'LAN (0.0.0.0)',
+      'settings.port' => 'Port',
+      'settings.gatewayAutoStart' => 'Start gateway with Studio',
+      'settings.gatewayHint' => 'One local HTTP API: POST /tts calls any ready engine, and Jianying injection goes through it too.',
+      'settings.status' => 'Status',
+      'settings.copyAddress' => 'Copy address',
+      'settings.addressCopied' => 'Gateway address copied',
+      'settings.limitFooter' => '0 means no limit. At the limit, starting an engine by hand stops another one (asking first if it is in use); a start triggered by a request fails.',
+      'settings.runningLimit' => 'Running engine limit',
+      'settings.trimFooter' => 'Applies to every result from the Synthesis page, the gateway and Jianying: silence below 1% of the peak (about −40 dB) is cut from the start and end, keeping 0.1 s on each side. History and Jianying store the trimmed audio.',
+      'settings.trimSilence' => 'Trim silence',
+      'settings.relativePaths' => ({
+        required Object dir,
+      }) => 'Relative paths start from the Studio folder: ${dir}',
+      'settings.outputDir' => 'Audio output folder',
+      'settings.outputDirHelp' => 'Each result is saved as a WAV file with a JSON record of the same name.',
+      'settings.assetDir' => 'Library folder',
+      'settings.assetDirHelp' => 'Reference audio, LoRAs, embeddings and voice packs, one subfolder per asset.',
+      'settings.engineDirs' => 'Engine folders',
+      'settings.engineDirsHelp' => 'Subfolders containing engine.json are picked up. Separate several folders with semicolons.',
+      'settings.settingsFile' => 'Settings file',
+      'settings.showSettingsFile' => 'Show settings file',
+      _ => null,
+    };
+  }
+}

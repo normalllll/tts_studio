@@ -1,0 +1,81 @@
+# Asset format
+
+[简体中文](assets_zh.md)
+
+Reference audio, LoRAs, condition vectors, embeddings and voice packs are "assets". The asset library is a folder (the Studio setting `asset_dir`, by default `library/` in the Studio folder). Each subfolder is one asset, holding `asset.json` and the files it references. Studio lists, filters, imports and deletes assets and passes the path of an asset folder to the engine as a parameter value. Engines do not scan folders or keep voice lists; they read only the asset they are given. The gateway and the MCP server list assets too ([agents](agents.md)).
+
+## Asset folder
+
+The folder name is the asset id and may only contain ASCII letters, digits, `-` and `_`. A folder that starts with `.` is not an asset.
+
+```json
+{
+  "format": 1,
+  "kind": "lora",
+  "name": "Sherry",
+  "family": "irodori_tts",
+  "model": "irodori-v4.1-small",
+  "files": {"adapter": "adapter_model.safetensors", "adapter_config": "adapter_config.json"},
+  "preview": "preview.wav",
+  "defaults": {"lora_scale": 1.0},
+  "source": {"tool": "tts-studio"}
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `format` | Format version, `1` |
+| `kind` | Asset kind, see the table below |
+| `name` | Name shown in the interface |
+| `family` | The engine family that can use it. Absent for `reference`; required for every other kind and determined by `kind` |
+| `model` | Identifier of the base model it was trained on; when absent, engines do not check |
+| `files` | Mapping from purpose to file name; all files are inside the asset folder |
+| `text` | Verbatim transcript of reference audio (`reference` only) |
+| `language` | Language tag: `zh`, `ja`, `en`, `ko`, `de`, `fr`, `ru`, `pt`, `es`, `it` |
+| `preview` | File name of audio to preview; for `reference` the audio itself is previewed when absent |
+| `defaults` | Values an engine uses when the parameter is left empty, such as `lora_scale` |
+| `source` | Provenance, for display only |
+
+Weights are safetensors only and audio is WAV only. Pickle files (`.pt`, `.pth`) are not accepted.
+
+## Kinds
+
+| `kind` | `family` | Keys and file names in `files` | Content |
+|---|---|---|---|
+| `reference` | none | `audio` | Reference audio (WAV), optionally with a transcript |
+| `qwen3_voice` | `qwen3_tts` | `adapter` = `adapter_model.safetensors`, `adapter_config` = `adapter_config.json`, `speaker_embedding` = `speaker_embedding.safetensors`, `tts_config` = `tts_config.json` | A trained Qwen3 voice: LoRA, speaker embedding and a `custom_voice` config with a single speaker |
+| `lora` | `irodori_tts` | `adapter` = `adapter_model.safetensors`, `adapter_config` = `adapter_config.json` | PEFT LoRA |
+| `speaker_embedding` | `irodori_tts` | `embedding` | Speaker Inversion embedding, tensor `speaker_embedding`, two-dimensional |
+| `gpt_condition` | `index_tts2` | `condition` | IndexTTS GPT condition vector, tensor `cond`, F32 `[3,1280]` |
+| `s2mel_lora` | `index_tts2` | `adapter` | IndexTTS S2Mel LoRA, with `r` and `alpha` in its metadata |
+
+`qwen3_voice` and `lora` are loaded as folders and their file names are fixed; for the other kinds `files` decides the file names.
+
+## Base model identifiers
+
+An engine derives the same identifier from the model file it has loaded and refuses to synthesize when it differs from the asset's `model`. `GET /assets?engine=` leaves out assets whose `model` differs from the identifier the running engine reports (`model` in its [`describe`](engine-protocol.md#get-describe) response).
+
+| `family` | Identifiers |
+|---|---|
+| `qwen3_tts` | `qwen3-tts-12hz-1.7b-base`, `qwen3-tts-12hz-0.6b-base` |
+| `irodori_tts` | `irodori-v4.1-small`, `irodori-v4-large`, `irodori-v5-small` (both Small identifiers include their MF variants) |
+| `index_tts2` | `index-tts-2.5` |
+
+## Parameter values
+
+The value of an `asset` parameter (see [engine protocol](engine-protocol.md#parameter-declarations)) is the absolute path of an asset folder. A parameter that accepts `reference` also accepts the absolute path of a WAV file, which the engine treats as reference audio without a transcript; the engine tells them apart by whether the path is a folder or a `.wav` file.
+
+## Importing
+
+Importing copies the files into the library and writes `asset.json`; the asset appears in the library only when that has finished, and the original files can then be moved or deleted.
+
+| `kind` | Import source | Read automatically |
+|---|---|---|
+| `reference` | A WAV file, plus a transcript and language | |
+| `qwen3_voice` | A folder already in asset format (the output of `tool/convert/export_voice.py`) | Everything |
+| `lora` | A PEFT adapter folder | `model`, from the architecture in the training folder's `config.json` |
+| `speaker_embedding` | A safetensors file | The base model cannot be read; it is chosen at import |
+| `gpt_condition` | A safetensors file | `model`, `base_gpt_sha256` |
+| `s2mel_lora` | A safetensors file | `model`, `r`, `alpha`, training steps |
+
+Deleting an asset permanently deletes its folder.

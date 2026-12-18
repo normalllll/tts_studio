@@ -1,0 +1,21 @@
+name: Cache C++ compilation
+description: Route CMake C and C++ compilation through sccache, which is keyed by file content, so unchanged sources are cache hits in a fresh checkout.
+inputs:
+  platform:
+    description: Build platform (separates compiler caches)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Set up compiler cache
+      uses: mozilla-actions/sccache-action@v0.0.11
+      with:
+        version: v0.16.0
+
+    - name: Enable compiler cache
+      shell: bash
+      run: |
+        echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        echo "SCCACHE_GHA_VERSION=tts-studio-v1-${{ inputs.platform }}" >> "$GITHUB_ENV"
+        echo "CMAKE_C_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"
+        echo "CMAKE_CXX_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"

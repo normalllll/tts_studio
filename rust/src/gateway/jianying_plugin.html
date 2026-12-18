@@ -1,0 +1,219 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>TTS Studio</title></head>
+<body style="background:transparent">
+<script>
+// Runs inside Jianying's plugin container, opened once per editor window by the
+// bridge's menu command and kept open: Jianying answers plugin calls promptly
+// only for the first plugin page of a session. Tasks arrive one at a time from
+// /jianying/tasks/next. Talks to Jianying through its plugin JSON-RPC channel
+// (window.cefQuery → native, replies through window.lv_callback) and to Studio
+// through this origin. Time values from the plugin API are microseconds.
+(function () {
+  'use strict';
+  var API_VERSIONS = {
+    'lv.project.attach': '2.0.0',
+    'lv.trackCollection.getTracks': '2.0.0',
+    'lv.segmentCollection.getSegments': '2.0.0',
+    'lv.segment.targetTimeRange.get': '2.0.0',
+    'lv.component.propertyValue.get': '2.0.0',
+    'lv.fileSystem.createFileEntity': '1.1.0',
+    'lv.transaction.begin': '2.0.0',
+    'lv.transaction.commit': '2.0.0',
+    'lv.transaction.rollback': '2.0.0',
+    'lv.sequence.addAudioAtTime': '3.0.0',
+    'lv.ui.showProgressDialog': '1.0.0',
+    'lv.ui.dismissDialog': '1.0.0',
+    'lv.ui.showToast': '1.0.0',
+    'lv.ui.hideToast': '1.0.0'
+  };
+  var TEXT_TYPES = {text: true, subtitle: true, lyrics: true};
+
+  function Failure(message) { this.message = message; }
+
+  function http(method, path, body) {
+    return new Promise(function (resolve, reject) {
+      var request = new XMLHttpRequest();
+      request.open(method, path, true);
+      request.setRequestHeader('Content-Type', 'application/json');
+      request.onload = function () {
+        var value = null;
+        try { value = request.responseText ? JSON.parse(request.responseText) : null; } catch (e) {}
+        if (request.status >= 200 && request.status < 300) return resolve(value);
+        var reason = value && value.error && value.error.message;
+        reject(new Failure(reason || ('Studio returned HTTP ' + request.status)));
+      };
+      request.onerror = function () { reject(new Failure('cannot connect to the Studio gateway')); };
+      request.send(body === undefined ? null : JSON.stringify(body));
+    });
+  }
+
+  // Plugin JSON-RPC 2.0. Replies arrive base64 of a URL-encoded JSON message.
+  var pending = {}, sequence = 0;
+  window.lv_callback = function (encoded) {
+    var message;
+    try { message = JSON.parse(decodeURIComponent(atob(encoded).replace(/\+/g, ' '))); } catch (e) { return; }
+    if (typeof message.method === 'string') return; // events are not used
+    var waiter = pending[message.id];
+    if (!waiter) return;
+    delete pending[message.id];
+    if (message.error) waiter.reject(message.error); else waiter.resolve(message.result);
+  };
+  // Plugin calls that took long, for the log line of the task.
+  var slow = [];
+  function call(method, params) {
+    var started = Date.now();
+    var noteSlow = function () {
+      var elapsed = Date.now() - started;
+      if (elapsed > 2000) slow.push(method + ' ' + (elapsed / 1000).toFixed(1) + 's');
+    };
+    var id = 'tts-' + (++sequence);
+    var message = {jsonrpc: '2.0', method: method, id: id,
+      params: Object.assign({}, params, {_extra: {apiVersion: API_VERSIONS[method]}})};
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () {
+        if (!pending[id]) return;
+        delete pending[id];
+        noteSlow();
+        reject({message: 'timeout'});
+      }, 30000);
+      pending[id] = {
+        resolve: function (r) { clearTimeout(timer); noteSlow(); resolve(r); },
+        reject: function (e) { clearTimeout(timer); noteSlow(); reject(e); }
+      };
+      if (!window.cefQuery) { delete pending[id]; return reject({message: 'plugin channel unavailable'}); }
+      window.cefQuery({request: JSON.stringify({callType: 'onLvMessage', data: {msg: JSON.stringify(message)}}),
+        onSuccess: function () {}, onFailure: function () {}});
+    }).catch(function (error) {
+      var detail = error && (error.data && error.data.error || error.message) || JSON.stringify(error);
+      throw new Failure('Jianying API ' + method + ' failed: ' + detail);
+    });
+  }
+
+  function normalize(text) { return String(text).replace(/\s+/g, ''); }
+
+  // The content property is plain text, or rich text carried as JSON.
+  function plainText(value) {
+    if (value == null) return '';
+    if (typeof value === 'object') {
+      if (typeof value.text === 'string') return value.text;
+      if (typeof value.value === 'string') return plainText(value.value);
+      return '';
+    }
+    var text = String(value);
+    if (text.charAt(0) === '{') {
+      try { return plainText(JSON.parse(text)); } catch (e) {}
+    }
+    return text;
+  }
+
+  async function textSegments(scope) {
+    var tracks = await call('lv.trackCollection.getTracks', Object.assign({trackTypes: []}, scope));
+    var found = [];
+    for (var i = 0; i < tracks.length; ++i) {
+      var trackID = typeof tracks[i] === 'string' ? tracks[i] : tracks[i].trackID;
+      var segments = await call('lv.segmentCollection.getSegments', Object.assign({trackID: trackID}, scope));
+      for (var j = 0; j < segments.length; ++j) {
+        if (!TEXT_TYPES[segments[j].metaType]) continue;
+        var where = Object.assign({trackID: trackID, segmentID: segments[j].segmentID}, scope);
+        var content = await call('lv.component.propertyValue.get', Object.assign({
+          componentID: 'lv.component.text.content', componentVersion: '2.0.0', propertyKey: 'textContent'}, where));
+        var range = await call('lv.segment.targetTimeRange.get', where);
+        found.push({trackID: trackID, segmentID: segments[j].segmentID, text: plainText(content), start: range.start});
+      }
+    }
+    return found;
+  }
+
+  // Identify the clicked segment before synthesis, so later edits cannot
+  // redirect the insert. Equal texts are told apart by timeline order.
+  function pickTarget(segments, task) {
+    var wanted = normalize(task.text);
+    var same = segments.filter(function (s) { return normalize(s.text) === wanted; });
+    if (same.length === 1) return same[0];
+    if (!same.length) throw new Failure('this text is not in the current draft');
+    if (task.count === same.length && task.rank != null) {
+      same.sort(function (a, b) { return a.start - b.start; });
+      return same[task.rank];
+    }
+    throw new Failure('the draft has ' + same.length + ' segments with this text; cannot tell which one to dub');
+  }
+
+  async function run(task) {
+    var project = await call('lv.project.attach', {});
+    var scope = {draftID: project.draftID, lyraSid: project.lyraSid};
+    var target = pickTarget(await textSegments(scope), task);
+    // Feedback while generating: the native progress dialog, else a toast
+    // that stays up until the work ends.
+    var dialog = null, toast = false;
+    try {
+      dialog = await call('lv.ui.showProgressDialog', {content: 'Generating dubbing with TTS Studio…', hints: []});
+      feedback = 'progress dialog ' + JSON.stringify(dialog);
+    } catch (e) {
+      feedback = 'progress dialog unavailable (' + e.message + ')';
+      toast = await call('lv.ui.showToast', {title: 'Generating dubbing with TTS Studio…', duration: 600000})
+        .then(function () { return true; }, function () { return false; });
+    }
+    try {
+      var audio = await http('POST', '/jianying/speak', {text: task.text});
+      var now = await call('lv.project.attach', {});
+      if (now.draftID !== scope.draftID || now.lyraSid !== scope.lyraSid)
+        throw new Failure('the draft changed during generation; insert cancelled');
+      var where = Object.assign({trackID: target.trackID, segmentID: target.segmentID}, scope);
+      var range;
+      try { range = await call('lv.segment.targetTimeRange.get', where); }
+      catch (e) { throw new Failure('the target text segment was deleted; insert cancelled'); }
+      var file = await call('lv.fileSystem.createFileEntity', {filePath: audio.path});
+      var fileID = file && file.fileID ? file.fileID : file;
+      var name = audio.path.split(/[\\/]/).pop();
+      await call('lv.transaction.begin', scope);
+      try {
+        await call('lv.sequence.addAudioAtTime', Object.assign({start: range.start, resource: {
+          name: name, fileID: fileID, timeRange: {start: 0, duration: Math.round(audio.duration_ms * 1000)}}}, scope));
+        await call('lv.transaction.commit', Object.assign({isRecord: true,
+          undoTips: 'TTS Studio dubbing', redoTips: 'TTS Studio dubbing'}, scope));
+      } catch (e) {
+        await call('lv.transaction.rollback', scope).catch(function () {});
+        throw e;
+      }
+      return '"' + task.text.slice(0, 20) + '" at ' + (range.start / 1e6).toFixed(2) + ' s';
+    } finally {
+      if (dialog != null) await call('lv.ui.dismissDialog', {dialogID: dialog}).catch(function () {});
+      if (toast) await call('lv.ui.hideToast', {}).catch(function () {});
+    }
+  }
+  var feedback = '';
+
+  function details() {
+    return (feedback ? '; ' + feedback : '') + (slow.length ? '; slow calls ' + slow.join(', ') : '');
+  }
+
+  async function handle(task) {
+    feedback = '';
+    slow = [];
+    var ok, message;
+    try {
+      message = await run(task);
+      ok = true;
+      await call('lv.ui.showToast', {title: 'TTS Studio dubbing inserted', duration: 2000}).catch(function () {});
+    } catch (error) {
+      message = error instanceof Failure ? error.message : String(error && error.message || error);
+      ok = false;
+      await call('lv.ui.showToast', {title: 'TTS Studio dubbing failed: ' + message, duration: 4000}).catch(function () {});
+    }
+    await http('POST', '/jianying/tasks/' + encodeURIComponent(task.id) + '/result',
+      {ok: ok, message: message + details()}).catch(function () {});
+  }
+
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+  (async function () {
+    for (;;) {
+      var task = null;
+      try { task = await http('GET', '/jianying/tasks/next'); }
+      catch (e) { await sleep(3000); continue; } // Studio stopped or restarting
+      if (task) await handle(task);
+    }
+  })();
+})();
+</script>
+</body></html>

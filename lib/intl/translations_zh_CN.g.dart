@@ -1,0 +1,1462 @@
+///
+/// Generated file. Do not edit.
+///
+// coverage:ignore-file
+// ignore_for_file: type=lint, unused_import
+
+import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
+import 'package:slang/generated.dart';
+
+import 'translations.g.dart';
+
+// Path: <root>
+class TranslationsZhCn extends Translations
+    with BaseTranslations<AppLocale, Translations> {
+  /// You can call this constructor and build your own translation instance of this locale.
+  /// Constructing via the enum [AppLocale.build] is preferred.
+  TranslationsZhCn({
+    Map<String, Node>? overrides,
+    PluralResolver? cardinalResolver,
+    PluralResolver? ordinalResolver,
+    TranslationMetadata<AppLocale, Translations>? meta,
+  }) : assert(
+         overrides == null,
+         'Set "translation_overrides: true" in order to enable this feature.',
+       ),
+       _meta =
+           meta ??
+           TranslationMetadata(
+             locale: AppLocale.zhCn,
+             overrides: overrides ?? {},
+             cardinalResolver: cardinalResolver,
+             ordinalResolver: ordinalResolver,
+           ),
+       super(
+         cardinalResolver: cardinalResolver,
+         ordinalResolver: ordinalResolver,
+       ) {
+    _meta.setFlatMapFunction(_flatMapFunction);
+  }
+
+  /// Metadata for the translations of <zh-CN>.
+  final TranslationMetadata<AppLocale, Translations> _meta;
+  @override
+  TranslationMetadata<AppLocale, Translations> get $meta => _meta;
+
+  /// Access flat map
+  @override
+  dynamic operator [](String key) => _meta.getTranslation(key) ?? super[key];
+
+  late final TranslationsZhCn _root = this; // ignore: unused_field
+
+  @override
+  TranslationsZhCn $copyWith({
+    TranslationMetadata<AppLocale, Translations>? meta,
+  }) => TranslationsZhCn(meta: meta ?? this.$meta);
+
+  // Translations
+  @override
+  late final _Translations$common$zh_CN common = _Translations$common$zh_CN._(
+    _root,
+  );
+  @override
+  late final _Translations$frost$zh_CN frost = _Translations$frost$zh_CN._(
+    _root,
+  );
+  @override
+  late final _Translations$app$zh_CN app = _Translations$app$zh_CN._(_root);
+  @override
+  late final _Translations$logs$zh_CN logs = _Translations$logs$zh_CN._(_root);
+  @override
+  late final _Translations$synthesis$zh_CN synthesis =
+      _Translations$synthesis$zh_CN._(_root);
+  @override
+  late final _Translations$params$zh_CN params = _Translations$params$zh_CN._(
+    _root,
+  );
+  @override
+  late final _Translations$engines$zh_CN engines =
+      _Translations$engines$zh_CN._(_root);
+  @override
+  late final _Translations$library$zh_CN library =
+      _Translations$library$zh_CN._(_root);
+  @override
+  late final _Translations$history$zh_CN history =
+      _Translations$history$zh_CN._(_root);
+  @override
+  late final _Translations$jianying$zh_CN jianying =
+      _Translations$jianying$zh_CN._(_root);
+  @override
+  late final _Translations$settings$zh_CN settings =
+      _Translations$settings$zh_CN._(_root);
+}
+
+// Path: common
+class _Translations$common$zh_CN extends Translations$common$en {
+  _Translations$common$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get cancel => '取消';
+  @override
+  String get delete => '删除';
+  @override
+  String get apply => '应用';
+  @override
+  String get save => '保存';
+  @override
+  String get undo => '撤销';
+  @override
+  String get off => '关闭';
+  @override
+  String get play => '播放';
+  @override
+  String get pause => '暂停';
+  @override
+  String get refresh => '刷新';
+  @override
+  String get copyAll => '复制全部';
+  @override
+  String get restoreDefault => '恢复默认';
+  @override
+  String get rescan => '重新扫描';
+  @override
+  String get startEngine => '启动引擎';
+  @override
+  String get engine => '引擎';
+  @override
+  String get address => '地址';
+  @override
+  String get running => '运行中';
+  @override
+  String get failed => '失败';
+  @override
+  String get stopped => '已停止';
+  @override
+  String get shared => '通用';
+  @override
+  String get noLogs => '暂无日志';
+  @override
+  String refreshFailed({required Object error}) => '刷新失败：${error}';
+  @override
+  String get listSeparator => '、';
+}
+
+// Path: frost
+class _Translations$frost$zh_CN extends Translations$frost$en {
+  _Translations$frost$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get retry => '重试';
+  @override
+  String retryAfter({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '${n} 秒后重试',
+      );
+  @override
+  String get error => '发生错误';
+  @override
+  String get errorDetails => '错误详情';
+  @override
+  String get copyDetails => '复制详情';
+  @override
+  String get copied => '已复制';
+  @override
+  String get loading => '正在加载';
+  @override
+  String get actionSucceeded => '操作成功';
+  @override
+  String get actionFailed => '操作失败';
+  @override
+  String get loadFailed => '加载失败';
+  @override
+  String get noMoreItems => '没有更多内容';
+  @override
+  String get noItems => '暂无内容';
+  @override
+  String get pullToRefresh => '下拉刷新';
+  @override
+  String get releaseToRefresh => '释放刷新';
+  @override
+  String get refreshing => '正在刷新';
+  @override
+  String get refreshComplete => '刷新完成';
+  @override
+  String get refreshFailed => '刷新失败';
+  @override
+  String get previous => '上一项';
+  @override
+  String get next => '下一项';
+  @override
+  String get back => '返回';
+  @override
+  String get more => '更多';
+  @override
+  String get expandNavigation => '展开导航';
+  @override
+  String get collapseNavigation => '收起导航';
+  @override
+  String navigationItems({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '${n} 项',
+      );
+  @override
+  String get navigationSeparator => '，';
+  @override
+  String get clearText => '清除文字';
+  @override
+  String get search => '搜索';
+  @override
+  String noResults({required Object query}) => '没有“${query}”的搜索结果';
+  @override
+  String get clearSearch => '清除搜索';
+  @override
+  String get dismiss => '关闭';
+  @override
+  String get expandText => '展开';
+  @override
+  String get collapseText => '收起';
+  @override
+  String get showAll => '全部';
+  @override
+  String get copy => '复制';
+  @override
+  String get clearAll => '重置';
+  @override
+  String get showPassword => '显示密码';
+  @override
+  String get hidePassword => '隐藏密码';
+  @override
+  String get chooseDate => '选择日期';
+  @override
+  String get chooseTime => '选择时间';
+  @override
+  String get increment => '增加';
+  @override
+  String get decrement => '减少';
+  @override
+  String get reorderHandle => '拖动排序';
+  @override
+  String get sortAscending => '升序';
+  @override
+  String get sortDescending => '降序';
+  @override
+  String get loop => '循环';
+  @override
+  String get mute => '静音';
+  @override
+  String get unmute => '取消静音';
+  @override
+  String get fullscreen => '全屏';
+  @override
+  String get exitFullscreen => '退出全屏';
+  @override
+  String get minimize => '最小化';
+  @override
+  String get maximize => '最大化';
+  @override
+  String get restore => '还原';
+  @override
+  String get close => '关闭';
+  @override
+  String get clear => '清除';
+  @override
+  String get choose => '选择';
+  @override
+  String get showInFolder => '在文件夹中显示';
+  @override
+  String selectedCount({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '已选 ${n} 项',
+      );
+  @override
+  String pageOf({required Object page, required Object total}) =>
+      '第 ${page} 页，共 ${total} 页';
+  @override
+  String get selectAll => '全选';
+  @override
+  String get done => '完成';
+  @override
+  String get taskQueued => '排队中';
+  @override
+  String get taskRunning => '进行中';
+  @override
+  String get taskPaused => '已暂停';
+  @override
+  String get taskCompleted => '已完成';
+  @override
+  String get taskCancelled => '已取消';
+  @override
+  String get remove => '移除';
+  @override
+  String get seek => '播放位置';
+  @override
+  String get live => '直播';
+  @override
+  String showReplies({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '显示 ${n} 条回复',
+      );
+}
+
+// Path: app
+class _Translations$app$zh_CN extends Translations$app$en {
+  _Translations$app$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get synthesis => '合成';
+  @override
+  String get engines => '引擎';
+  @override
+  String get library => '资产库';
+  @override
+  String get jianying => '剪映';
+  @override
+  String get history => '历史';
+  @override
+  String get settings => '设置';
+  @override
+  String get logs => '日志';
+  @override
+  String get starting => '正在启动';
+  @override
+  String startupFailed({required Object error}) => '启动失败：${error}';
+  @override
+  String get readyEnginesHint => '已就绪的引擎数量';
+  @override
+  String readyEngines({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '${n} 个引擎就绪',
+      );
+  @override
+  String get gateway => '本地网关';
+  @override
+  String gatewayPort({required Object port}) => '网关 :${port}';
+  @override
+  String get gatewayOff => '网关未运行';
+}
+
+// Path: logs
+class _Translations$logs$zh_CN extends Translations$logs$en {
+  _Translations$logs$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get source => '日志来源';
+  @override
+  String get all => '全部';
+  @override
+  String get engines => '引擎';
+  @override
+  String get copied => '已复制日志';
+}
+
+// Path: synthesis
+class _Translations$synthesis$zh_CN extends Translations$synthesis$en {
+  _Translations$synthesis$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get noEngines => '还没有可用的引擎';
+  @override
+  String get noEnginesHint => '在引擎目录中放入包含 engine.json 的插件后，到“引擎”页重新扫描。';
+  @override
+  String get goToEngines => '前往引擎';
+  @override
+  String queued({required Object count}) => '排队 ${count}';
+  @override
+  String get engineSettings => '引擎设置';
+  @override
+  String get recent => '最近生成';
+  @override
+  String get recentEmpty => '生成的音频会出现在这里';
+  @override
+  String get engineNotReady => '引擎未就绪';
+  @override
+  String get enterText => '请输入文本';
+  @override
+  String overLimit({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '超出 ${n} 字上限',
+      );
+  @override
+  String completeParams({required Object names}) => '请完善参数：${names}';
+  @override
+  String engineStarting({required Object message}) => '正在启动：${message}';
+  @override
+  String get loading => '加载中';
+  @override
+  String engineFailed({required Object message}) => '引擎失败：${message}';
+  @override
+  String get unknownError => '未知错误';
+  @override
+  String get generationFailed => '生成失败';
+  @override
+  String get textPlaceholder => '输入要合成的文本';
+  @override
+  String characters({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '${n} 字',
+      );
+  @override
+  String get clearText => '清空';
+  @override
+  String get cancelling => '正在取消';
+  @override
+  String get generate => '生成';
+  @override
+  String elapsed({required Object seconds}) => '已用 ${seconds}s';
+}
+
+// Path: params
+class _Translations$params$zh_CN extends Translations$params$en {
+  _Translations$params$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => '参数';
+  @override
+  String get refresh => '刷新参数列表和资产库';
+  @override
+  String get refreshed => '参数列表已刷新';
+  @override
+  String get resetAll => '全部恢复默认';
+  @override
+  String get allReset => '已全部恢复默认';
+  @override
+  String get waiting => '引擎就绪后显示参数';
+  @override
+  String get waitingHint => '参数列表、默认值和说明由引擎在启动后提供。';
+  @override
+  String get none => '该引擎没有可调参数';
+  @override
+  String get presets => '预设';
+  @override
+  String get applyPreset => '应用预设';
+  @override
+  String presetApplied({required Object name}) => '已应用预设「${name}」';
+  @override
+  String get deletePreset => '删除预设';
+  @override
+  String presetDeleted({required Object name}) => '已删除预设「${name}」';
+  @override
+  String get saveAsPreset => '保存当前参数为预设';
+  @override
+  String get savePreset => '保存预设';
+  @override
+  String get presetName => '预设名称';
+  @override
+  String presetUpdated({required Object name}) => '已更新预设「${name}」';
+  @override
+  String presetSaved({required Object name}) => '已保存预设「${name}」';
+  @override
+  String advanced({required Object count}) => '高级参数 · ${count}';
+  @override
+  String get resetOne => '恢复默认值';
+  @override
+  String get autoOn => '当前由引擎决定，点击改为手动';
+  @override
+  String get autoOff => '交给引擎决定';
+  @override
+  String get auto => '自动';
+  @override
+  String get preview => '试听';
+  @override
+  String get chooseFolder => '选择文件夹';
+  @override
+  String get chooseFile => '选择文件';
+  @override
+  String get noAsset => '不使用';
+  @override
+  String get notInLibrary => '不在资产库中';
+  @override
+  String get chooseWav => '选择 WAV 文件';
+  @override
+  String get noReferences => '资产库里还没有参考音频，可以直接选择 WAV 文件。';
+  @override
+  String get noAssets => '资产库里还没有可用的资产。';
+  @override
+  String get required => '必填';
+  @override
+  String tooSmall({required Object min}) => '不能小于 ${min}';
+  @override
+  String tooLarge({required Object max}) => '不能大于 ${max}';
+  @override
+  String get notNumber => '需要数字';
+  @override
+  String get chooseAgain => '请重新选择';
+}
+
+// Path: engines
+class _Translations$engines$zh_CN extends Translations$engines$en {
+  _Translations$engines$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get notStarted => '未启动';
+  @override
+  String get starting => '启动中';
+  @override
+  String get generating => '生成中';
+  @override
+  String get ready => '就绪';
+  @override
+  String get stopping => '停止中';
+  @override
+  String get stopBusyTitle => '停止正在使用的引擎？';
+  @override
+  String stopBusyMessage({required Object names}) =>
+      '${names} 正在生成或有排队的请求。已达到同时运行的引擎上限，启动此引擎会停止它，并取消这些请求。';
+  @override
+  String get stopAndStart => '停止并启动';
+  @override
+  String get rescanned => '已重新扫描引擎目录';
+  @override
+  String scanProblems({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '扫描完成，有 ${n} 个问题',
+      );
+  @override
+  String title({required Object count}) => '引擎 · ${count}';
+  @override
+  String listFailed({required Object error}) => '读取引擎列表失败：${error}';
+  @override
+  String get reading => '正在读取引擎';
+  @override
+  String get noneFound => '没有找到引擎';
+  @override
+  String get noneFoundHint => '把引擎插件放进引擎目录（每个插件一个文件夹，内含 engine.json），然后重新扫描。';
+  @override
+  String get select => '选择一个引擎';
+  @override
+  String get launchSettings => '启动设置';
+  @override
+  String get restartToApply => '修改后重启引擎生效';
+  @override
+  String get runtimeInfo => '运行信息';
+  @override
+  String get process => '进程';
+  @override
+  String get parameters => '参数';
+  @override
+  String parameterCount({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '${n} 个',
+      );
+  @override
+  String get pluginFolder => '插件目录';
+  @override
+  String get homepage => '主页';
+  @override
+  String get restart => '重启';
+  @override
+  String get stop => '停止';
+  @override
+  String get start => '启动';
+  @override
+  String get runMode => '运行方式';
+  @override
+  String get mode => '模式';
+  @override
+  String get managed => 'Studio 托管进程';
+  @override
+  String get external => '连接外部服务';
+  @override
+  String get managedHint => '由 Studio 启动和停止引擎进程，退出 Studio 时一并结束。';
+  @override
+  String get externalHint => '连接一个已在运行、实现了引擎协议的服务。';
+  @override
+  String get serviceUrl => '服务地址';
+  @override
+  String get autoStart => '随 Studio 启动';
+  @override
+  String get autoStartHint => '打开 Studio 时自动启动该引擎。';
+  @override
+  String get onDemand => '收到请求时启动';
+  @override
+  String get onDemandHint =>
+      '引擎未运行时，剪映或网关的请求会启动它并等待就绪。已达到同时运行上限时请求失败，不会停止其他引擎。';
+  @override
+  String get log => '引擎日志';
+}
+
+// Path: library
+class _Translations$library$zh_CN extends Translations$library$en {
+  _Translations$library$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get kindReference => '参考音频';
+  @override
+  String get kindQwen3Voice => 'Qwen3 音色';
+  @override
+  String get kindIrodoriLora => 'Irodori LoRA';
+  @override
+  String get kindSpeakerEmbedding => '说话人嵌入';
+  @override
+  String get kindGptCondition => '条件向量';
+  @override
+  String get kindS2melLora => 'S2Mel LoRA';
+  @override
+  String get unspecified => '未指定';
+  @override
+  String get chinese => '中文';
+  @override
+  String get japanese => '日语';
+  @override
+  String get english => '英语';
+  @override
+  String get korean => '韩语';
+  @override
+  String get german => '德语';
+  @override
+  String get french => '法语';
+  @override
+  String get russian => '俄语';
+  @override
+  String get portuguese => '葡萄牙语';
+  @override
+  String get spanish => '西班牙语';
+  @override
+  String get italian => '意大利语';
+  @override
+  String importKind({required Object kind}) => '导入${kind}…';
+  @override
+  String importTitle({required Object kind}) => '导入${kind}';
+  @override
+  String chooseKind({required Object kind}) => '选择${kind}';
+  @override
+  String get type => '类型';
+  @override
+  String get allTypes => '全部类型';
+  @override
+  String get allEngines => '全部引擎';
+  @override
+  String get openFolder => '打开资产库文件夹';
+  @override
+  String get import => '导入';
+  @override
+  String readFailed({required Object error}) => '读取资产库失败：${error}';
+  @override
+  String get reading => '正在读取资产库';
+  @override
+  String get empty => '资产库是空的';
+  @override
+  String get emptyHint => '用「导入」添加参考音频、LoRA、嵌入或音色包。';
+  @override
+  String unreadable({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '有 ${n} 个文件夹无法读取',
+      );
+  @override
+  String get noMatches => '没有符合筛选条件的资产';
+  @override
+  String get deleteTitle => '删除资产？';
+  @override
+  String deleteMessage({required Object name}) => '「${name}」的文件夹会被永久删除，无法撤销。';
+  @override
+  String deleted({required Object name}) => '已删除「${name}」';
+  @override
+  String get openInExplorer => '在资源管理器中打开';
+  @override
+  String get deleteAsset => '删除资产';
+  @override
+  String imported({required Object name}) => '已导入「${name}」';
+  @override
+  String get name => '名称';
+  @override
+  String get referenceText => '参考文本';
+  @override
+  String get referenceTextHelp => '音频里说的内容，逐字填写；可以留空。';
+  @override
+  String get language => '语言';
+  @override
+  String get baseModel => '底模';
+  @override
+  String get unknownModel => '未知';
+  @override
+  String get unknownModelHint => '引擎不检查是否匹配';
+}
+
+// Path: history
+class _Translations$history$zh_CN extends Translations$history$en {
+  _Translations$history$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get searchPlaceholder => '搜索文本或引擎';
+  @override
+  String get source => '来源';
+  @override
+  String get all => '全部';
+  @override
+  String get manual => '手动';
+  @override
+  String readFailed({required Object error}) => '读取生成记录失败：${error}';
+  @override
+  String get reading => '正在读取生成记录';
+  @override
+  String get empty => '还没有生成记录';
+  @override
+  String get emptyHint => '手动合成、剪映配音和 API 生成的音频都会保存在这里。';
+  @override
+  String summary({required num n, required Object duration}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '${n} 条 · 共 ${duration}',
+      );
+  @override
+  String date({
+    required Object month,
+    required Object day,
+    required Object time,
+  }) => '${month}月${day}日 ${time}';
+  @override
+  String get deleteTitle => '删除这条记录？';
+  @override
+  String get deleteMessage => '记录和它的音频文件会被永久删除，无法撤销。';
+  @override
+  String get deleted => '已删除记录';
+  @override
+  String deleteFailed({required Object error}) => '删除失败：${error}';
+  @override
+  String elapsed({required Object seconds}) => '用时 ${seconds}s';
+  @override
+  String seed({required Object seed}) => '种子 ${seed}';
+  @override
+  String get hideParams => '收起参数';
+  @override
+  String get showParams => '查看参数';
+  @override
+  String get reuse => '复用文本和参数';
+  @override
+  String get waveform => '波形';
+}
+
+// Path: jianying
+class _Translations$jianying$zh_CN extends Translations$jianying$en {
+  _Translations$jianying$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => '剪映配音';
+  @override
+  String get intro => '剪映「文本朗读」生成时改用本地引擎：任选一个朗读音色，实际声音与参数由下方设置决定。';
+  @override
+  String get stepGateway => '网关运行中';
+  @override
+  String get stepEngine => '配音引擎就绪';
+  @override
+  String get stepInjected => '剪映已注入';
+  @override
+  String get interface => '接口';
+  @override
+  String get stopGateway => '停止网关';
+  @override
+  String get startGateway => '启动网关';
+  @override
+  String get injected => '已注入';
+  @override
+  String get injecting => '注入中';
+  @override
+  String get unresponsive => '无响应';
+  @override
+  String get offline => '未连接';
+  @override
+  String get injection => '剪映注入';
+  @override
+  String get process => '剪映进程';
+  @override
+  String get port => '网关端口';
+  @override
+  String get reinject => '重新注入';
+  @override
+  String get inject => '注入剪映';
+  @override
+  String get voiceEngine => '配音引擎';
+  @override
+  String get saveHistory => '保存到历史';
+  @override
+  String get saveHistoryHint => '剪映生成的音频也记录到历史页，便于回听和复用。';
+  @override
+  String get chooseEngine => '先选择一个引擎。';
+  @override
+  String get engineRequired => '引擎就绪后才能编辑参数。引擎未运行时，剪映任务会失败，除非在引擎页打开了「收到请求时启动」。';
+  @override
+  String get voiceSettings => '配音设置';
+  @override
+  String get useDraft => '使用合成页参数';
+  @override
+  String get draftMismatch => '合成页选的不是这个引擎，先在合成页切换到它';
+  @override
+  String get draftApplied => '已使用合成页参数';
+  @override
+  String get defaultsApplied => '已恢复默认参数';
+}
+
+// Path: settings
+class _Translations$settings$zh_CN extends Translations$settings$en {
+  _Translations$settings$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get appearance => '外观';
+  @override
+  String get gateway => '网关';
+  @override
+  String get engines => '引擎';
+  @override
+  String get directories => '目录';
+  @override
+  String get title => '设置';
+  @override
+  String get unreadableTitle => '设置文件无法读取';
+  @override
+  String unreadableMessage({required Object error}) =>
+      '当前使用默认值；保存后会覆盖它。\n${error}';
+  @override
+  String get language => '语言';
+  @override
+  String get languageSystem => '跟随系统';
+  @override
+  String get displayMode => '显示模式';
+  @override
+  String get followSystem => '跟随系统';
+  @override
+  String get light => '浅色';
+  @override
+  String get dark => '深色';
+  @override
+  String get tone => '色调';
+  @override
+  String get neutral => '中性';
+  @override
+  String get cool => '冷色';
+  @override
+  String get warm => '暖色';
+  @override
+  String get followSystemLight => '跟随系统时使用中性色调；正在编辑浅色模式的强调色。';
+  @override
+  String get followSystemDark => '跟随系统时使用中性色调；正在编辑深色模式的强调色。';
+  @override
+  String get lightAccent => '浅色强调色';
+  @override
+  String get darkAccent => '深色强调色';
+  @override
+  String get accentPink => '粉色';
+  @override
+  String get accentBlue => '蓝色';
+  @override
+  String get accentTeal => '青色';
+  @override
+  String get accentPurple => '紫色';
+  @override
+  String get accentAmber => '琥珀';
+  @override
+  String get accentOrange => '橙色';
+  @override
+  String get custom => '自定义';
+  @override
+  String get currentColor => '当前颜色';
+  @override
+  String defaultColor({required Object hex}) => '#${hex} · 默认';
+  @override
+  String get micaBlocked => '系统已关闭透明效果，窗口暂不显示 Mica。';
+  @override
+  String get windowBackground => '窗口背景';
+  @override
+  String get invalidHex => '请输入 6 位十六进制颜色，例如 #FF5C9A';
+  @override
+  String get weakContrast => '这个颜色的对比度偏低，文字可能不够清晰';
+  @override
+  String get tooLight => '这个颜色在浅色模式下太浅，无法使用';
+  @override
+  String get tooDark => '这个颜色在深色模式下太深，无法使用';
+  @override
+  String get customLight => '自定义浅色强调色';
+  @override
+  String get customDark => '自定义深色强调色';
+  @override
+  String get useDefault => '使用默认';
+  @override
+  String get applyAnyway => '仍然应用';
+  @override
+  String get preview => '预览';
+  @override
+  String get buttonPreview => '按钮预览';
+  @override
+  String get hue => '色相';
+  @override
+  String get saturation => '饱和度';
+  @override
+  String get brightness => '亮度';
+  @override
+  String get restartToApply => '已保存，重启网关后生效';
+  @override
+  String get restartNow => '立即重启';
+  @override
+  String get gatewayFooter => '修改监听地址或端口后，重启网关生效。局域网模式下其他设备也能访问，请注意网络环境。';
+  @override
+  String get listenAddress => '监听地址';
+  @override
+  String get localOnly => '仅本机 (127.0.0.1)';
+  @override
+  String get lan => '局域网 (0.0.0.0)';
+  @override
+  String get port => '端口';
+  @override
+  String get gatewayAutoStart => '随 Studio 启动网关';
+  @override
+  String get gatewayHint => '统一的本地 HTTP 接口：POST /tts 可调用任意已就绪引擎，剪映注入也经由它转发。';
+  @override
+  String get status => '当前状态';
+  @override
+  String get copyAddress => '复制地址';
+  @override
+  String get addressCopied => '已复制网关地址';
+  @override
+  String get limitFooter => '0 表示不限制。达到上限时，手动启动会停止其他引擎（正在使用时先确认）；由请求触发的启动则失败。';
+  @override
+  String get runningLimit => '同时运行的引擎上限';
+  @override
+  String get trimFooter =>
+      '对合成页、网关和剪映的所有结果生效：去掉开头和结尾低于峰值 1%（约 −40 dB）的静音，两端各保留 0.1 秒。历史和剪映里保存的都是裁剪后的音频。';
+  @override
+  String get trimSilence => '裁剪首尾静音';
+  @override
+  String relativePaths({required Object dir}) => '相对路径以 Studio 目录为基准：${dir}';
+  @override
+  String get outputDir => '音频输出目录';
+  @override
+  String get outputDirHelp => '每条生成结果保存为 WAV 和同名 JSON 记录。';
+  @override
+  String get assetDir => '资产库目录';
+  @override
+  String get assetDirHelp => '参考音频、LoRA、嵌入和音色包，每个资产一个子文件夹。';
+  @override
+  String get engineDirs => '引擎目录';
+  @override
+  String get engineDirsHelp => '扫描这些目录下含 engine.json 的子文件夹，多个目录用分号分隔。';
+  @override
+  String get settingsFile => '设置文件';
+  @override
+  String get showSettingsFile => '打开设置文件位置';
+}
+
+/// The flat map containing all translations for locale <zh-CN>.
+/// Only for edge cases! For simple maps, use the map function of this library.
+///
+/// The Dart AOT compiler has issues with very large switch statements,
+/// so the map is split into smaller functions (512 entries each).
+extension on TranslationsZhCn {
+  dynamic _flatMapFunction(String path) {
+    return switch (path) {
+      'common.cancel' => '取消',
+      'common.delete' => '删除',
+      'common.apply' => '应用',
+      'common.save' => '保存',
+      'common.undo' => '撤销',
+      'common.off' => '关闭',
+      'common.play' => '播放',
+      'common.pause' => '暂停',
+      'common.refresh' => '刷新',
+      'common.copyAll' => '复制全部',
+      'common.restoreDefault' => '恢复默认',
+      'common.rescan' => '重新扫描',
+      'common.startEngine' => '启动引擎',
+      'common.engine' => '引擎',
+      'common.address' => '地址',
+      'common.running' => '运行中',
+      'common.failed' => '失败',
+      'common.stopped' => '已停止',
+      'common.shared' => '通用',
+      'common.noLogs' => '暂无日志',
+      'common.refreshFailed' => ({required Object error}) => '刷新失败：${error}',
+      'common.listSeparator' => '、',
+      'frost.retry' => '重试',
+      'frost.retryAfter' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+              n,
+              other: '${n} 秒后重试',
+            ),
+      'frost.error' => '发生错误',
+      'frost.errorDetails' => '错误详情',
+      'frost.copyDetails' => '复制详情',
+      'frost.copied' => '已复制',
+      'frost.loading' => '正在加载',
+      'frost.actionSucceeded' => '操作成功',
+      'frost.actionFailed' => '操作失败',
+      'frost.loadFailed' => '加载失败',
+      'frost.noMoreItems' => '没有更多内容',
+      'frost.noItems' => '暂无内容',
+      'frost.pullToRefresh' => '下拉刷新',
+      'frost.releaseToRefresh' => '释放刷新',
+      'frost.refreshing' => '正在刷新',
+      'frost.refreshComplete' => '刷新完成',
+      'frost.refreshFailed' => '刷新失败',
+      'frost.previous' => '上一项',
+      'frost.next' => '下一项',
+      'frost.back' => '返回',
+      'frost.more' => '更多',
+      'frost.expandNavigation' => '展开导航',
+      'frost.collapseNavigation' => '收起导航',
+      'frost.navigationItems' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+              n,
+              other: '${n} 项',
+            ),
+      'frost.navigationSeparator' => '，',
+      'frost.clearText' => '清除文字',
+      'frost.search' => '搜索',
+      'frost.noResults' => ({required Object query}) => '没有“${query}”的搜索结果',
+      'frost.clearSearch' => '清除搜索',
+      'frost.dismiss' => '关闭',
+      'frost.expandText' => '展开',
+      'frost.collapseText' => '收起',
+      'frost.showAll' => '全部',
+      'frost.copy' => '复制',
+      'frost.clearAll' => '重置',
+      'frost.showPassword' => '显示密码',
+      'frost.hidePassword' => '隐藏密码',
+      'frost.chooseDate' => '选择日期',
+      'frost.chooseTime' => '选择时间',
+      'frost.increment' => '增加',
+      'frost.decrement' => '减少',
+      'frost.reorderHandle' => '拖动排序',
+      'frost.sortAscending' => '升序',
+      'frost.sortDescending' => '降序',
+      'frost.loop' => '循环',
+      'frost.mute' => '静音',
+      'frost.unmute' => '取消静音',
+      'frost.fullscreen' => '全屏',
+      'frost.exitFullscreen' => '退出全屏',
+      'frost.minimize' => '最小化',
+      'frost.maximize' => '最大化',
+      'frost.restore' => '还原',
+      'frost.close' => '关闭',
+      'frost.clear' => '清除',
+      'frost.choose' => '选择',
+      'frost.showInFolder' => '在文件夹中显示',
+      'frost.selectedCount' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+              n,
+              other: '已选 ${n} 项',
+            ),
+      'frost.pageOf' => ({
+        required Object page,
+        required Object total,
+      }) => '第 ${page} 页，共 ${total} 页',
+      'frost.selectAll' => '全选',
+      'frost.done' => '完成',
+      'frost.taskQueued' => '排队中',
+      'frost.taskRunning' => '进行中',
+      'frost.taskPaused' => '已暂停',
+      'frost.taskCompleted' => '已完成',
+      'frost.taskCancelled' => '已取消',
+      'frost.remove' => '移除',
+      'frost.seek' => '播放位置',
+      'frost.live' => '直播',
+      'frost.showReplies' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+              n,
+              other: '显示 ${n} 条回复',
+            ),
+      'app.synthesis' => '合成',
+      'app.engines' => '引擎',
+      'app.library' => '资产库',
+      'app.jianying' => '剪映',
+      'app.history' => '历史',
+      'app.settings' => '设置',
+      'app.logs' => '日志',
+      'app.starting' => '正在启动',
+      'app.startupFailed' => ({required Object error}) => '启动失败：${error}',
+      'app.readyEnginesHint' => '已就绪的引擎数量',
+      'app.readyEngines' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+              n,
+              other: '${n} 个引擎就绪',
+            ),
+      'app.gateway' => '本地网关',
+      'app.gatewayPort' => ({required Object port}) => '网关 :${port}',
+      'app.gatewayOff' => '网关未运行',
+      'logs.source' => '日志来源',
+      'logs.all' => '全部',
+      'logs.engines' => '引擎',
+      'logs.copied' => '已复制日志',
+      'synthesis.noEngines' => '还没有可用的引擎',
+      'synthesis.noEnginesHint' => '在引擎目录中放入包含 engine.json 的插件后，到“引擎”页重新扫描。',
+      'synthesis.goToEngines' => '前往引擎',
+      'synthesis.queued' => ({required Object count}) => '排队 ${count}',
+      'synthesis.engineSettings' => '引擎设置',
+      'synthesis.recent' => '最近生成',
+      'synthesis.recentEmpty' => '生成的音频会出现在这里',
+      'synthesis.engineNotReady' => '引擎未就绪',
+      'synthesis.enterText' => '请输入文本',
+      'synthesis.overLimit' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+              n,
+              other: '超出 ${n} 字上限',
+            ),
+      'synthesis.completeParams' => ({
+        required Object names,
+      }) => '请完善参数：${names}',
+      'synthesis.engineStarting' => ({
+        required Object message,
+      }) => '正在启动：${message}',
+      'synthesis.loading' => '加载中',
+      'synthesis.engineFailed' => ({
+        required Object message,
+      }) => '引擎失败：${message}',
+      'synthesis.unknownError' => '未知错误',
+      'synthesis.generationFailed' => '生成失败',
+      'synthesis.textPlaceholder' => '输入要合成的文本',
+      'synthesis.characters' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+              n,
+              other: '${n} 字',
+            ),
+      'synthesis.clearText' => '清空',
+      'synthesis.cancelling' => '正在取消',
+      'synthesis.generate' => '生成',
+      'synthesis.elapsed' => ({required Object seconds}) => '已用 ${seconds}s',
+      'params.title' => '参数',
+      'params.refresh' => '刷新参数列表和资产库',
+      'params.refreshed' => '参数列表已刷新',
+      'params.resetAll' => '全部恢复默认',
+      'params.allReset' => '已全部恢复默认',
+      'params.waiting' => '引擎就绪后显示参数',
+      'params.waitingHint' => '参数列表、默认值和说明由引擎在启动后提供。',
+      'params.none' => '该引擎没有可调参数',
+      'params.presets' => '预设',
+      'params.applyPreset' => '应用预设',
+      'params.presetApplied' => ({required Object name}) => '已应用预设「${name}」',
+      'params.deletePreset' => '删除预设',
+      'params.presetDeleted' => ({required Object name}) => '已删除预设「${name}」',
+      'params.saveAsPreset' => '保存当前参数为预设',
+      'params.savePreset' => '保存预设',
+      'params.presetName' => '预设名称',
+      'params.presetUpdated' => ({required Object name}) => '已更新预设「${name}」',
+      'params.presetSaved' => ({required Object name}) => '已保存预设「${name}」',
+      'params.advanced' => ({required Object count}) => '高级参数 · ${count}',
+      'params.resetOne' => '恢复默认值',
+      'params.autoOn' => '当前由引擎决定，点击改为手动',
+      'params.autoOff' => '交给引擎决定',
+      'params.auto' => '自动',
+      'params.preview' => '试听',
+      'params.chooseFolder' => '选择文件夹',
+      'params.chooseFile' => '选择文件',
+      'params.noAsset' => '不使用',
+      'params.notInLibrary' => '不在资产库中',
+      'params.chooseWav' => '选择 WAV 文件',
+      'params.noReferences' => '资产库里还没有参考音频，可以直接选择 WAV 文件。',
+      'params.noAssets' => '资产库里还没有可用的资产。',
+      'params.required' => '必填',
+      'params.tooSmall' => ({required Object min}) => '不能小于 ${min}',
+      'params.tooLarge' => ({required Object max}) => '不能大于 ${max}',
+      'params.notNumber' => '需要数字',
+      'params.chooseAgain' => '请重新选择',
+      'engines.notStarted' => '未启动',
+      'engines.starting' => '启动中',
+      'engines.generating' => '生成中',
+      'engines.ready' => '就绪',
+      'engines.stopping' => '停止中',
+      'engines.stopBusyTitle' => '停止正在使用的引擎？',
+      'engines.stopBusyMessage' => ({
+        required Object names,
+      }) => '${names} 正在生成或有排队的请求。已达到同时运行的引擎上限，启动此引擎会停止它，并取消这些请求。',
+      'engines.stopAndStart' => '停止并启动',
+      'engines.rescanned' => '已重新扫描引擎目录',
+      'engines.scanProblems' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+              n,
+              other: '扫描完成，有 ${n} 个问题',
+            ),
+      'engines.title' => ({required Object count}) => '引擎 · ${count}',
+      'engines.listFailed' => ({required Object error}) => '读取引擎列表失败：${error}',
+      'engines.reading' => '正在读取引擎',
+      'engines.noneFound' => '没有找到引擎',
+      'engines.noneFoundHint' =>
+        '把引擎插件放进引擎目录（每个插件一个文件夹，内含 engine.json），然后重新扫描。',
+      'engines.select' => '选择一个引擎',
+      'engines.launchSettings' => '启动设置',
+      'engines.restartToApply' => '修改后重启引擎生效',
+      'engines.runtimeInfo' => '运行信息',
+      'engines.process' => '进程',
+      'engines.parameters' => '参数',
+      'engines.parameterCount' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+              n,
+              other: '${n} 个',
+            ),
+      'engines.pluginFolder' => '插件目录',
+      'engines.homepage' => '主页',
+      'engines.restart' => '重启',
+      'engines.stop' => '停止',
+      'engines.start' => '启动',
+      'engines.runMode' => '运行方式',
+      'engines.mode' => '模式',
+      'engines.managed' => 'Studio 托管进程',
+      'engines.external' => '连接外部服务',
+      'engines.managedHint' => '由 Studio 启动和停止引擎进程，退出 Studio 时一并结束。',
+      'engines.externalHint' => '连接一个已在运行、实现了引擎协议的服务。',
+      'engines.serviceUrl' => '服务地址',
+      'engines.autoStart' => '随 Studio 启动',
+      'engines.autoStartHint' => '打开 Studio 时自动启动该引擎。',
+      'engines.onDemand' => '收到请求时启动',
+      'engines.onDemandHint' =>
+        '引擎未运行时，剪映或网关的请求会启动它并等待就绪。已达到同时运行上限时请求失败，不会停止其他引擎。',
+      'engines.log' => '引擎日志',
+      'library.kindReference' => '参考音频',
+      'library.kindQwen3Voice' => 'Qwen3 音色',
+      'library.kindIrodoriLora' => 'Irodori LoRA',
+      'library.kindSpeakerEmbedding' => '说话人嵌入',
+      'library.kindGptCondition' => '条件向量',
+      'library.kindS2melLora' => 'S2Mel LoRA',
+      'library.unspecified' => '未指定',
+      'library.chinese' => '中文',
+      'library.japanese' => '日语',
+      'library.english' => '英语',
+      'library.korean' => '韩语',
+      'library.german' => '德语',
+      'library.french' => '法语',
+      'library.russian' => '俄语',
+      'library.portuguese' => '葡萄牙语',
+      'library.spanish' => '西班牙语',
+      'library.italian' => '意大利语',
+      'library.importKind' => ({required Object kind}) => '导入${kind}…',
+      'library.importTitle' => ({required Object kind}) => '导入${kind}',
+      'library.chooseKind' => ({required Object kind}) => '选择${kind}',
+      'library.type' => '类型',
+      'library.allTypes' => '全部类型',
+      'library.allEngines' => '全部引擎',
+      'library.openFolder' => '打开资产库文件夹',
+      'library.import' => '导入',
+      'library.readFailed' => ({required Object error}) => '读取资产库失败：${error}',
+      'library.reading' => '正在读取资产库',
+      'library.empty' => '资产库是空的',
+      'library.emptyHint' => '用「导入」添加参考音频、LoRA、嵌入或音色包。',
+      'library.unreadable' =>
+        ({required num n}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+              n,
+              other: '有 ${n} 个文件夹无法读取',
+            ),
+      'library.noMatches' => '没有符合筛选条件的资产',
+      'library.deleteTitle' => '删除资产？',
+      'library.deleteMessage' => ({
+        required Object name,
+      }) => '「${name}」的文件夹会被永久删除，无法撤销。',
+      'library.deleted' => ({required Object name}) => '已删除「${name}」',
+      'library.openInExplorer' => '在资源管理器中打开',
+      'library.deleteAsset' => '删除资产',
+      'library.imported' => ({required Object name}) => '已导入「${name}」',
+      'library.name' => '名称',
+      'library.referenceText' => '参考文本',
+      'library.referenceTextHelp' => '音频里说的内容，逐字填写；可以留空。',
+      'library.language' => '语言',
+      'library.baseModel' => '底模',
+      'library.unknownModel' => '未知',
+      'library.unknownModelHint' => '引擎不检查是否匹配',
+      'history.searchPlaceholder' => '搜索文本或引擎',
+      'history.source' => '来源',
+      'history.all' => '全部',
+      'history.manual' => '手动',
+      'history.readFailed' => ({required Object error}) => '读取生成记录失败：${error}',
+      'history.reading' => '正在读取生成记录',
+      'history.empty' => '还没有生成记录',
+      'history.emptyHint' => '手动合成、剪映配音和 API 生成的音频都会保存在这里。',
+      'history.summary' =>
+        ({required num n, required Object duration}) =>
+            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+              n,
+              other: '${n} 条 · 共 ${duration}',
+            ),
+      'history.date' => ({
+        required Object month,
+        required Object day,
+        required Object time,
+      }) => '${month}月${day}日 ${time}',
+      'history.deleteTitle' => '删除这条记录？',
+      'history.deleteMessage' => '记录和它的音频文件会被永久删除，无法撤销。',
+      'history.deleted' => '已删除记录',
+      'history.deleteFailed' => ({required Object error}) => '删除失败：${error}',
+      'history.elapsed' => ({required Object seconds}) => '用时 ${seconds}s',
+      'history.seed' => ({required Object seed}) => '种子 ${seed}',
+      'history.hideParams' => '收起参数',
+      'history.showParams' => '查看参数',
+      'history.reuse' => '复用文本和参数',
+      'history.waveform' => '波形',
+      'jianying.title' => '剪映配音',
+      'jianying.intro' => '剪映「文本朗读」生成时改用本地引擎：任选一个朗读音色，实际声音与参数由下方设置决定。',
+      'jianying.stepGateway' => '网关运行中',
+      'jianying.stepEngine' => '配音引擎就绪',
+      'jianying.stepInjected' => '剪映已注入',
+      'jianying.interface' => '接口',
+      'jianying.stopGateway' => '停止网关',
+      'jianying.startGateway' => '启动网关',
+      'jianying.injected' => '已注入',
+      'jianying.injecting' => '注入中',
+      'jianying.unresponsive' => '无响应',
+      'jianying.offline' => '未连接',
+      'jianying.injection' => '剪映注入',
+      'jianying.process' => '剪映进程',
+      'jianying.port' => '网关端口',
+      'jianying.reinject' => '重新注入',
+      'jianying.inject' => '注入剪映',
+      'jianying.voiceEngine' => '配音引擎',
+      'jianying.saveHistory' => '保存到历史',
+      'jianying.saveHistoryHint' => '剪映生成的音频也记录到历史页，便于回听和复用。',
+      'jianying.chooseEngine' => '先选择一个引擎。',
+      'jianying.engineRequired' =>
+        '引擎就绪后才能编辑参数。引擎未运行时，剪映任务会失败，除非在引擎页打开了「收到请求时启动」。',
+      'jianying.voiceSettings' => '配音设置',
+      'jianying.useDraft' => '使用合成页参数',
+      'jianying.draftMismatch' => '合成页选的不是这个引擎，先在合成页切换到它',
+      'jianying.draftApplied' => '已使用合成页参数',
+      'jianying.defaultsApplied' => '已恢复默认参数',
+      'settings.appearance' => '外观',
+      'settings.gateway' => '网关',
+      'settings.engines' => '引擎',
+      'settings.directories' => '目录',
+      'settings.title' => '设置',
+      'settings.unreadableTitle' => '设置文件无法读取',
+      'settings.unreadableMessage' => ({
+        required Object error,
+      }) => '当前使用默认值；保存后会覆盖它。\n${error}',
+      'settings.language' => '语言',
+      'settings.languageSystem' => '跟随系统',
+      'settings.displayMode' => '显示模式',
+      'settings.followSystem' => '跟随系统',
+      'settings.light' => '浅色',
+      'settings.dark' => '深色',
+      'settings.tone' => '色调',
+      'settings.neutral' => '中性',
+      'settings.cool' => '冷色',
+      'settings.warm' => '暖色',
+      'settings.followSystemLight' => '跟随系统时使用中性色调；正在编辑浅色模式的强调色。',
+      'settings.followSystemDark' => '跟随系统时使用中性色调；正在编辑深色模式的强调色。',
+      'settings.lightAccent' => '浅色强调色',
+      'settings.darkAccent' => '深色强调色',
+      'settings.accentPink' => '粉色',
+      'settings.accentBlue' => '蓝色',
+      'settings.accentTeal' => '青色',
+      'settings.accentPurple' => '紫色',
+      'settings.accentAmber' => '琥珀',
+      'settings.accentOrange' => '橙色',
+      'settings.custom' => '自定义',
+      'settings.currentColor' => '当前颜色',
+      'settings.defaultColor' => ({required Object hex}) => '#${hex} · 默认',
+      'settings.micaBlocked' => '系统已关闭透明效果，窗口暂不显示 Mica。',
+      'settings.windowBackground' => '窗口背景',
+      'settings.invalidHex' => '请输入 6 位十六进制颜色，例如 #FF5C9A',
+      'settings.weakContrast' => '这个颜色的对比度偏低，文字可能不够清晰',
+      'settings.tooLight' => '这个颜色在浅色模式下太浅，无法使用',
+      'settings.tooDark' => '这个颜色在深色模式下太深，无法使用',
+      'settings.customLight' => '自定义浅色强调色',
+      'settings.customDark' => '自定义深色强调色',
+      'settings.useDefault' => '使用默认',
+      'settings.applyAnyway' => '仍然应用',
+      'settings.preview' => '预览',
+      'settings.buttonPreview' => '按钮预览',
+      'settings.hue' => '色相',
+      'settings.saturation' => '饱和度',
+      'settings.brightness' => '亮度',
+      'settings.restartToApply' => '已保存，重启网关后生效',
+      'settings.restartNow' => '立即重启',
+      'settings.gatewayFooter' => '修改监听地址或端口后，重启网关生效。局域网模式下其他设备也能访问，请注意网络环境。',
+      'settings.listenAddress' => '监听地址',
+      'settings.localOnly' => '仅本机 (127.0.0.1)',
+      'settings.lan' => '局域网 (0.0.0.0)',
+      'settings.port' => '端口',
+      'settings.gatewayAutoStart' => '随 Studio 启动网关',
+      'settings.gatewayHint' =>
+        '统一的本地 HTTP 接口：POST /tts 可调用任意已就绪引擎，剪映注入也经由它转发。',
+      'settings.status' => '当前状态',
+      'settings.copyAddress' => '复制地址',
+      'settings.addressCopied' => '已复制网关地址',
+      'settings.limitFooter' =>
+        '0 表示不限制。达到上限时，手动启动会停止其他引擎（正在使用时先确认）；由请求触发的启动则失败。',
+      'settings.runningLimit' => '同时运行的引擎上限',
+      'settings.trimFooter' => '对合成页、网关和剪映的所有结果生效：去掉开头和结尾低于峰值 1%（约 −40 dB）的静音，两端各保留 0.1 秒。历史和剪映里保存的都是裁剪后的音频。',
+      'settings.trimSilence' => '裁剪首尾静音',
+      'settings.relativePaths' => ({
+        required Object dir,
+      }) => '相对路径以 Studio 目录为基准：${dir}',
+      'settings.outputDir' => '音频输出目录',
+      'settings.outputDirHelp' => '每条生成结果保存为 WAV 和同名 JSON 记录。',
+      'settings.assetDir' => '资产库目录',
+      'settings.assetDirHelp' => '参考音频、LoRA、嵌入和音色包，每个资产一个子文件夹。',
+      'settings.engineDirs' => '引擎目录',
+      'settings.engineDirsHelp' => '扫描这些目录下含 engine.json 的子文件夹，多个目录用分号分隔。',
+      'settings.settingsFile' => '设置文件',
+      'settings.showSettingsFile' => '打开设置文件位置',
+      _ => null,
+    };
+  }
+}

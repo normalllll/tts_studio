@@ -1,0 +1,223 @@
+{
+  "protocol": 1,
+  "name": "IndexTTS 2.5",
+  "max_text_chars": 5000,
+  "groups": [
+    {"key": "voice", "label": {"zh": "音色", "en": "Voice"}},
+    {"key": "emotion", "label": {"zh": "情感", "en": "Emotion"}},
+    {"key": "pacing", "label": {"zh": "节奏与随机", "en": "Pacing"}},
+    {"key": "sampling", "label": {"zh": "采样", "en": "Sampling"}}
+  ],
+  "params": [
+    {
+      "key": "reference",
+      "type": "asset",
+      "kinds": ["reference"],
+      "default": "",
+      "required": true,
+      "group": "voice",
+      "label": {"zh": "参考音频", "en": "Reference audio"},
+      "comment": {"zh": "决定音色和说话方式。3–10 秒的干净人声为宜，超过 15 秒的部分不使用。", "en": "Sets timbre and delivery. 3–10 s of clean speech works best; audio past 15 s is ignored."}
+    },
+    {
+      "key": "gpt_condition",
+      "type": "asset",
+      "kinds": ["gpt_condition"],
+      "family": "index_tts2",
+      "default": "",
+      "group": "voice",
+      "label": {"zh": "条件向量音色", "en": "Condition vector"},
+      "comment": {"zh": "训练出的 GPT 条件向量。选了它以后情感设置不生效。", "en": "A trained GPT condition vector. With one selected the emotion settings have no effect."}
+    },
+    {
+      "key": "s2mel_lora",
+      "type": "asset",
+      "kinds": ["s2mel_lora"],
+      "family": "index_tts2",
+      "default": "",
+      "group": "voice",
+      "label": {"zh": "S2Mel LoRA", "en": "S2Mel LoRA"},
+      "comment": {"zh": "训练出的声学模型 LoRA，可与条件向量叠加。更换时重新加载权重。", "en": "A trained acoustic-model LoRA, usable with a condition vector. Changing it reloads the weights."}
+    },
+    {
+      "key": "s2mel_lora_scale",
+      "type": "float",
+      "default": null,
+      "nullable": true,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "group": "voice",
+      "label": {"zh": "LoRA 强度", "en": "LoRA scale"},
+      "comment": {"zh": "只在选择了 LoRA 时生效；留空使用资产的默认强度。", "en": "Applies only with a LoRA; empty uses the asset's default."}
+    },
+    {
+      "key": "language",
+      "type": "enum",
+      "default": null,
+      "nullable": true,
+      "group": "voice",
+      "label": {"zh": "语言", "en": "Language"},
+      "options": [
+        {"value": null, "label": {"zh": "自动", "en": "Auto"}, "comment": {"zh": "含假名为日语，含汉字为中文，否则英语", "en": "Kana means Japanese, Han characters Chinese, otherwise English"}},
+        {"value": "zh", "label": {"zh": "中文", "en": "Chinese"}},
+        {"value": "ja", "label": {"zh": "日语", "en": "Japanese"}},
+        {"value": "en", "label": {"zh": "英语", "en": "English"}},
+        {"value": "es", "label": {"zh": "西班牙语", "en": "Spanish"}}
+      ]
+    },
+    {
+      "key": "emotion",
+      "type": "enum",
+      "default": "reference",
+      "group": "emotion",
+      "label": {"zh": "情感", "en": "Emotion"},
+      "options": [
+        {"value": "reference", "label": {"zh": "跟随参考音频", "en": "From reference"}, "comment": {"zh": "保持参考音频的语气", "en": "Keep the reference's delivery"}},
+        {"value": "text", "label": {"zh": "按文本推断", "en": "From text"}, "comment": {"zh": "由情感模型从文本推断，首次使用时加载", "en": "Inferred by the emotion model, loaded on first use"}},
+        {"value": "happy", "label": {"zh": "高兴", "en": "Happy"}},
+        {"value": "angry", "label": {"zh": "愤怒", "en": "Angry"}},
+        {"value": "sad", "label": {"zh": "悲伤", "en": "Sad"}},
+        {"value": "afraid", "label": {"zh": "害怕", "en": "Afraid"}},
+        {"value": "disgusted", "label": {"zh": "厌恶", "en": "Disgusted"}},
+        {"value": "melancholic", "label": {"zh": "低落", "en": "Melancholic"}},
+        {"value": "surprised", "label": {"zh": "惊讶", "en": "Surprised"}},
+        {"value": "calm", "label": {"zh": "平静", "en": "Calm"}},
+        {"value": "audio", "label": {"zh": "另一段音频…", "en": "Another clip…"}, "comment": {"zh": "从另一段音频取语气", "en": "Take the emotion from another clip"}}
+      ]
+    },
+    {
+      "key": "emotion_strength",
+      "type": "float",
+      "default": 0.6,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "group": "emotion",
+      "visible_when": {"emotion": ["text", "happy", "angry", "sad", "afraid", "disgusted", "melancholic", "surprised", "calm", "audio"]},
+      "label": {"zh": "情感强度", "en": "Strength"},
+      "comment": {"zh": "过强容易失真，0.4–0.8 较稳。", "en": "Strong values may distort; 0.4–0.8 is safe."}
+    },
+    {
+      "key": "emotion_audio",
+      "type": "file",
+      "default": "",
+      "required": true,
+      "kind": "audio",
+      "extensions": ["wav"],
+      "group": "emotion",
+      "visible_when": {"emotion": "audio"},
+      "label": {"zh": "情感音频", "en": "Emotion clip"}
+    },
+    {
+      "key": "emotion_text",
+      "type": "string",
+      "default": "",
+      "group": "emotion",
+      "visible_when": {"emotion": "text"},
+      "label": {"zh": "情感描述", "en": "Emotion text"},
+      "placeholder": {"zh": "留空时使用合成文本", "en": "Empty: use the text being spoken"}
+    },
+    {
+      "key": "speed",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.75,
+      "max": 1.35,
+      "step": 0.05,
+      "group": "pacing",
+      "label": {"zh": "语速", "en": "Speed"},
+      "comment": {"zh": "大于 1 更快。只改变节奏，不改变停顿位置。", "en": "Above 1 is faster."}
+    },
+    {
+      "key": "seed",
+      "type": "int",
+      "default": null,
+      "nullable": true,
+      "min": 0,
+      "max": 2147483647,
+      "group": "pacing",
+      "label": {"zh": "随机种子", "en": "Seed"},
+      "comment": {"zh": "留空每次随机；固定后可复现结果，包括重试过程。", "en": "Empty for random; a fixed seed reproduces the result, retries included."}
+    },
+    {
+      "key": "interval_ms",
+      "type": "int",
+      "default": 200,
+      "min": 0,
+      "max": 2000,
+      "step": 50,
+      "advanced": true,
+      "group": "pacing",
+      "label": {"zh": "句间停顿（毫秒）", "en": "Pause between groups (ms)"}
+    },
+    {
+      "key": "max_text_tokens",
+      "type": "int",
+      "default": 120,
+      "min": 20,
+      "max": 200,
+      "step": 10,
+      "advanced": true,
+      "group": "pacing",
+      "label": {"zh": "每段最大文本长度", "en": "Max text tokens per pass"},
+      "comment": {"zh": "一次生成的文本 token 上限；越短越稳，句间衔接越多。", "en": "Shorter is steadier but adds more joins."}
+    },
+    {
+      "key": "temperature",
+      "type": "float",
+      "default": 0.8,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05,
+      "advanced": true,
+      "group": "sampling",
+      "label": {"zh": "采样温度", "en": "Temperature"}
+    },
+    {
+      "key": "top_p",
+      "type": "float",
+      "default": 0.8,
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05,
+      "advanced": true,
+      "group": "sampling",
+      "label": "Top P"
+    },
+    {
+      "key": "top_k",
+      "type": "int",
+      "default": 30,
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "advanced": true,
+      "group": "sampling",
+      "label": "Top K"
+    },
+    {
+      "key": "num_beams",
+      "type": "int",
+      "default": 3,
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "advanced": true,
+      "group": "sampling",
+      "label": {"zh": "束搜索宽度", "en": "Beams"},
+      "comment": {"zh": "1 最快；更大更稳但更慢。", "en": "1 is fastest."}
+    },
+    {
+      "key": "repetition_penalty",
+      "type": "float",
+      "default": 10.0,
+      "min": 1.0,
+      "max": 20.0,
+      "step": 0.5,
+      "advanced": true,
+      "group": "sampling",
+      "label": {"zh": "重复惩罚", "en": "Repetition penalty"}
+    }
+  ]
+}

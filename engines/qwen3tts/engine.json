@@ -1,0 +1,80 @@
+{
+  "protocol": 1,
+  "id": "qwen3tts",
+  "name": "Qwen3-TTS",
+  "version": "0.1.0",
+  "languages": ["zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it"],
+  "description": {
+    "zh": "多语种语音合成（12Hz Base 模型）。支持训练出的音色和参考音频克隆。",
+    "en": "Multilingual speech synthesis (12Hz Base model). Supports trained voices and reference audio cloning."
+  },
+  "launch": {
+    "command": "${studio_dir}/bin/qwen3tts/qwen3tts.exe",
+    "cwd": "${studio_dir}"
+  },
+  "homepage": "https://github.com/QwenLM/Qwen3-TTS",
+  "startup_timeout_secs": 300,
+  "settings": [
+    {
+      "key": "base_model",
+      "type": "file",
+      "default": "models/qwen3-tts-12hz-1.7b-base.gguf",
+      "required": true,
+      "extensions": ["gguf"],
+      "label": {"zh": "Base 模型文件", "en": "Base model file"},
+      "comment": {"zh": "原生精度的 GGUF，用 tool/convert/convert.py 转换。", "en": "A GGUF in native precision, converted by tool/convert/convert.py."}
+    },
+    {
+      "key": "device",
+      "type": "enum",
+      "default": "auto",
+      "label": {"zh": "设备", "en": "Device"},
+      "options": [
+        {"value": "auto", "label": {"zh": "自动", "en": "Auto"}},
+        {"value": "cuda:0", "label": "CUDA 0"},
+        {"value": "cuda:1", "label": "CUDA 1"},
+        {"value": "cpu", "label": "CPU"}
+      ]
+    },
+    {
+      "key": "weight_precision",
+      "type": "enum",
+      "default": "bf16",
+      "label": {"zh": "权重精度", "en": "Weight precision"},
+      "comment": {"zh": "BF16 是模型的原生精度，需要 RTX 30 系及以后的显卡。FP32 的显存约翻倍；FP16 和 Q8_0 更省显存。", "en": "BF16 is the model's native precision and needs an RTX 30 series GPU or newer. FP32 takes about twice the memory; FP16 and Q8_0 take less."},
+      "options": [
+        {"value": "bf16", "label": "BF16"},
+        {"value": "f32", "label": "FP32"},
+        {"value": "f16", "label": "FP16"},
+        {"value": "q8_0", "label": "Q8_0"}
+      ]
+    },
+    {
+      "key": "compute_precision",
+      "type": "enum",
+      "default": "f32",
+      "label": {"zh": "计算精度", "en": "Compute precision"},
+      "comment": {"zh": "默认的 FP32 在 CUDA 上更快。BF16 逐位复现 PyTorch 实现的 BF16 激活值，但每个中间结果都要单独舍入，所以更慢。权重和计算都选 FP32 并关闭 TF32 时全程 FP32。", "en": "FP32, the default, is the faster mode on CUDA. BF16 reproduces the BF16 activations of the PyTorch implementation exactly and is slower, because every intermediate result is rounded separately. FP32 weights and compute with TF32 off run entirely in FP32."},
+      "options": [
+        {"value": "bf16", "label": "BF16"},
+        {"value": "f32", "label": "FP32"}
+      ]
+    },
+    {
+      "key": "tf32",
+      "type": "bool",
+      "default": false,
+      "label": {"zh": "TF32", "en": "TF32"},
+      "comment": {"zh": "用较低的输入精度加速 FP32 矩阵乘法，会改变采样结果。需要 RTX 30 系及以后的显卡。", "en": "Speeds up FP32 matrix products at reduced input precision, which changes sampled results. Needs an RTX 30 series GPU or newer."},
+      "visible_when": {"device": ["auto", "cuda:0", "cuda:1"]}
+    },
+    {
+      "key": "threads",
+      "type": "int",
+      "default": 8,
+      "min": 1,
+      "max": 64,
+      "label": {"zh": "CPU 线程数", "en": "CPU threads"}
+    }
+  ]
+}

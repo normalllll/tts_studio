@@ -1,0 +1,63 @@
+# Engines
+
+[简体中文](engines_zh.md)
+
+The four built-in engines are independent C++ programs built on audio.cpp (GGML) and need no Python at run time. Each one loads a single-file GGUF model in native precision, created with the [converter](../tool/convert/README.md). The engine's launch settings (model file, device, precision) are edited on the Engines page before starting it. Parameters are declared by the engines themselves, so this page describes behavior rather than listing them.
+
+Engines read voices, LoRAs and other user files as library assets ([asset format](assets.md)). An asset whose kind, family or base model does not match the engine is rejected with an explanation. Parameters that accept reference audio also accept a plain WAV file.
+
+Precision options are common to all engines: "Weight precision" (FP32, BF16, FP16, Q8_0; the default differs per engine), and "TF32", off by default. A LoRA is merged into the weights in native precision before they are converted to the chosen precision. BF16 and TF32 need an RTX 30 series GPU or newer; if the GPU lacks support the engine fails to start and names the options that work.
+
+## Qwen3-TTS (`qwen3tts`)
+
+Runs the [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) 12Hz Base models.
+
+- **Voices:** choosing a `qwen3_voice` asset needs no reference audio. A voice is exported from a LoRA trained with the Qwen3-TTS fine-tuning script (`tool/convert/export_voice.py`, see the converter documentation). It carries a speaker, a default language and a default LoRA strength, which a request can override. The engine reuses the Base weights and creates an inference session per voice and strength.
+- **Cloning:** without a voice, the engine clones from reference audio. With a transcript it continues the reference's phrasing (ICL); without one it uses only the speaker embedding. Reference assets bring their own transcript; for a plain WAV file the "reference text" parameter is used. Reference audio that is not 24 kHz is resampled with the `soxr.dll` installed next to the engine.
+- **Base model id:** `qwen3-tts-12hz-1.7b-base` or `qwen3-tts-12hz-0.6b-base`, following the loaded model. A voice must have been trained on the same Base model as the engine.
+- **Long text:** text is split into segments no longer than the "segment length" parameter. Each segment's generation limit is estimated from its character count; a generation that does not stop is cut at the limit and the result card says which segment.
+- **Precision:** weight precision (BF16 native, FP32, FP16, Q8_0), compute precision (FP32 by default, BF16) and TF32. FP32 compute is the faster mode on CUDA. BF16 compute reproduces the BF16 activations of the PyTorch implementation exactly and is slower, because every intermediate result is rounded separately. GGML enables TF32 for cuBLAS by default, which changes the sampled codes, so the engine sets `NVIDIA_TF32_OVERRIDE=0` while TF32 is off. FP32 weights and compute with TF32 off give a fully FP32 pipeline that is closest to the reference Python implementation; FP32 weights take about twice the memory of BF16 weights and are slower.
+- **Cancel:** checked between frames.
+
+## IndexTTS 2.5 (`indextts`)
+
+Runs [IndexTTS 2.5](https://github.com/index-tts/index-tts). The GGUF contains the emotion model.
+
+- **Voice:** base model id `index-tts-2.5`.
+  - Reference audio (required): a reference asset or a WAV file. It sets the voice and manner of speaking; audio beyond 15 seconds is not used.
+  - Condition vector voice: a `gpt_condition` asset (a trained safetensors with the tensor `cond`, F32 `[3,1280]`). It replaces the GPT conditioning prefix entirely, so emotion settings have no effect and the result card says so. The acoustic part still uses the reference audio's spectrum and timbre.
+  - S2Mel LoRA: an `s2mel_lora` asset (an acoustic-model adapter with `r` and `alpha` in its metadata). Strength 1 is alpha/r; empty uses the asset's default strength, or 1. It can be combined with a condition vector. Changing the LoRA or strength rebuilds the inference session; changing the condition vector does not.
+- **Emotion:** follow the reference audio, infer it from the text (the emotion model loads on first use), pick one of eight emotions, or take it from another audio file. "Emotion strength" is a mixing ratio for another audio, the weight scaled by the official bias factors (capped at 0.8) for a chosen emotion, and a multiplier of the inferred weights (truncated to four decimals) for text inference.
+- **Language:** detected automatically: kana means Japanese, Han characters mean Chinese, otherwise English.
+- **Long text:** split by sentence, then merged into groups of at most 60 text tokens; a long sentence over the "maximum text length per segment" is split again. Silence is inserted between groups and segments, and the end gets a 20 ms fade-out.
+- **Reference trimming:** silence at the edges of the reference audio is cut before synthesis, leaving a small margin. A pause at the end of the reference makes the model produce seconds of silence at the start of short sentences.
+- **Runaway generation:** for Chinese and Japanese the duration is estimated from the text (Japanese Han characters count two beats). A generation longer than twice the estimate is treated as runaway and redone with a new seed, at most twice; if it still runs away, one more attempt is made with a new seed and only the model's limit of 1500 codes. Long pauses at the start of a sentence also reach the estimate, and cutting there would discard the speech that follows. Reaching 1500 reports which group was truncated. English and Spanish have only the 1500-code limit. A fixed seed reproduces the whole process, retries included.
+- **Cancel:** takes effect between generations. There is no recognition-based quality check.
+- **Differences from the official Python implementation:** Japanese text is not tokenized into words, and Spanish text is not normalized for numbers and symbols.
+- **Precision:** weight precision FP32 (native, default), BF16, FP16, Q8_0. Convolution weights use FP16 when FP16 is chosen and FP32 otherwise.
+
+## Irodori-TTS v4 (`irodori`)
+
+Runs [Irodori-TTS](https://github.com/Aratako/Irodori-TTS) Japanese models: v4.1 Small (default), v4.1 Small MF and v4 Large. The "model file" launch setting selects the model. MF models use a fixed 4 steps with guidance distilled into the model, so step count and guidance strength are not shown.
+
+- **Voice:** pick from the library; with none selected, no reference audio is used.
+  - LoRA: a `lora` asset (PEFT adapter). Strength 1 is the training alpha/r; empty uses the asset's default, or 1. It works only with the architecture it was trained for (Small with Small, Large with Large); a Small LoRA also works on MF. Changing the LoRA or strength rebuilds the inference session.
+  - Speaker embedding: a `speaker_embedding` asset (a Speaker Inversion safetensors) in place of reference audio.
+  - Reference audio: a reference asset or a WAV file; beyond the model's reference length limit only the beginning is used.
+- **Base model id:** `irodori-v4.1-small` (including MF) or `irodori-v4-large`.
+- **Long text:** text over about 120 characters is split by sentence, and long sentences by comma. A pause is inserted between segments, the seed of each segment is the previous one plus one, and a requested duration does not apply to split text. A segment lasts at most 30 seconds. Cancel takes effect between segments.
+- **Precision:** FP32 (native, default), BF16, FP16, Q8_0; the codec follows, and uses FP32 when BF16 is chosen. A short sentence takes about 6 GB of GPU memory with v4.1 Small (FP32) and about 5 GB with v4 Large (Q8_0). Longer audio is encoded and decoded in windows to limit memory.
+- **Differences from Irodori-TTS-Desktop:** no speaker strength and no multiple candidates; reference audio takes one file; no watermark.
+
+## Irodori-TTS v5 (`irodori-v5`)
+
+Runs v5 Small (default) and v5 Small MF. It shares the program `bin/irodori/irodori.exe` with the v4 engine: its `engine.json` passes its own parameter declaration with `--params` and selects the generation with `--generation v5`. Without these arguments the program reads `params.json` beside the executable and runs v4. In audio.cpp the generations are separate model families (`irodori_tts` and `irodori_tts_v5`). Each engine accepts only models of its own generation; a wrong choice fails to start and names the engine to use. The published MF model does not support voice descriptions.
+
+- **Voice:** at most one of reference audio, speaker embedding and voice description; with none, the voice is unconstrained. Reference audio and speaker embedding work as in v4. A voice description describes the voice itself in Japanese; it is hidden and ignored when a reference or embedding is selected. LoRAs must be trained for v5; a Small LoRA also works on MF.
+- **Style description:** describes tone, emotion and speed in Japanese, and can be combined with any voice.
+- **Text tags:** bracket tags such as `[笑い]` stand for non-verbal sounds or events. Range tags such as `<whisper>…</whisper>` change how the enclosed text is read: `whisper`, `emphasis`, `soft`, `fast`, `slow`, `stress`, `forceful`.
+- **Continuation:** with a reference asset that has a transcript, generated speech continues after it and the output contains only the new content. The target audio is at most 59 seconds.
+- **Guidance:** text, voice description, style description, voice and tags each have a guidance strength. Voice description, style description and tag guidance apply only to diffusion steps at or after their own starting time.
+- **Long text:** split as in v4 but never inside a tag; a segment lasts at most 60 seconds. Continuation applies to the first segment only.
+- **Base model id:** `irodori-v5-small` (including MF).
+- **Model file:** only files converted with `irodori-v5`.

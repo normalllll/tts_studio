@@ -1,0 +1,160 @@
+{
+  "protocol": 1,
+  "name": "Irodori-TTS",
+  "max_text_chars": 5000,
+  "groups": [
+    {"key": "voice", "label": {"zh": "音色", "en": "Voice"}},
+    {"key": "sampling", "label": {"zh": "采样", "en": "Sampling"}},
+    {"key": "length", "label": {"zh": "时长与分段", "en": "Length and chunking"}}
+  ],
+  "params": [
+    {
+      "key": "lora",
+      "type": "asset",
+      "kinds": ["lora"],
+      "family": "irodori_tts",
+      "default": "",
+      "group": "voice",
+      "label": {"zh": "LoRA", "en": "LoRA"},
+      "comment": {"zh": "训练出的 LoRA，只能配训练它的模型结构。", "en": "A trained LoRA; it only fits the architecture it was trained on."}
+    },
+    {
+      "key": "lora_scale",
+      "type": "float",
+      "default": null,
+      "nullable": true,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "group": "voice",
+      "label": {"zh": "LoRA 强度", "en": "LoRA scale"},
+      "comment": {"zh": "只在选择了 LoRA 时生效；留空使用资产的默认强度。", "en": "Applies only with a LoRA; empty uses the asset's default."}
+    },
+    {
+      "key": "speaker_embedding",
+      "type": "asset",
+      "kinds": ["speaker_embedding"],
+      "family": "irodori_tts",
+      "default": "",
+      "group": "voice",
+      "label": {"zh": "说话人嵌入", "en": "Speaker embedding"},
+      "comment": {"zh": "Speaker Inversion 训练出的嵌入，代替参考音频。", "en": "An embedding from Speaker Inversion training, used instead of reference audio."}
+    },
+    {
+      "key": "reference",
+      "type": "asset",
+      "kinds": ["reference"],
+      "default": "",
+      "group": "voice",
+      "visible_when": {"speaker_embedding": ""},
+      "label": {"zh": "参考音频", "en": "Reference audio"},
+      "comment": {"zh": "要克隆的声音；留空则不用参考音频。", "en": "The voice to clone; empty generates without a reference."}
+    },
+    {
+      "key": "instruct",
+      "type": "string",
+      "default": "",
+      "multiline": true,
+      "group": "voice",
+      "label": {"zh": "声音描述", "en": "Voice description"},
+      "comment": {"zh": "用日语描述声音和说话方式。", "en": "Describe the voice and delivery in Japanese."},
+      "placeholder": {"zh": "例如：落ち着いた大人の女性。ゆっくり丁寧に話している。", "en": "e.g. 落ち着いた大人の女性。ゆっくり丁寧に話している。"}
+    },
+    {
+      "key": "seed",
+      "type": "int",
+      "default": null,
+      "nullable": true,
+      "min": 0,
+      "max": 2147483647,
+      "group": "sampling",
+      "label": {"zh": "随机种子", "en": "Seed"},
+      "comment": {"zh": "留空每次随机；固定后可复现结果。", "en": "Empty for random; fix it to reproduce."}
+    },
+    {
+      "key": "num_steps",
+      "type": "int",
+      "default": 40,
+      "min": 1,
+      "max": 200,
+      "step": 1,
+      "group": "sampling",
+      "label": {"zh": "采样步数", "en": "Sampling steps"}
+    },
+    {
+      "key": "text_guidance_scale",
+      "type": "float",
+      "default": 3.0,
+      "min": 0.0,
+      "max": 15.0,
+      "step": 0.1,
+      "group": "sampling",
+      "advanced": true,
+      "label": {"zh": "文本引导强度", "en": "Text guidance"}
+    },
+    {
+      "key": "caption_guidance_scale",
+      "type": "float",
+      "default": 3.0,
+      "min": 0.0,
+      "max": 15.0,
+      "step": 0.1,
+      "group": "sampling",
+      "advanced": true,
+      "label": {"zh": "描述引导强度", "en": "Description guidance"}
+    },
+    {
+      "key": "speaker_guidance_scale",
+      "type": "float",
+      "default": 5.0,
+      "min": 0.0,
+      "max": 15.0,
+      "step": 0.1,
+      "group": "sampling",
+      "advanced": true,
+      "label": {"zh": "音色引导强度", "en": "Voice guidance"}
+    },
+    {
+      "key": "duration_sec",
+      "type": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 30.0,
+      "step": 0.5,
+      "group": "length",
+      "label": {"zh": "时长（秒）", "en": "Duration (s)"},
+      "comment": {"zh": "0 由模型决定；长文本分段时不生效。", "en": "0 lets the model decide; ignored when long text is chunked."}
+    },
+    {
+      "key": "duration_scale",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.3,
+      "max": 3.0,
+      "step": 0.05,
+      "group": "length",
+      "advanced": true,
+      "label": {"zh": "自动时长倍率", "en": "Automatic duration scale"}
+    },
+    {
+      "key": "trim_tail",
+      "type": "bool",
+      "default": true,
+      "group": "length",
+      "advanced": true,
+      "label": {"zh": "裁掉尾部静音", "en": "Trim trailing silence"}
+    },
+    {
+      "key": "pause",
+      "type": "float",
+      "default": 0.3,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "group": "length",
+      "advanced": true,
+      "label": {"zh": "段间停顿（秒）", "en": "Pause between chunks (s)"},
+      "comment": {"zh": "超过约 120 字的文本按句子分段生成。", "en": "Text over about 120 characters is generated in sentence chunks."}
+    }
+  ]
+}

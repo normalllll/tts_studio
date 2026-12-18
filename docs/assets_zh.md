@@ -1,0 +1,81 @@
+# 资产格式
+
+[English](assets.md)
+
+参考音频、LoRA、条件向量、嵌入和音色包都是「资产」。资产库是一个文件夹（Studio 设置 `asset_dir`，默认是 Studio 根目录下的 `library/`），里面每个子文件夹是一个资产，含 `asset.json` 和它引用的文件。Studio 列出、筛选、导入和删除资产，并把资产文件夹的路径作为参数值交给引擎。引擎不扫描目录，也不维护音色列表，只读取收到的那个资产。网关和 MCP 服务器同样可以列出资产（见 [Agent](agents_zh.md)）。
+
+## 资产文件夹
+
+文件夹名是资产 id，只能使用 ASCII 字母、数字、`-` 和 `_`。以 `.` 开头的文件夹不是资产。
+
+```json
+{
+  "format": 1,
+  "kind": "lora",
+  "name": "Sherry",
+  "family": "irodori_tts",
+  "model": "irodori-v4.1-small",
+  "files": {"adapter": "adapter_model.safetensors", "adapter_config": "adapter_config.json"},
+  "preview": "preview.wav",
+  "defaults": {"lora_scale": 1.0},
+  "source": {"tool": "tts-studio"}
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `format` | 格式版本，`1` |
+| `kind` | 资产类型，见下表 |
+| `name` | 界面显示的名称 |
+| `family` | 能使用它的引擎族；`reference` 不填，其余类型必填且由 `kind` 决定 |
+| `model` | 训练它的底模标识；缺省时引擎不做检查 |
+| `files` | 用途到文件名的映射，文件都在资产文件夹内 |
+| `text` | 参考音频的逐字转写（只用于 `reference`） |
+| `language` | 语言标签：`zh`、`ja`、`en`、`ko`、`de`、`fr`、`ru`、`pt`、`es`、`it` |
+| `preview` | 可试听的音频文件名；`reference` 缺省时试听它的音频 |
+| `defaults` | 引擎在参数留空时使用的值，例如 `lora_scale` |
+| `source` | 来源信息，只用于显示 |
+
+权重只用 safetensors，音频只用 WAV，不接受 pickle（`.pt`、`.pth`）。
+
+## 类型
+
+| `kind` | `family` | `files` 的键与文件名 | 内容 |
+|---|---|---|---|
+| `reference` | 无 | `audio` | 参考音频（WAV），可带转写 |
+| `qwen3_voice` | `qwen3_tts` | `adapter` = `adapter_model.safetensors`、`adapter_config` = `adapter_config.json`、`speaker_embedding` = `speaker_embedding.safetensors`、`tts_config` = `tts_config.json` | Qwen3 训练音色：LoRA、说话人向量和只含一个说话人的 `custom_voice` 配置 |
+| `lora` | `irodori_tts` | `adapter` = `adapter_model.safetensors`、`adapter_config` = `adapter_config.json` | PEFT LoRA |
+| `speaker_embedding` | `irodori_tts` | `embedding` | Speaker Inversion 嵌入，张量 `speaker_embedding`，二维 |
+| `gpt_condition` | `index_tts2` | `condition` | IndexTTS GPT 条件向量，张量 `cond`，F32 `[3,1280]` |
+| `s2mel_lora` | `index_tts2` | `adapter` | IndexTTS S2Mel LoRA，元数据带 `r` 和 `alpha` |
+
+`qwen3_voice` 和 `lora` 按文件夹加载，文件名固定；其余类型的文件名由 `files` 决定。
+
+## 底模标识
+
+引擎从当前加载的模型文件得出同样的标识，和资产的 `model` 不一致时拒绝合成。`GET /assets?engine=` 会去掉 `model` 与运行中引擎所报告标识（其 [`describe`](engine-protocol_zh.md#get-describe) 响应里的 `model`）不同的资产。
+
+| `family` | 标识 |
+|---|---|
+| `qwen3_tts` | `qwen3-tts-12hz-1.7b-base`、`qwen3-tts-12hz-0.6b-base` |
+| `irodori_tts` | `irodori-v4.1-small`、`irodori-v4-large`、`irodori-v5-small`（两个 Small 标识都含各自的 MF） |
+| `index_tts2` | `index-tts-2.5` |
+
+## 参数值
+
+`asset` 参数（见[引擎协议](engine-protocol_zh.md#参数声明)）的值是资产文件夹的绝对路径。接受 `reference` 的参数也可以直接取一个 WAV 文件的绝对路径，引擎按没有转写的参考音频处理；引擎按路径是文件夹还是 `.wav` 文件区分。
+
+## 导入
+
+导入把文件复制进资产库并写好 `asset.json`，完成后资产才出现在库里；之后原文件可以移动或删除。
+
+| `kind` | 导入来源 | 自动读取 |
+|---|---|---|
+| `reference` | 一个 WAV 文件，另填转写和语言 | |
+| `qwen3_voice` | 已经是资产格式的文件夹（`tool/convert/export_voice.py` 的输出） | 全部 |
+| `lora` | PEFT 适配器文件夹 | 训练目录里 `config.json` 的结构决定 `model` |
+| `speaker_embedding` | 一个 safetensors | 读不到底模，导入时选择 |
+| `gpt_condition` | 一个 safetensors | `model`、`base_gpt_sha256` |
+| `s2mel_lora` | 一个 safetensors | `model`、`r`、`alpha`、训练步数 |
+
+删除资产会永久删除它的文件夹。

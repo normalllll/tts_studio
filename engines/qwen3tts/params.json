@@ -1,0 +1,280 @@
+{
+  "name": "Qwen3-TTS",
+  "max_text_chars": 5000,
+  "groups": [
+    {
+      "key": "voice",
+      "label": {
+        "zh": "音色",
+        "en": "Voice"
+      }
+    },
+    {
+      "key": "sampling",
+      "label": {
+        "zh": "采样",
+        "en": "Sampling"
+      }
+    },
+    {
+      "key": "processing",
+      "label": {
+        "zh": "分段",
+        "en": "Chunking"
+      }
+    }
+  ],
+  "params": [
+    {
+      "key": "voice",
+      "type": "asset",
+      "kinds": [
+        "qwen3_voice"
+      ],
+      "family": "qwen3_tts",
+      "default": "",
+      "label": {
+        "zh": "音色",
+        "en": "Voice"
+      },
+      "comment": {
+        "zh": "训练出的音色包；不使用时按参考音频克隆。",
+        "en": "A trained voice; without one the reference audio is cloned."
+      },
+      "group": "voice"
+    },
+    {
+      "key": "reference",
+      "type": "asset",
+      "kinds": [
+        "reference"
+      ],
+      "default": "",
+      "label": {
+        "zh": "参考音频",
+        "en": "Reference audio"
+      },
+      "comment": {
+        "zh": "要克隆的声音，3–10 秒为宜。带转写时延续它的说法（ICL），否则只用音色向量。",
+        "en": "The voice to clone; 3–10 s works best. With a transcript the model continues the reference (ICL), otherwise it uses the speaker vector only."
+      },
+      "group": "voice",
+      "visible_when": {
+        "voice": ""
+      },
+      "required": true
+    },
+    {
+      "key": "ref_text",
+      "type": "string",
+      "default": "",
+      "label": {
+        "zh": "参考文本",
+        "en": "Reference text"
+      },
+      "comment": {
+        "zh": "只用于直接选择的 WAV 文件，参考音频资产使用自带的转写。填写时延续参考音频的说法（ICL），留空只用音色向量。",
+        "en": "Only for a WAV file chosen directly; a reference asset uses its own transcript. With a transcript the model continues the reference (ICL)."
+      },
+      "group": "voice",
+      "visible_when": {
+        "voice": ""
+      },
+      "multiline": true,
+      "placeholder": {
+        "zh": "参考音频说的内容",
+        "en": "Transcript of the reference audio"
+      }
+    },
+    {
+      "key": "language",
+      "type": "enum",
+      "default": null,
+      "label": {
+        "zh": "语言",
+        "en": "Language"
+      },
+      "comment": {
+        "zh": "目标文本的语言。",
+        "en": "Language of the text."
+      },
+      "group": "voice",
+      "nullable": true,
+      "options": []
+    },
+    {
+      "key": "lora_scale",
+      "type": "float",
+      "default": null,
+      "label": {
+        "zh": "LoRA 强度",
+        "en": "LoRA scale"
+      },
+      "comment": {
+        "zh": "只在选择了音色时生效；留空使用音色包的默认强度。",
+        "en": "Applies only with a voice; empty uses the voice package default."
+      },
+      "group": "voice",
+      "nullable": true,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "seed",
+      "type": "int",
+      "default": null,
+      "label": {
+        "zh": "随机种子",
+        "en": "Seed"
+      },
+      "comment": {
+        "zh": "留空每次随机；固定后可复现结果。",
+        "en": "Empty for random; fix it to reproduce."
+      },
+      "group": "sampling",
+      "nullable": true,
+      "min": 0,
+      "max": 2147483647
+    },
+    {
+      "key": "temperature",
+      "type": "float",
+      "default": 0.9,
+      "label": {
+        "zh": "温度",
+        "en": "Temperature"
+      },
+      "comment": {
+        "zh": "第一层码本的采样温度。",
+        "en": "Sampling temperature of the first codebook."
+      },
+      "group": "sampling",
+      "advanced": true,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "top_k",
+      "type": "int",
+      "default": 50,
+      "label": {
+        "zh": "Top-k",
+        "en": "Top-k"
+      },
+      "group": "sampling",
+      "advanced": true,
+      "min": 1,
+      "max": 200,
+      "step": 1
+    },
+    {
+      "key": "top_p",
+      "type": "float",
+      "default": 1,
+      "label": {
+        "zh": "Top-p",
+        "en": "Top-p"
+      },
+      "group": "sampling",
+      "advanced": true,
+      "min": 0.1,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "key": "repetition_penalty",
+      "type": "float",
+      "default": 1.05,
+      "label": {
+        "zh": "重复惩罚",
+        "en": "Repetition penalty"
+      },
+      "group": "sampling",
+      "advanced": true,
+      "min": 1,
+      "max": 1.5,
+      "step": 0.01
+    },
+    {
+      "key": "subtalker_temperature",
+      "type": "float",
+      "default": 0.9,
+      "label": {
+        "zh": "子码本温度",
+        "en": "Sub-codebook temperature"
+      },
+      "comment": {
+        "zh": "其余 15 层码本的采样温度。",
+        "en": "Sampling temperature of the other 15 codebooks."
+      },
+      "group": "sampling",
+      "advanced": true,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "subtalker_top_k",
+      "type": "int",
+      "default": 50,
+      "label": {
+        "zh": "子码本 Top-k",
+        "en": "Sub-codebook top-k"
+      },
+      "group": "sampling",
+      "advanced": true,
+      "min": 1,
+      "max": 200,
+      "step": 1
+    },
+    {
+      "key": "subtalker_top_p",
+      "type": "float",
+      "default": 1,
+      "label": {
+        "zh": "子码本 Top-p",
+        "en": "Sub-codebook top-p"
+      },
+      "group": "sampling",
+      "advanced": true,
+      "min": 0.1,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "key": "chunk_chars",
+      "type": "int",
+      "default": 120,
+      "label": {
+        "zh": "分段字数",
+        "en": "Chunk length"
+      },
+      "comment": {
+        "zh": "长文本按句子组合成不超过该字数的段，逐段生成。",
+        "en": "Long text is generated in sentence groups of at most this many characters."
+      },
+      "group": "processing",
+      "advanced": true,
+      "min": 20,
+      "max": 400,
+      "step": 10
+    },
+    {
+      "key": "pause",
+      "type": "float",
+      "default": 0.25,
+      "label": {
+        "zh": "段间停顿（秒）",
+        "en": "Pause between chunks (s)"
+      },
+      "group": "processing",
+      "advanced": true,
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    }
+  ],
+  "protocol": 1
+}

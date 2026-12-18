@@ -1,0 +1,70 @@
+{
+  "protocol": 1,
+  "id": "irodori",
+  "name": "Irodori-TTS v4",
+  "version": "0.1.0",
+  "languages": ["ja"],
+  "description": {
+    "zh": "日语语音合成。支持参考音频克隆、声音设计、LoRA 和 Speaker Inversion 嵌入。",
+    "en": "Japanese speech synthesis. Reference cloning, voice design, LoRA and Speaker Inversion embeddings."
+  },
+  "launch": {
+    "command": "${studio_dir}/bin/irodori/irodori.exe",
+    "args": ["--params", "${engine_dir}/params.json", "--generation", "v4"],
+    "cwd": "${studio_dir}"
+  },
+  "homepage": "https://github.com/Aratako/Irodori-TTS",
+  "startup_timeout_secs": 600,
+  "settings": [
+    {
+      "key": "model",
+      "type": "file",
+      "default": "models/irodori-tts-v4.1-small.gguf",
+      "required": true,
+      "extensions": ["gguf"],
+      "label": {"zh": "模型文件", "en": "Model file"},
+      "comment": {"zh": "原生精度的 GGUF：v4.1 Small、v4.1 Small MF 或 v4 Large，用 tool/convert/convert.py 转换。", "en": "A GGUF in native precision (v4.1 Small, v4.1 Small MF or v4 Large), converted by tool/convert/convert.py."}
+    },
+    {
+      "key": "device",
+      "type": "enum",
+      "default": "auto",
+      "label": {"zh": "设备", "en": "Device"},
+      "options": [
+        {"value": "auto", "label": {"zh": "自动", "en": "Auto"}},
+        {"value": "cuda:0", "label": "CUDA 0"},
+        {"value": "cuda:1", "label": "CUDA 1"},
+        {"value": "cpu", "label": "CPU"}
+      ]
+    },
+    {
+      "key": "weight_precision",
+      "type": "enum",
+      "default": "f32",
+      "label": {"zh": "权重精度", "en": "Weight precision"},
+      "comment": {"zh": "FP32 是模型的原生精度。BF16（需要 RTX 30 系及以后）、FP16 和 Q8_0 更省显存；v4 Large 建议用 Q8_0。", "en": "FP32 is the model's native precision. BF16 (RTX 30 series or newer), FP16 and Q8_0 take less memory; Q8_0 suits v4 Large."},
+      "options": [
+        {"value": "f32", "label": "FP32"},
+        {"value": "bf16", "label": "BF16"},
+        {"value": "f16", "label": "FP16"},
+        {"value": "q8_0", "label": "Q8_0"}
+      ]
+    },
+    {
+      "key": "tf32",
+      "type": "bool",
+      "default": false,
+      "label": {"zh": "TF32", "en": "TF32"},
+      "comment": {"zh": "用较低的输入精度加速 FP32 矩阵乘法，会改变生成结果。需要 RTX 30 系及以后的显卡。", "en": "Speeds up FP32 matrix products at reduced input precision, which changes the results. Needs an RTX 30 series GPU or newer."},
+      "visible_when": {"device": ["auto", "cuda:0", "cuda:1"]}
+    },
+    {
+      "key": "threads",
+      "type": "int",
+      "default": 8,
+      "min": 1,
+      "max": 64,
+      "label": {"zh": "CPU 线程数", "en": "CPU threads"}
+    }
+  ]
+}

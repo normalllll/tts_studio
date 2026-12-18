@@ -1,0 +1,69 @@
+{
+  "protocol": 1,
+  "id": "indextts",
+  "name": "IndexTTS 2.5",
+  "version": "0.2.0",
+  "languages": ["zh", "en", "ja", "es"],
+  "description": {
+    "zh": "中、英、日、西班牙语语音克隆，可单独控制情感。支持训练出的条件向量音色和 S2Mel LoRA。",
+    "en": "Voice cloning in Chinese, English, Japanese and Spanish with separate emotion control. Supports trained condition vectors and S2Mel LoRA."
+  },
+  "homepage": "https://github.com/index-tts/index-tts",
+  "launch": {
+    "command": "${studio_dir}/bin/indextts/indextts.exe",
+    "cwd": "${studio_dir}"
+  },
+  "startup_timeout_secs": 600,
+  "settings": [
+    {
+      "key": "model",
+      "type": "file",
+      "default": "models/index-tts-2.5.gguf",
+      "required": true,
+      "extensions": ["gguf"],
+      "label": {"zh": "模型文件", "en": "Model file"},
+      "comment": {"zh": "原生精度的 GGUF，用 tool/convert/convert.py 转换。", "en": "A GGUF in native precision, converted by tool/convert/convert.py."}
+    },
+    {
+      "key": "device",
+      "type": "enum",
+      "default": "auto",
+      "label": {"zh": "设备", "en": "Device"},
+      "options": [
+        {"value": "auto", "label": {"zh": "自动", "en": "Auto"}},
+        {"value": "cuda:0", "label": "CUDA 0"},
+        {"value": "cuda:1", "label": "CUDA 1"},
+        {"value": "cpu", "label": "CPU"}
+      ]
+    },
+    {
+      "key": "weight_precision",
+      "type": "enum",
+      "default": "f32",
+      "label": {"zh": "权重精度", "en": "Weight precision"},
+      "comment": {"zh": "FP32 是模型的原生精度。BF16、FP16 和 Q8_0 更省显存；BF16 需要 RTX 30 系及以后的显卡。卷积权重在 FP16 下用 FP16，其余用 FP32。", "en": "FP32 is the model's native precision. BF16, FP16 and Q8_0 take less memory; BF16 needs an RTX 30 series GPU or newer. Convolution weights are FP16 with FP16 and FP32 otherwise."},
+      "options": [
+        {"value": "f32", "label": "FP32"},
+        {"value": "bf16", "label": "BF16"},
+        {"value": "f16", "label": "FP16"},
+        {"value": "q8_0", "label": "Q8_0"}
+      ]
+    },
+    {
+      "key": "tf32",
+      "type": "bool",
+      "default": false,
+      "label": {"zh": "TF32", "en": "TF32"},
+      "comment": {"zh": "用较低的输入精度加速 FP32 矩阵乘法，会改变采样结果。需要 RTX 30 系及以后的显卡。", "en": "Speeds up FP32 matrix products at reduced input precision, which changes sampled results. Needs an RTX 30 series GPU or newer."},
+      "visible_when": {"device": ["auto", "cuda:0", "cuda:1"]}
+    },
+    {
+      "key": "threads",
+      "type": "int",
+      "default": 8,
+      "min": 1,
+      "max": 64,
+      "label": {"zh": "CPU 线程数", "en": "CPU threads"}
+    }
+  ]
+}
