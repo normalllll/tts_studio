@@ -21,22 +21,35 @@ def main():
     parser.add_argument("transcript")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--irodori", action="store_true")
+    parser.add_argument("--irodori-binary", type=Path,
+                        help="Run Irodori regressions with a candidate executable outside the installation")
+    parser.add_argument("--release", action="store_true", help="Use the optimized gateway and MCP binaries")
+    parser.add_argument("--schedule", action="store_true",
+                        help="Compare alternating and grouped independent requests, including WAV identity")
     parser.add_argument("--repeat", type=int, default=3)
     parser.add_argument("--device", default="auto")
     args = parser.parse_args()
+    if args.repeat < 1:
+        parser.error("--repeat must be positive")
     root = Path.cwd()
+    profile = "release" if args.release else "debug"
+    mcp = root / "rust" / "target" / profile / "studio-mcp.exe"
+    if not mcp.is_file() or not mcp.with_name("studio-server.exe").is_file():
+        parser.error(f"Build the {profile} MCP and gateway binaries first")
     out = args.output.resolve()
     (out / "user").mkdir(parents=True)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    engines = ["qwen3tts"] + (["irodori-v5", "irodori"] if args.irodori else [])
+    engines = ["qwen3tts"] + (["irodori-v5", "irodori"] if args.irodori or args.irodori_binary else [])
     for engine in engines:
         folder = out / "engines" / engine
         folder.mkdir(parents=True)
         manifest = json.loads((root / "engines" / engine / "engine.json").read_text("utf8"))
         launch = manifest["launch"]
         launch["command"] = launch["command"].replace("${studio_dir}", root.as_posix())
+        if engine in ("irodori", "irodori-v5") and args.irodori_binary:
+            launch["command"] = str(args.irodori_binary.resolve(strict=True))
         launch["cwd"] = str(root)
         (folder / "engine.json").write_text(json.dumps(manifest), "utf8")
         shutil.copyfile(root/"engines"/engine/"params.json", folder/"params.json")
@@ -49,7 +62,7 @@ def main():
             gpu = subprocess.Popen(["nvidia-smi", "-i", "0", "--query-gpu=memory.used",
                                     "--format=csv,noheader,nounits", "-lms", "250"], stdout=log)
     t0 = time.perf_counter()
-    process = subprocess.Popen(["rust/target/debug/studio-mcp.exe", "--studio-dir", str(out)],
+    process = subprocess.Popen([str(mcp), "--studio-dir", str(out)],
                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf8")
     samples = []
 
@@ -90,6 +103,30 @@ def main():
         print(label,round(elapsed,3),round(duration,3),meta["engine"].get("warning",""),flush=True)
         return raw, meta
 
+    def compare_schedule(joint):
+        # Both orders start with A already active and finish on B. Queue
+        # position is not a request identity: compare by original script index.
+        other = str(args.other.resolve())
+        timeline = ["这是第一段。", "听起来怎么样？", "第三段的语气变了吗？", "这就是最后一句。"]
+        jobs = [{**joint, "voice": other if i % 2 else joint["voice"], "seed": 1234+i}
+                for i in range(len(timeline))]
+        expected = {}
+        orders = [("alternating", [0, 1, 2, 3]), ("grouped", [0, 2, 1, 3])]
+        for repeat in range(args.repeat):
+            for label, order in (orders if repeat % 2 == 0 else orders[::-1]):
+                measure("schedule-reset", "qwen3tts", timeline[0], jobs[0])
+                batch = []
+                for i in order:
+                    wav, meta = measure(label, "qwen3tts", timeline[i], jobs[i])
+                    assert meta["engine"]["seed"] == jobs[i]["seed"]
+                    assert wav == expected.setdefault(i, wav), f"Scheduling changed unit {i+1}"
+                    batch.append(samples[-1])
+                    batch[-1].update(unit=i+1, repeat=repeat)
+                wall = sum(r["wall"] for r in batch)
+                audio = sum(r["duration"] for r in batch)
+                print("queue", label, "total", round(wall, 3), "first", round(batch[0]["wall"], 3),
+                      "audio/wall", round(audio / wall, 3), flush=True)
+
     try:
         rpc("initialize", {"protocolVersion":"2025-03-26","capabilities":{},
                            "clientInfo":{"name":"studio-check","version":"1"}})
@@ -122,10 +159,14 @@ def main():
                 ("long","这次我们测试一段连续旁白。请留意句间停顿、尾音和节奏变化。"*4)]:
             for temp in (.75,.9):
                 measure(f"{name}-{temp}","qwen3tts",phrase,{**joint,"temperature":temp})
+        baseline = {"back": first}
         for _ in range(args.repeat):
-            measure("other","qwen3tts",text,{**joint,"voice":str(args.other.resolve())})
-            measure("back","qwen3tts",text,joint)
-            measure("scale","qwen3tts",text,{**joint,"lora_scale":.85})
+            for case, params in [("other", {**joint, "voice": str(args.other.resolve())}),
+                                 ("back", joint), ("scale", {**joint, "lora_scale": .85})]:
+                wav, _ = measure(case, "qwen3tts", text, params)
+                assert wav == baseline.setdefault(case, wav), f"Adapter switch changed {case}"
+        if args.schedule:
+            compare_schedule(joint)
         post("engines/qwen3tts/stop",{})
         for engine in engines[1:]:
             post(f"engines/{engine}/start",{})

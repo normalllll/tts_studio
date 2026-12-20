@@ -68,6 +68,19 @@ python tool/check.py
 
 A change to the check script, either workflow or the CI actions, or to a file that no rule covers, runs every group. Dart tests use a mock bridge, so the Rust library is not built for them unless Rust or `hook/` changed. If the changed files cannot be determined (no upstream branch and no `origin/main`, or shallow history), every group runs. Engine builds reuse `build/<engine>/` and `build/soxr/`, so unchanged sources are not compiled again.
 
+### Local audio acceptance
+
+Run `python -B test/studio_lab_test.py` in the review environment for model-free timing tests. Set `STUDIO_LAB_PYTHON` to the full path to that interpreter and place FFmpeg on PATH. Run `flutter test --dart-define=STUDIO_AUDIO_TEST=true` to exercise the bundled worker, sentence WAVs and subtitle export.
+
+For real synthesis timings, build the Qwen3-TTS engine and provide its default model. Substitute two voice directories, a reference WAV and its spoken words below. Use a new output directory for each run.
+
+```powershell
+cargo build --release --locked --manifest-path rust/Cargo.toml --bin studio-server --bin studio-mcp
+python tool/studio_benchmark.py VOICE_A VOICE_B REFERENCE.wav "TRANSCRIPT" --release --schedule --repeat 3 --output build/acceptance
+```
+
+The benchmark uses isolated local gateway settings. `--schedule` starts both alternating and grouped queues with the same active voice, checks seeds and WAVs by script position, and reports first response, total time and audio seconds per wall second. In `metrics.json`, `activate_ms` measures engine activation, not the full request. `gpu.csv` samples the whole device. Add `--irodori` to test installed v4/v5 or `--irodori-binary PATH` to test a candidate without replacing the installation.
+
 ## Generated code
 
 Generated files are committed. Regenerate them after changing the inputs, and do not edit them by hand.
