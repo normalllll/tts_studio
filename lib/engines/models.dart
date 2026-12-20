@@ -104,6 +104,7 @@ sealed class ParamSpec {
       group = json['group'] as String?,
       advanced = json['advanced'] == true,
       nullable = json['nullable'] == true,
+      omitWhenHidden = json['omit_when_hidden'] == true,
       required = json['required'] == true,
       visibleWhen = json['visible_when'] is Map
           ? jsonObject(json['visible_when'])
@@ -116,6 +117,7 @@ sealed class ParamSpec {
   final String? group;
   final bool advanced;
   final bool nullable;
+  final bool omitWhenHidden;
   final bool required;
   final Json? visibleWhen;
 
@@ -144,7 +146,21 @@ sealed class ParamSpec {
 bool conditionsHold(Json? conditions, Json values) {
   if (conditions == null) return true;
   for (final MapEntry(:key, value: expected) in conditions.entries) {
+    if (key == r'$or') {
+      if (expected is! List ||
+          !expected.any(
+            (group) =>
+                group is Map && conditionsHold(jsonObject(group), values),
+          )) {
+        return false;
+      }
+      continue;
+    }
     final actual = values[key];
+    if (expected is Map && expected.containsKey('not')) {
+      if (actual == null || actual == expected['not']) return false;
+      continue;
+    }
     final matches = expected is List
         ? expected.contains(actual)
         : expected == actual;
@@ -238,9 +254,23 @@ Json withDefaults(List<ParamSpec> specs, Json values) => {
         : spec.defaultValue,
 };
 
+Json requestParams(List<ParamSpec> specs, Json edited) {
+  final values = withDefaults(specs, edited);
+  for (final spec in specs) {
+    if (spec.omitWhenHidden && !spec.isVisible(values)) values.remove(spec.key);
+  }
+  return values;
+}
+
 /// Client-side check mirroring the host's validation, for inline feedback.
 String? validateValue(ParamSpec spec, Object? value, Json values) {
   if (!spec.isVisible(values)) return null;
+  if (spec.key == 'ref_text' &&
+      values['semantic_reference'] == true &&
+      values['reference'].toString().toLowerCase().endsWith('.wav') &&
+      (value == null || value.toString().trim().isEmpty)) {
+    return t.params.required;
+  }
   final empty = value == null || (value is String && value.trim().isEmpty);
   if (empty) {
     return spec.required && !spec.nullable ? t.params.required : null;
@@ -308,12 +338,14 @@ class EngineManifest {
 class EngineDescription {
   const EngineDescription({
     required this.name,
+    this.model,
     required this.maxTextChars,
     required this.groups,
     required this.params,
   });
 
   final String? name;
+  final String? model;
   final int? maxTextChars;
   final List<ParamGroup> groups;
   final List<ParamSpec> params;
@@ -322,6 +354,7 @@ class EngineDescription {
     final json = jsonObject(value);
     return EngineDescription(
       name: json['name'] as String?,
+      model: json['model'] as String?,
       maxTextChars: json['max_text_chars'] as int?,
       groups: jsonList(json['groups']).map(ParamGroup.fromJson).toList(),
       params: parseParams(json['params']),

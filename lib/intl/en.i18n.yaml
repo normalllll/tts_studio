@@ -149,6 +149,8 @@ synthesis:
   generate: "Generate"
   elapsed: "Elapsed ${seconds}s"
 params:
+  unsupportedReference: "This version does not support semantic references with trained voices"
+  incompatible: "Missing or incompatible; reselect: $fields"
   title: "Parameters"
   refresh: "Refresh parameters and library"
   refreshed: "Parameters refreshed"

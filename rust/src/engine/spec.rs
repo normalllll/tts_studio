@@ -118,6 +118,10 @@ pub struct ParamSpec {
     pub nullable: bool,
     #[serde(default)]
     pub required: bool,
+    /// Omit inactive conditional inputs from requests and history. Opt-in for
+    /// compatibility with engines that still read hidden values.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub omit_when_hidden: bool,
     /// Show the field only while every listed key holds one of the given values.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub visible_when: Option<BTreeMap<String, Value>>,
@@ -168,14 +172,34 @@ fn conditions_hold(
     values: &Map<String, Value>,
 ) -> bool {
     conditions.is_none_or(|conditions| {
-        conditions.iter().all(|(key, expected)| {
-            let actual = values.get(key).unwrap_or(&Value::Null);
-            match expected {
-                Value::Array(options) => options.contains(actual),
-                other => other == actual,
-            }
-        })
+        conditions
+            .iter()
+            .all(|(key, expected)| condition_matches(key, expected, values))
     })
+}
+
+fn condition_matches(key: &str, expected: &Value, values: &Map<String, Value>) -> bool {
+    if key == "$or" {
+        return expected.as_array().is_some_and(|choices| {
+            choices.iter().any(|choice| {
+                choice.as_object().is_some_and(|group| {
+                    group
+                        .iter()
+                        .all(|(key, value)| condition_matches(key, value, values))
+                })
+            })
+        });
+    }
+    let actual = values.get(key).unwrap_or(&Value::Null);
+    match expected {
+        Value::Array(options) => options.contains(actual),
+        Value::Object(map) if map.contains_key("not") => !actual.is_null() && actual != &map["not"],
+        other => other == actual,
+    }
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 /// Fills defaults, drops unknown keys and rejects values outside the declared
@@ -189,8 +213,13 @@ pub fn normalize(specs: &[ParamSpec], input: &Map<String, Value>) -> Result<Map<
             .unwrap_or_else(|| spec.default.clone());
         values.insert(spec.key.clone(), value);
     }
+    let mut omitted = Vec::new();
     for spec in specs {
         let shown = visible(spec, &values);
+        if !shown && spec.omit_when_hidden {
+            omitted.push(&spec.key);
+            continue;
+        }
         let value = &values[&spec.key];
         if value.is_null() {
             ensure!(
@@ -220,6 +249,9 @@ pub fn normalize(specs: &[ParamSpec], input: &Map<String, Value>) -> Result<Map<
                 .with_context(|| display_name(spec))?;
         }
         values.insert(spec.key.clone(), checked);
+    }
+    for key in omitted {
+        values.remove(key);
     }
     Ok(values)
 }
@@ -311,6 +343,37 @@ mod tests {
             {"key":"speed","type":"float","default":null,"nullable":true,"min":0.5,"max":2.0}
         ]))
         .unwrap()
+    }
+
+    #[test]
+    fn semantic_reference_is_explicit_and_hidden_values_are_omitted() {
+        let specs: Vec<ParamSpec> = serde_json::from_value(json!([
+            {"key":"voice","type":"string","default":""},
+            {"key":"semantic_reference","type":"bool","default":false,
+             "visible_when":{"voice":{"not":""}}, "omit_when_hidden":true},
+            {"key":"reference","type":"string","required":true,"default":"",
+             "visible_when":{"$or":[{"voice":""},{"semantic_reference":true}]},"omit_when_hidden":true}
+        ])).unwrap();
+        let run = |input: Value| normalize(&specs, input.as_object().unwrap());
+        assert!(run(json!({})).is_err());
+        assert!(run(json!({"voice":"x","semantic_reference":true})).is_err());
+        assert_eq!(
+            run(json!({"voice":"x","reference":"old"}))
+                .unwrap()
+                .get("reference"),
+            None
+        );
+        assert_eq!(
+            run(json!({"voice":"x","semantic_reference":true,"reference":"a"})).unwrap()
+                ["reference"],
+            "a"
+        );
+        assert_eq!(
+            run(json!({"reference":"b"}))
+                .unwrap()
+                .get("semantic_reference"),
+            None
+        );
     }
 
     #[test]

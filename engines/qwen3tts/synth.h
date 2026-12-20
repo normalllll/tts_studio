@@ -4,6 +4,7 @@
 #include "engine/framework/io/json.h"
 #include "engine/models/qwen3_tts/session.h"
 
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -31,7 +32,7 @@ private:
     // A qwen3_voice asset.
     struct Voice {
         std::filesystem::path directory;
-        std::filesystem::file_time_type stamp;
+        std::array<std::filesystem::file_time_type, 4> stamp;
         std::string name;
         std::string speaker;
         std::string language;
@@ -47,7 +48,7 @@ private:
     runtime::SessionOptions options_;
     std::unique_ptr<qwen::Qwen3TTSSession> session_;
     std::filesystem::path active_directory_;
-    std::filesystem::file_time_type active_stamp_{};
+    std::array<std::filesystem::file_time_type, 4> active_stamp_{};
     float active_scale_ = 0.0F;
 };
 

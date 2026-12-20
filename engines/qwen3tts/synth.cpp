@@ -68,9 +68,22 @@ std::vector<std::u32string> split_text(std::u32string_view text, std::size_t lim
     std::vector<std::u32string> chunks;
     std::u32string current;
     while (!text.empty()) {
-        const auto end = text.find_first_of(U"。！？!?；;…\n");
-        const auto length = end == text.npos ? text.size() : end + 1;
-        auto sentence = stripped(text.substr(0, length));
+        auto length = text.find_first_of(U"。！？!?；;…\n");
+        length = length == text.npos ? text.size() : length + 1;
+        for (std::size_t i = 1; i < length; ++i) {
+            if (text[i] != U'.' || i + 1 == text.size() || !is_space(text[i + 1])) continue;
+            const auto word = text.substr(0, i);
+            const auto space = word.find_last_of(U" \n\t");
+            const auto token = word.substr(space == word.npos ? 0 : space + 1);
+            if (token.size() == 1 || token == U"Mr" || token == U"Mrs" || token == U"Dr" ||
+                token == U"Ms" || token.find(U'.') != token.npos) continue;
+            length = i + 1;
+            break;
+        }
+        while (length < text.size() && std::u32string_view(U"。！？!?…”’」』\"\r\n").find(text[length]) != text.npos) ++length;
+        const bool newline = text[length - 1] == U'\n';
+        auto sentence = text.substr(0, length);
+        while (!sentence.empty() && is_space(sentence.back())) sentence.remove_suffix(1);
         text.remove_prefix(length);
         while (sentence.size() > limit) {
             const auto boundary = sentence.substr(0, limit).find_last_of(U"，,、 ");
@@ -89,6 +102,11 @@ std::vector<std::u32string> split_text(std::u32string_view text, std::size_t lim
                 current.clear();
             }
             current.append(sentence);
+        }
+        if (newline && !current.empty()) {
+            current.push_back(U'\n');
+            chunks.push_back(std::move(current));
+            current.clear();
         }
     }
     if (!current.empty()) chunks.push_back(std::move(current));
@@ -164,8 +182,8 @@ Synthesizer::Voice Synthesizer::read_voice(const std::string &path) const {
     const auto asset = read_asset(path, "qwen3_voice", "qwen3_tts", model_);
     // The adapter folder is loaded by its PEFT and sidecar file names.
     const auto adapter = asset.file("adapter");
-    (void)asset.file("adapter_config");
-    (void)asset.file("speaker_embedding");
+    const auto config_file = asset.file("adapter_config");
+    const auto speaker = asset.file("speaker_embedding");
     const auto config = json::parse_file(asset.file("tts_config"));
     const auto &speakers = config.require("talker_config").require("spk_id").as_object();
     if (speakers.size() != 1) {
@@ -176,7 +194,8 @@ Synthesizer::Voice Synthesizer::read_voice(const std::string &path) const {
         {"zh", "chinese"}, {"ja", "japanese"}, {"en", "english"}, {"ko", "korean"}, {"de", "german"},
         {"fr", "french"}, {"ru", "russian"}, {"pt", "portuguese"}, {"es", "spanish"}, {"it", "italian"}};
     const auto language = languages.find(asset.field("language"));
-    return {asset.directory, fs::last_write_time(adapter), asset.name, speakers.begin()->first,
+    return {asset.directory, {fs::last_write_time(adapter), fs::last_write_time(config_file),
+            fs::last_write_time(speaker), fs::last_write_time(asset.file("tts_config"))}, asset.name, speakers.begin()->first,
             language == languages.end() ? "auto" : language->second, asset.default_number("lora_scale", 1.0F)};
 }
 
@@ -205,7 +224,7 @@ Json Synthesizer::describe() const {
 
 qwen::Qwen3TTSSession &Synthesizer::activate(const Voice *voice, float scale) {
     const auto directory = voice ? voice->directory : fs::path{};
-    const auto stamp = voice ? voice->stamp : fs::file_time_type{};
+    const auto stamp = voice ? voice->stamp : decltype(active_stamp_){};
     if (session_ && directory == active_directory_ && stamp == active_stamp_ && scale == active_scale_) {
         return *session_;
     }
@@ -272,20 +291,44 @@ Synthesis Synthesizer::synthesize(
         const auto *value = params.find(name);
         if (value && !value->is_null()) input.options.emplace(name, value->as_bool() ? "true" : "false");
     }
+    const bool joint = json::optional_bool(params, "semantic_reference", false);
+    if (joint && !voice) throw std::invalid_argument("semantic reference requires a trained voice");
+    const auto continuation = json::optional_nullable_string(params, "continuation", "off");
+    if (continuation != "off" && continuation != "audio" && continuation != "codes") {
+        throw std::invalid_argument("invalid continuation mode");
+    }
     if (voice) {
         input.options.emplace("voice_id", voice->speaker);
         metadata.emplace("lora_scale", Json::make_number(scale));
-    } else {
+        metadata.emplace("mode", Json::make_string(joint ? "lora_icl" : "lora"));
+    }
+    if (!voice || joint) {
         const auto path = strip_utf8(json::optional_nullable_string(params, "reference", ""));
-        if (path.empty()) throw std::invalid_argument("the base model needs a reference audio");
+        if (path.empty()) throw std::invalid_argument(joint ? "semantic reference needs reference audio"
+                                                              : "the base model needs a reference audio");
         const auto reference = read_reference(path);
-        auto wav = engine::audio::read_wav_f32(reference.audio);
+        runtime::AudioBuffer wav;
+        try {
+            auto decoded = engine::audio::read_wav_f32(reference.audio);
+            wav = {decoded.sample_rate, decoded.channels, std::move(decoded.samples)};
+        } catch (const std::exception &error) {
+            throw std::invalid_argument("invalid reference WAV " + path + ": " + error.what());
+        }
+        if (wav.channels <= 0 || wav.sample_rate <= 0 || wav.samples.size() % wav.channels ||
+            !std::all_of(wav.samples.begin(), wav.samples.end(), [](float s) { return std::isfinite(s); })) {
+            throw std::invalid_argument("invalid reference WAV samples");
+        }
         if (wav.samples.empty()) throw std::invalid_argument("the reference audio is empty");
         input.voice.emplace().speaker.emplace().audio = runtime::AudioBuffer{
             wav.sample_rate, wav.channels, std::move(wav.samples)};
-        // An asset carries its own transcript; ref_text is for a WAV file chosen directly.
-        const auto transcript = strip_utf8(
-            reference.plain_file ? json::optional_nullable_string(params, "ref_text", "") : reference.transcript);
+        auto transcript = strip_utf8(reference.transcript);
+        if (transcript.empty() && (reference.plain_file || joint)) {
+            transcript = strip_utf8(json::optional_nullable_string(params, "ref_text", ""));
+        }
+        if (joint && transcript.empty()) throw std::invalid_argument("semantic reference needs a transcript (ref_text)");
+        if (joint) input.options.emplace("semantic_reference", "true");
+        else metadata.emplace("mode", Json::make_string(transcript.empty() ? "clone" : "icl"));
+        metadata.emplace("ref_text", Json::make_string(transcript));
         input.options.emplace("reference_text", transcript);
         input.options.emplace("x_vector_only_mode", transcript.empty() ? "true" : "false");
         // The layout of Python generate_voice_clone, which feeds the text in as it speaks;
@@ -294,11 +337,23 @@ Synthesis Synthesizer::synthesize(
         metadata.emplace("reference", Json::make_string(path));
     }
 
+    if (continuation != "off" && (!input.options.count("reference_text") || input.options.at("reference_text").empty())) {
+        throw std::invalid_argument("continuation needs a fixed reference and transcript");
+    }
     checkpoint();
+    const auto start = std::chrono::steady_clock::now();
     auto &session = activate(voice, voice ? scale : 1.0F);
     qwen::Qwen3TTSGenerationControl control(static_cast<uint32_t>(seed));
+    const auto ready = std::chrono::steady_clock::now();
+    metadata.emplace("activate_ms", Json::make_number(std::chrono::duration<double, std::milli>(ready - start).count()));
+    qwen::Qwen3SpeechCodes generated;
     control.on_frame = [&](const auto &frame) {
         checkpoint();
+        if (continuation == "codes" && generated.frames <= 100) {
+            generated.code_groups = static_cast<int64_t>(frame.size());
+            generated.codes.insert(generated.codes.end(), frame.begin(), frame.end());
+            ++generated.frames;
+        }
         if (on_frame) on_frame(frame);
     };
     runtime::AudioBuffer result{sample_rate, 1, {}};
@@ -308,17 +363,37 @@ Synthesis Synthesizer::synthesize(
         checkpoint();
         const auto &chunk = chunks[index];
         const auto max_frames = 50 + 8 * chunk.size();
-        input.text_input = runtime::Transcript{utf8(chunk), language};
+        input.text_input = runtime::Transcript{utf8(stripped(chunk)), language};
         input.options["max_tokens"] = std::to_string(max_frames);
-        auto audio = session.run(input, &control).audio_output.value();
+        generated = {};
+        runtime::AudioBuffer audio;
+        try {
+            audio = session.run(input, &control).audio_output.value();
+        } catch (const std::exception &error) {
+            checkpoint();
+            throw std::runtime_error("chunk " + std::to_string(index + 1) + ": " + error.what());
+        }
+        if (!index && control.reference_frames) {
+            metadata.emplace("reference_frames", Json::make_number(static_cast<double>(control.reference_frames)));
+            metadata.emplace("reference_tokens", Json::make_number(static_cast<double>(control.reference_tokens)));
+            metadata.emplace("reference_cache_hit", Json::make_bool(control.prompt_cache_hit));
+        }
         if (audio.sample_rate != sample_rate || audio.channels != 1) {
             throw std::runtime_error("Qwen3-TTS returned an unexpected audio format");
         }
         if (index) result.samples.insert(result.samples.end(), pause_samples, 0.0F);
         result.samples.insert(result.samples.end(), audio.samples.begin(), audio.samples.end());
+        control.previous_text.clear();
+        control.previous_audio.reset();
+        control.previous_codes = {};
         if (audio.samples.size() >= (max_frames - 1) * samples_per_frame) {
             if (!capped.empty()) capped += ", ";
             capped += std::to_string(index + 1);
+        } else if (continuation != "off" && index + 1 < chunks.size() && audio.samples.size() <= sample_rate * 8 &&
+                   chunk.back() != U'\n' && (continuation == "audio" || (generated.frames && generated.frames <= 100))) {
+            control.previous_text = utf8(stripped(chunk));
+            if (continuation == "codes") control.previous_codes = std::move(generated);
+            else control.previous_audio = std::move(audio);
         }
     }
     checkpoint();

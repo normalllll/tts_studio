@@ -566,6 +566,14 @@ class Translations$params$en {
 
   // Translations
 
+  /// en: 'This version does not support semantic references with trained voices'
+  String get unsupportedReference =>
+      'This version does not support semantic references with trained voices';
+
+  /// en: 'Missing or incompatible; reselect: $fields'
+  String incompatible({required Object fields}) =>
+      'Missing or incompatible; reselect: ${fields}';
+
   /// en: 'Parameters'
   String get title => 'Parameters';
 
@@ -1574,6 +1582,11 @@ extension on Translations {
       'synthesis.elapsed' => ({
         required Object seconds,
       }) => 'Elapsed ${seconds}s',
+      'params.unsupportedReference' =>
+        'This version does not support semantic references with trained voices',
+      'params.incompatible' => ({
+        required Object fields,
+      }) => 'Missing or incompatible; reselect: ${fields}',
       'params.title' => 'Parameters',
       'params.refresh' => 'Refresh parameters and library',
       'params.refreshed' => 'Parameters refreshed',

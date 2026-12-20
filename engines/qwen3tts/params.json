@@ -44,6 +44,22 @@
       "group": "voice"
     },
     {
+      "key": "semantic_reference",
+      "type": "bool",
+      "default": false,
+      "label": {
+        "zh": "语义参考（语气与节奏）",
+        "en": "Semantic reference (delivery and rhythm)"
+      },
+      "group": "voice",
+      "visible_when": {
+        "voice": {
+          "not": ""
+        }
+      },
+      "omit_when_hidden": true
+    },
+    {
       "key": "reference",
       "type": "asset",
       "kinds": [
@@ -55,14 +71,22 @@
         "en": "Reference audio"
       },
       "comment": {
-        "zh": "要克隆的声音，3–10 秒为宜。带转写时延续它的说法（ICL），否则只用音色向量。",
-        "en": "The voice to clone; 3–10 s works best. With a transcript the model continues the reference (ICL), otherwise it uses the speaker vector only."
+        "zh": "建议 3–10 秒。搭配训练音色时只引导语气与节奏，必须提供真实转写。",
+        "en": "Use 3–10 s. With a trained voice, guides delivery and requires an accurate transcript."
       },
       "group": "voice",
       "visible_when": {
-        "voice": ""
+        "$or": [
+          {
+            "voice": ""
+          },
+          {
+            "semantic_reference": true
+          }
+        ]
       },
-      "required": true
+      "required": true,
+      "omit_when_hidden": true
     },
     {
       "key": "ref_text",
@@ -73,18 +97,26 @@
         "en": "Reference text"
       },
       "comment": {
-        "zh": "只用于直接选择的 WAV 文件，参考音频资产使用自带的转写。填写时延续参考音频的说法（ICL），留空只用音色向量。",
-        "en": "Only for a WAV file chosen directly; a reference asset uses its own transcript. With a transcript the model continues the reference (ICL)."
+        "zh": "参考资产优先使用自带转写。直接选择 WAV 时填写原话；仅 Base 可留空以克隆音色向量。",
+        "en": "Asset transcripts take priority. Transcribe a WAV literally; leave blank only for Base speaker-only cloning."
       },
       "group": "voice",
       "visible_when": {
-        "voice": ""
+        "$or": [
+          {
+            "voice": ""
+          },
+          {
+            "semantic_reference": true
+          }
+        ]
       },
       "multiline": true,
       "placeholder": {
         "zh": "参考音频说的内容",
         "en": "Transcript of the reference audio"
-      }
+      },
+      "omit_when_hidden": true
     },
     {
       "key": "language",
@@ -118,7 +150,13 @@
       "nullable": true,
       "min": 0,
       "max": 1.5,
-      "step": 0.05
+      "step": 0.05,
+      "visible_when": {
+        "voice": {
+          "not": ""
+        }
+      },
+      "omit_when_hidden": true
     },
     {
       "key": "seed",
@@ -274,6 +312,44 @@
       "min": 0,
       "max": 2,
       "step": 0.05
+    },
+    {
+      "key": "continuation",
+      "type": "enum",
+      "default": "off",
+      "group": "processing",
+      "advanced": true,
+      "label": {
+        "zh": "前文续写（实验）",
+        "en": "Continuation (experimental)"
+      },
+      "comment": {
+        "zh": "需固定参考和转写。仅继承上一完整短段（最多 8 秒），换行重置。",
+        "en": "Requires a transcribed reference. Carries one complete chunk up to 8 s; newline resets."
+      },
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "zh": "关闭",
+            "en": "Off"
+          }
+        },
+        {
+          "value": "codes",
+          "label": {
+            "zh": "复用编码",
+            "en": "Reuse tokens"
+          }
+        },
+        {
+          "value": "audio",
+          "label": {
+            "zh": "重新编码",
+            "en": "Re-encode"
+          }
+        }
+      ]
     }
   ],
   "protocol": 1

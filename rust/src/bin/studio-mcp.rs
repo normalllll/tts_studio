@@ -420,6 +420,7 @@ fn param_entry(param: &Value) -> Value {
         "kinds",
         "family",
         "visible_when",
+        "omit_when_hidden",
         "nullable",
     ] {
         if let Some(value) = param.get(key).filter(|value| !value.is_null()) {

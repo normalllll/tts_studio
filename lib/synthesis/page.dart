@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -28,7 +29,17 @@ void reuse(WidgetRef ref, HistoryEntry entry) {
   final draft = ref.read(draftProvider.notifier);
   draft.selectEngine(entry.engineId);
   draft.setText(entry.text);
-  draft.replaceParams(entry.engineId, jsonObject(jsonDecode(entry.paramsJson)));
+  final params = jsonObject(jsonDecode(entry.paramsJson));
+  if (entry.engineId == 'qwen3tts') {
+    final meta = jsonObject(jsonDecode(entry.metadataJson));
+    for (final key in ['seed', 'lora_scale', 'ref_text']) {
+      if (meta[key] != null) params[key] = meta[key];
+    }
+    if (meta['language'] != null && meta['language'] != 'auto') {
+      params['language'] = meta['language'];
+    }
+  }
+  draft.replaceParams(entry.engineId, params);
 }
 
 /// Below this content width the parameter column moves under the editor.
@@ -289,8 +300,14 @@ class _EditorState extends ConsumerState<_Editor> {
         const [];
     final ready = snapshot?.phase == EnginePhase.ready && description != null;
     final running = generation is GenerationRunning;
+    final unsupported =
+        widget.engineId == 'qwen3tts' &&
+        params['semantic_reference'] == true &&
+        !values.containsKey('semantic_reference');
     final blocker = !ready
         ? t.synthesis.engineNotReady
+        : unsupported
+        ? t.params.unsupportedReference
         : text.trim().isEmpty
         ? t.synthesis.enterText
         : limit != null && count > limit
@@ -504,6 +521,36 @@ class _ParamsSectionState extends ConsumerState<_ParamsSection> {
     final params = ref.watch(
       draftProvider.select((d) => d.paramsFor(widget.engineId)),
     );
+    final issues = <String>[];
+    if (description != null) {
+      final assets = ref.watch(assetLibraryContentProvider).value?.assets;
+      final values = withDefaults(description.params, params);
+      for (final key in params.keys) {
+        if (!description.params.any((s) => s.key == key)) issues.add(key);
+      }
+      if (widget.engineId == 'qwen3tts' &&
+          values['voice'] != '' &&
+          !values.containsKey('semantic_reference')) {
+        issues.add(t.params.unsupportedReference);
+      }
+      for (final spec in description.params.whereType<AssetParam>()) {
+        final value = values[spec.key];
+        if (!spec.isVisible(values) ||
+            value is! String ||
+            value.isEmpty ||
+            assets == null) {
+          continue;
+        }
+        final asset = assets.where((a) => a.directory == value).firstOrNull;
+        if (asset == null
+            ? !File(value).existsSync() && !Directory(value).existsSync()
+            : (asset.model != null &&
+                  description.model != null &&
+                  asset.model != description.model)) {
+          issues.add(spec.title);
+        }
+      }
+    }
     final generationRunning =
         ref.watch(generationProvider) is GenerationRunning;
     return Column(
@@ -523,7 +570,7 @@ class _ParamsSectionState extends ConsumerState<_ParamsSection> {
               ),
               _PresetMenu(
                 engineId: widget.engineId,
-                params: withDefaults(description.params, params),
+                params: requestParams(description.params, params),
               ),
               FrostButton.icon(
                 icon: AppIcons.reset,
@@ -540,6 +587,11 @@ class _ParamsSectionState extends ConsumerState<_ParamsSection> {
           ],
         ),
         const SizedBox(height: FrostGap.group),
+        if (issues.isNotEmpty)
+          FrostText(
+            t.params.incompatible(fields: issues.join(', ')),
+            tone: FrostTextTone.caution,
+          ),
         if (description == null)
           _ParamsNote(title: t.params.waiting, message: t.params.waitingHint)
         else if (description.params.isEmpty)

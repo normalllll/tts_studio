@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/intl/locale_preferences.dart';
@@ -8,6 +11,30 @@ void main() {
   setUp(() {
     configurePluralRules();
     LocaleSettings.setLocaleSync(AppLocale.en);
+  });
+
+  test('Qwen training and clone modes send only their active inputs', () {
+    final specs = EngineDescription.fromJson(
+      jsonDecode(File('engines/qwen3tts/params.json').readAsStringSync()),
+    ).params;
+    final clone = requestParams(specs, {'reference': 'clip.wav'});
+    expect(clone['reference'], 'clip.wav');
+    expect(clone.containsKey('lora_scale'), isFalse);
+    expect(clone.containsKey('semantic_reference'), isFalse);
+    final legacy = {
+      'voice': 'trained',
+      'reference': 'clip.wav',
+      'ref_text': 'old',
+    };
+    final pure = requestParams(specs, legacy);
+    expect(pure['semantic_reference'], isFalse);
+    expect(pure.containsKey('reference'), isFalse);
+    expect(pure.containsKey('ref_text'), isFalse);
+    final joint = requestParams(specs, {...legacy, 'semantic_reference': true});
+    expect(joint['reference'], 'clip.wav');
+    final text = specs.firstWhere((s) => s.key == 'ref_text');
+    expect(validateValue(text, '', joint), isNotNull);
+    expect(validateValue(text, '', clone), isNull);
   });
 
   final description = EngineDescription.fromJson({

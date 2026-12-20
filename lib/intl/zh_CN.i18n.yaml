@@ -142,6 +142,8 @@ synthesis:
   generate: "生成"
   elapsed: "已用 ${seconds}s"
 params:
+  unsupportedReference: "此引擎版本不支持训练音色搭配语义参考"
+  incompatible: "失效或不兼容，请重新选择：$fields"
   title: "参数"
   refresh: "刷新参数列表和资产库"
   refreshed: "参数列表已刷新"

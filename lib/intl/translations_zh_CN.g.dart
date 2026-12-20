@@ -448,6 +448,10 @@ class _Translations$params$zh_CN extends Translations$params$en {
 
   // Translations
   @override
+  String get unsupportedReference => '此引擎版本不支持训练音色搭配语义参考';
+  @override
+  String incompatible({required Object fields}) => '失效或不兼容，请重新选择：${fields}';
+  @override
   String get title => '参数';
   @override
   String get refresh => '刷新参数列表和资产库';
@@ -1183,6 +1187,10 @@ extension on TranslationsZhCn {
       'synthesis.cancelling' => '正在取消',
       'synthesis.generate' => '生成',
       'synthesis.elapsed' => ({required Object seconds}) => '已用 ${seconds}s',
+      'params.unsupportedReference' => '此引擎版本不支持训练音色搭配语义参考',
+      'params.incompatible' => ({
+        required Object fields,
+      }) => '失效或不兼容，请重新选择：${fields}',
       'params.title' => '参数',
       'params.refresh' => '刷新参数列表和资产库',
       'params.refreshed' => '参数列表已刷新',

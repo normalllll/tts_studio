@@ -882,6 +882,23 @@ pub async fn synthesize(
             "text exceeds the engine limit of {limit} characters"
         );
     }
+    if id == "qwen3tts" && params.get("semantic_reference") == Some(&Value::Bool(true)) {
+        ensure!(
+            bound
+                .description
+                .params
+                .iter()
+                .any(|spec| spec.key == "semantic_reference"),
+            "this Qwen3-TTS engine does not support semantic references with a trained voice"
+        );
+        ensure!(
+            params
+                .get("voice")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.trim().is_empty()),
+            "semantic reference requires a trained voice"
+        );
+    }
     let params = spec::normalize(&bound.description.params, params)?;
     if bound.waiting.fetch_add(1, Ordering::SeqCst) >= MAX_WAITING {
         bound.waiting.fetch_sub(1, Ordering::SeqCst);

@@ -822,7 +822,7 @@ class _AssetControl extends ConsumerWidget {
       label: label,
       value: path,
       options: [
-        if (!spec.required)
+        if (!spec.required || spec.omitWhenHidden)
           FrostPickerOption(value: '', label: t.params.noAsset),
         for (final asset in assets)
           FrostPickerOption(
@@ -855,6 +855,11 @@ class _AssetControl extends ConsumerWidget {
               ),
           ],
         ),
+        if (selected?.text case final String text when spec.acceptsWav)
+          Padding(
+            padding: const EdgeInsets.only(top: FrostGap.inline),
+            child: FrostText(text, content: true, role: FrostTextRole.footnote),
+          ),
         if (library.hasValue && assets.isEmpty && path.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: FrostGap.inline),

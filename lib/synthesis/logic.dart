@@ -106,17 +106,35 @@ class Draft extends _$Draft {
   void selectEngine(String id) => _set(state.copyWith(engineId: id));
   void setText(String text) => _set(state.copyWith(text: text));
 
-  void setParam(String engineId, String key, Object? value) => _set(
-    state.copyWith(
-      params: {
-        ...state.params,
-        engineId: {...state.paramsFor(engineId), key: value},
-      },
-    ),
-  );
+  void setParam(String engineId, String key, Object? value) {
+    final previous = state.paramsFor(engineId);
+    final next = {...previous, key: value};
+    if (engineId == 'qwen3tts' && previous[key] != value) {
+      if (key == 'voice') {
+        next.remove('semantic_reference');
+        next.remove('lora_scale');
+      }
+      if (key == 'voice' || key == 'semantic_reference') {
+        next.remove('reference');
+        next.remove('continuation');
+      }
+      if (key == 'voice' || key == 'semantic_reference' || key == 'reference') {
+        next.remove('ref_text');
+      }
+    }
+    replaceParams(engineId, next);
+  }
 
-  void replaceParams(String engineId, Json values) =>
-      _set(state.copyWith(params: {...state.params, engineId: values}));
+  void replaceParams(String engineId, Json values) {
+    final next = {...values};
+    if (engineId == 'qwen3tts' &&
+        (next['voice'] ?? '') != '' &&
+        next['semantic_reference'] != true) {
+      next.remove('reference');
+      next.remove('ref_text');
+    }
+    _set(state.copyWith(params: {...state.params, engineId: next}));
+  }
 }
 
 sealed class GenerationState {
@@ -165,11 +183,17 @@ class Generation extends _$Generation {
     ).join();
     state = GenerationRunning(requestId, DateTime.now());
     try {
+      final description = ref.read(engineDescriptionProvider(engineId));
+      final edited = draft.paramsFor(engineId);
       final outcome = await core.synthesize(
         requestId: requestId,
         engineId: engineId,
         text: draft.text,
-        paramsJson: jsonEncode(draft.paramsFor(engineId)),
+        paramsJson: jsonEncode(
+          description == null
+              ? edited
+              : requestParams(description.params, edited),
+        ),
       );
       if (!ref.mounted) return;
       state = const GenerationIdle();
