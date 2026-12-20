@@ -13,7 +13,7 @@ void main() {
     LocaleSettings.setLocaleSync(AppLocale.en);
   });
 
-  test('Qwen training and clone modes send only their active inputs', () {
+  test('Qwen voice and clone modes send only their active inputs', () {
     final specs = EngineDescription.fromJson(
       jsonDecode(File('engines/qwen3tts/params.json').readAsStringSync()),
     ).params;

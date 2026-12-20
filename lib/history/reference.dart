@@ -15,6 +15,7 @@ import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
 import 'package:tts_studio/synthesis/logic.dart';
+import 'package:tts_studio/synthesis/styles.dart';
 
 Future<void> saveReference(
   BuildContext context,
@@ -24,6 +25,10 @@ Future<void> saveReference(
   final name = TextEditingController(
     text: entry.text.trim().characters.take(16).toString(),
   );
+  final original = jsonObject(jsonDecode(entry.paramsJson));
+  final metadata = jsonObject(jsonDecode(entry.metadataJson));
+  final role = TextEditingController(text: roleOf(original));
+  var random = false;
   final words = TextEditingController(text: entry.text);
   final start = TextEditingController(text: '0');
   final end = TextEditingController(
@@ -57,6 +62,9 @@ Future<void> saveReference(
         FrostFormSection(
           children: [
             FrostTextField(controller: name, label: t.library.name),
+            if (entry.engineId == 'qwen3tts')
+              FrostTextField(controller: role, label: t.production.actor),
+            FrostText(t.production.literal, role: FrostTextRole.footnote),
             FrostTextField(
               controller: words,
               label: t.library.referenceText,
@@ -95,10 +103,20 @@ Future<void> saveReference(
             ),
             if (entry.engineId == 'qwen3tts')
               StatefulBuilder(
-                builder: (context, update) => FrostTag(
-                  label: t.production.saveStyle,
-                  selected: preset,
-                  onPressed: () => update(() => preset = !preset),
+                builder: (context, update) => FrostWrap(
+                  children: [
+                    FrostTag(
+                      label: t.production.saveStyle,
+                      selected: preset,
+                      onPressed: () => update(() => preset = !preset),
+                    ),
+                    if (preset && metadata['seed'] != null)
+                      FrostTag(
+                        label: t.production.randomSeed,
+                        selected: random,
+                        onPressed: () => update(() => random = !random),
+                      ),
+                  ],
                 ),
               ),
           ],
@@ -132,14 +150,19 @@ Future<void> saveReference(
                 ),
               );
           if (preset) {
-            final params = jsonObject(jsonDecode(entry.paramsJson));
-            final metadata = jsonObject(jsonDecode(entry.metadataJson));
+            final params = {
+              ...original,
+              if (role.text.trim().isNotEmpty) '_role': role.text.trim(),
+              '_preview': asset.previewPath,
+              'seed': random ? null : metadata['seed'] ?? original['seed'],
+              if (metadata['lora_scale'] != null)
+                'lora_scale': metadata['lora_scale'],
+            };
             params['reference'] = asset.directory;
             params['ref_text'] = words.text.trim();
             if ((params['voice'] ?? '') != '') {
               params['semantic_reference'] = true;
             }
-            if (metadata['seed'] != null) params['seed'] = metadata['seed'];
             final settings = ref.read(settingsProvider);
             await ref
                 .read(settingsProvider.notifier)
@@ -159,7 +182,7 @@ Future<void> saveReference(
       },
     );
   } finally {
-    for (final c in [name, words, start, end]) {
+    for (final c in [name, role, words, start, end]) {
       WidgetsBinding.instance.addPostFrameCallback((_) => c.dispose());
     }
     if (temp != null) {

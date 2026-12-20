@@ -32,7 +32,7 @@ class SynthesisDraft {
       engineId: json['engine'] as String?,
       text: json['text'] as String? ?? '',
       params: jsonObject(json['params'])
-          .map((k, v) => MapEntry(k, jsonObject(v))),
+          .map((k, v) => MapEntry(k, cleanStyle(k, jsonObject(v)))),
     );
   }
 
@@ -107,32 +107,14 @@ class Draft extends _$Draft {
   void setText(String text) => _set(state.copyWith(text: text));
 
   void setParam(String engineId, String key, Object? value) {
-    final previous = state.paramsFor(engineId);
-    final next = {...previous, key: value};
-    if (engineId == 'qwen3tts' && previous[key] != value) {
-      if (key == 'voice') {
-        next.remove('semantic_reference');
-        next.remove('lora_scale');
-      }
-      if (key == 'voice' || key == 'semantic_reference') {
-        next.remove('reference');
-        next.remove('continuation');
-      }
-      if (key == 'voice' || key == 'semantic_reference' || key == 'reference') {
-        next.remove('ref_text');
-      }
-    }
-    replaceParams(engineId, next);
+    replaceParams(
+      engineId,
+      changeStyle(engineId, state.paramsFor(engineId), key, value),
+    );
   }
 
   void replaceParams(String engineId, Json values) {
-    final next = {...values};
-    if (engineId == 'qwen3tts' &&
-        (next['voice'] ?? '') != '' &&
-        next['semantic_reference'] != true) {
-      next.remove('reference');
-      next.remove('ref_text');
-    }
+    final next = cleanStyle(engineId, values);
     _set(state.copyWith(params: {...state.params, engineId: next}));
   }
 }
@@ -191,7 +173,7 @@ class Generation extends _$Generation {
         text: draft.text,
         paramsJson: jsonEncode(
           description == null
-              ? edited
+              ? engineValues(edited)
               : requestParams(description.params, edited),
         ),
       );

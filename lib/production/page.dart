@@ -22,7 +22,7 @@ import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/shared/section_card.dart';
 import 'package:tts_studio/src/rust/api/engines.dart' as core;
 import 'package:tts_studio/synthesis/logic.dart';
-import 'package:tts_studio/synthesis/page.dart' show askPresetName;
+import 'package:tts_studio/synthesis/styles.dart';
 
 class ProductionPage extends ConsumerStatefulWidget {
   const ProductionPage({super.key});
@@ -40,8 +40,11 @@ class _ProductionState extends ConsumerState<ProductionPage> {
       busy = false,
       cancelled = false,
       reviewOnly = false;
-  bool showPreview = false;
+  bool showPreview = false, roleLabels = false;
+  bool paused = false;
+  int previewPage = 0;
   bool batchVoices = false;
+  String mode = 'off';
   int limit = 100;
   String? request;
   String progress = '';
@@ -61,6 +64,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
     setState(() {
       busy = true;
       cancelled = false;
+      paused = false;
     });
     try {
       await action();
@@ -79,10 +83,14 @@ class _ProductionState extends ConsumerState<ProductionPage> {
 
   void change(VoidCallback action) {
     if (busy || project == null) return;
-    undo.add(jsonEncode(lines));
-    if (undo.length > 30) undo.removeAt(0);
+    remember();
     setState(action);
     save();
+  }
+
+  void remember([String? snapshot]) {
+    undo.add(snapshot ?? jsonEncode(lines));
+    if (undo.length > 30) undo.removeAt(0);
   }
 
   void save() {
@@ -109,8 +117,10 @@ class _ProductionState extends ConsumerState<ProductionPage> {
     if (!mounted) return;
     setState(() {
       project = s;
+      mode = s.continuation;
       undo.clear();
       reviewOnly = false;
+      batchVoices = false;
     });
     await (await SharedPreferences.getInstance()).setString(_key, s.file.path);
   }
@@ -142,32 +152,60 @@ class _ProductionState extends ConsumerState<ProductionPage> {
         !desc.params.any((s) => s.key == 'semantic_reference')) {
       throw StateError(t.params.unsupportedReference);
     }
-    final params = desc == null ? values : requestParams(desc.params, values);
+    final params = desc == null
+        ? engineValues(values)
+        : requestParams(desc.params, values);
     final name = actor.text.trim();
-    final role = ['voice', 'speaker_embedding', 'lora', 'reference']
-        .map((k) => params[k])
-        .whereType<String>()
-        .where((s) => s.isNotEmpty)
-        .firstOrNull;
+    final role = roleOf(values);
     return (
       id: id,
-      name: name.isEmpty ? (role == null ? id : p.basename(role)) : name,
-      params: params,
+      name: name.isNotEmpty
+          ? name
+          : role.isNotEmpty
+          ? role
+          : id,
+      params: {
+        ...params,
+        if (values['_mix'] != null) '_mix': values['_mix'],
+        if (values['_style'] != null) '_style': values['_style'],
+      },
     );
   }
 
-  List<List<String>> preview(String source) {
+  int? engineMaximum(String id) =>
+      ref.read(engineDescriptionProvider(id))?.maxTextChars;
+
+  int budget(Line line) => line.limit(maximum: engineMaximum(line.engine));
+
+  List<ScriptUnit> preview(String source) {
     final d = ref.read(draftProvider);
-    final engine = d.engineId;
-    final chunk = engine == 'qwen3tts'
-        ? (d.paramsFor(engine!)['chunk_chars'] as num?)?.toInt() ?? 120
-        : null;
-    return segment(
+    final id = d.engineId;
+    final cap = id == null
+        ? limit
+        : requestLimit(id, d.paramsFor(id), maximum: engineMaximum(id));
+    return parseScript(
       source,
-      limit: min(limit, chunk ?? limit),
+      limit: min(limit, cap),
       group: group,
       preserveLines: keepLines,
+      labels: roleLabels,
     );
+  }
+
+  Future<void> importScript() async {
+    final path = (await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['txt'],
+    ))?.path;
+    if (path == null) return;
+    final raw = await File(path).readAsString();
+    if (!mounted) return;
+    if (raw.trim().isEmpty) throw FormatException(t.synthesis.enterText);
+    input.text = input.text.isEmpty ? raw : '${input.text}\n$raw';
+    setState(() {
+      previewPage = 0;
+      showPreview = true;
+    });
   }
 
   Future<void> append({bool fresh = false}) async {
@@ -175,33 +213,59 @@ class _ProductionState extends ConsumerState<ProductionPage> {
     if (raw.trim().isEmpty) throw FormatException(t.synthesis.enterText);
     final style = draft();
     final parts = preview(raw);
+    final extending = !fresh && project != null;
     if (fresh || project == null) {
       final dir = await FilePicker.pickDirectory(
         dialogTitle: t.production.newProject,
       );
       if (dir == null) return;
-      await use(Script(Directory(p.join(dir.toFilePath(), 'Studio-$uid'))));
+      await use(
+        Script(Directory(p.join(dir.toFilePath(), 'Studio-$uid')))
+          ..continuation = mode,
+      );
     }
+    if (extending) remember();
     for (final l in lines) {
       l.selected = false;
     }
     lines.addAll(
       parts.map(
-        (captions) => Line(captions, style.id, style.name, style.params),
+        (part) =>
+            Line(
+                part.captions,
+                style.id,
+                part.role ?? style.name,
+                engineValues(style.params),
+                effects: jsonObject(style.params['_mix']),
+              )
+              ..style = style.params['_style'] as String?
+              ..namedRole = part.role != null,
       ),
     );
     showPreview = false;
+    previewPage = 0;
     input.clear();
     save();
   }
 
-  Future<void> generate(List<Line> jobs, {Json? assisted}) async {
+  Future<void> generate(
+    List<Line> jobs, {
+    Json? assisted,
+    bool independent = false,
+  }) async {
     assert(assisted == null || jobs.length == 1);
     if (jobs.isEmpty) return;
-    undo.add(jsonEncode(lines));
-    final queue = batchVoices ? schedule(jobs) : jobs;
+    remember();
+    final queue = project!.queue(jobs, byVoice: batchVoices);
+    final persistent = assisted == null && !independent;
+    if (persistent) {
+      for (final line in queue) {
+        line.pending = true;
+      }
+      project!.save();
+    }
     for (final (i, line) in queue.indexed) {
-      if (cancelled || !mounted) break;
+      if (paused || cancelled || !mounted) break;
       if (line.locked) continue;
       final id = 'studio-$uid';
       setState(() {
@@ -209,11 +273,25 @@ class _ProductionState extends ConsumerState<ProductionPage> {
         progress = '${i + 1} / ${jobs.length}  ·  #${lines.indexOf(line) + 1}';
       });
       try {
+        final index = lines.indexOf(line);
+        final maxChars = budget(line);
+        if (line.text.runes.length > maxChars) {
+          throw FormatException(
+            '#${index + 1} · ${t.production.overLimit} ($maxChars)',
+          );
+        }
+        final prior = await project!.contextFor(
+          index,
+          independent: independent,
+        );
+        if (cancelled || !mounted) break;
         final outcome = await core.synthesize(
           requestId: id,
           engineId: line.engine,
           text: line.text,
-          paramsJson: jsonEncode(assisted ?? line.params),
+          paramsJson: jsonEncode(
+            assisted ?? {...line.params, '_project_context': ?prior},
+          ),
         );
         final entry = outcome.entry;
         if (entry == null) break;
@@ -226,18 +304,33 @@ class _ProductionState extends ConsumerState<ProductionPage> {
         }
         final meta = jsonObject(jsonDecode(entry.metadataJson));
         final params = jsonObject(jsonDecode(entry.paramsJson));
-        line.takes.add(
+        await project!.record(
+          index,
           Take(path, line.text, entry.durationSecs, params, {
             ...meta,
             if (assisted != null) 'standalone': {...line.params},
             'captions': [...line.captions],
             'engine': line.engine,
             'role': line.role,
+            if (line.style != null) 'style': line.style,
           }),
         );
-        line.choose(line.takes.length - 1);
       } catch (e) {
-        line.failure = errorText(e);
+        final message = errorText(e);
+        final contextError =
+            message.contains('exceed model context') ||
+            message.contains('prompt exceeds') ||
+            message.contains('text exceeds the engine limit');
+        line.failure = contextError
+            ? '#${lines.indexOf(line) + 1} · ${t.production.contextFull}'
+            : message;
+      }
+      line.pending = false;
+      project!.save();
+    }
+    if (cancelled && persistent) {
+      for (final line in queue) {
+        line.pending = false;
       }
       project!.save();
     }
@@ -248,15 +341,15 @@ class _ProductionState extends ConsumerState<ProductionPage> {
     if (request != null) core.cancelSynthesis(requestId: request!);
   }
 
-  Future<void> split(int i) async {
+  Future<void> split(int i, [int at = 1]) async {
     final line = lines[i];
     final take = line.take;
     final before = jsonEncode(lines);
     final previousCuts = line.cuts;
     final clips = take != null && !line.stale
-        ? await splitAudio(line, project!.folder)
+        ? await splitAudio(line, project!.folder, at: at)
         : null;
-    final rest = line.splitAt(1);
+    final rest = line.splitAt(at);
     lines.insert(i + 1, rest);
     line.choose(-1);
     if (clips != null) {
@@ -267,9 +360,22 @@ class _ProductionState extends ConsumerState<ProductionPage> {
         part.takes.add(
           Take(recording.path, part.text, recording.seconds, take!.params, {
             ...({...take.meta}
+              ..removeWhere(
+                (key, _) =>
+                    key.startsWith('context_') ||
+                    const [
+                      '_codec',
+                      'binding',
+                      'listenBefore',
+                      'listenAfter',
+                      'accelerating',
+                    ].contains(key),
+              )
               ..remove('alignment')
               ..remove('captionCuts')
               ..remove('review')
+              ..remove('ignored')
+              ..remove('report')
               ..remove('bad')
               ..remove('heard')
               ..remove('similarity')),
@@ -284,12 +390,13 @@ class _ProductionState extends ConsumerState<ProductionPage> {
         'pause': setting(line.effects, 'sentence'),
       };
     }
-    if (clips != null && previousCuts.length > 1) {
+    if (clips != null && previousCuts.isNotEmpty) {
+      line.setCuts(previousCuts.take(at - 1).toList());
       rest.setCuts([
-        for (final t in previousCuts.skip(1)) t - previousCuts.first,
+        for (final t in previousCuts.skip(at)) t - clips.first.seconds,
       ]);
     }
-    undo.add(before);
+    remember(before);
     save();
   }
 
@@ -303,6 +410,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
       batch,
       Directory(p.join(dir, 'Studio-$uid')),
       parts: export,
+      includesEnd: batch.last == lines.last,
     );
     if (!mounted) return;
     if (result.review.isNotEmpty) {
@@ -322,7 +430,21 @@ class _ProductionState extends ConsumerState<ProductionPage> {
     final cuts = TextEditingController(text: line.cuts.join(', '));
     final fx = {...line.effects};
     final l = t.production;
-    final duration = line.take?.duration;
+    final duration = line.stale ? null : line.take?.duration;
+    final desc = ref.read(engineDescriptionProvider(line.engine));
+    final native = [
+      for (final spec in desc?.params ?? const <ParamSpec>[])
+        if (const {
+              'duration_sec',
+              'duration_scale',
+              'speed',
+              'pause',
+              'pitch',
+              'prosody',
+            }.contains(spec.key) &&
+            spec.isVisible(line.params))
+          '${spec.title} · ${line.params[spec.key] ?? spec.defaultValue}',
+    ];
     try {
       await showFrostFormDialog(
         context: context,
@@ -338,6 +460,11 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                 maxLines: 6,
                 help: l.neighbors,
               ),
+              if (native.isNotEmpty)
+                FrostText(
+                  '${l.nativeTiming} · ${native.join(" / ")}',
+                  role: FrostTextRole.footnote,
+                ),
               if (duration != null)
                 FrostTextField(
                   controller: cuts,
@@ -372,21 +499,6 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                       ],
                     ),
                   );
-                  String suggestion = '';
-                  if (duration != null) {
-                    try {
-                      final timing = lineTiming(
-                        duration,
-                        fx,
-                        line.captions.length,
-                        last: line == lines.last,
-                      );
-                      suggestion =
-                          '${duration.toStringAsFixed(2)} s → ${timing.speed.toStringAsFixed(2)}× + ${timing.pause.toStringAsFixed(2)} s';
-                    } on RangeError {
-                      suggestion = l.tooFar;
-                    }
-                  }
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -397,8 +509,16 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                           number('speed', l.speed, 1, .7, 1.4, .05),
                           number('pitch', l.pitch, 0, -6, 6, .5),
                           number('sentence', l.sentence, 0, 0, 3, .05),
-                          number('pause', l.pause, .25, 0, 5, .05),
+                          if (line != lines.last)
+                            number('pause', l.pause, .25, 0, 5, .05),
                           number('target', l.target, 0, 0, 600, .1),
+                          FrostTag(
+                            label: l.lockGaps,
+                            selected: fx['lockGaps'] == true,
+                            onPressed: () => update(
+                              () => fx['lockGaps'] = fx['lockGaps'] != true,
+                            ),
+                          ),
                           FrostTag(
                             label: l.normalize,
                             selected: fx['normalize'] == true,
@@ -412,7 +532,43 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                           ),
                         ],
                       ),
-                      if (suggestion.isNotEmpty) FrostText(suggestion),
+                      if (duration != null)
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: text,
+                          builder: (context, value, child) {
+                            final parts = value.text
+                                .split('\n')
+                                .where((c) => c.trim().isNotEmpty)
+                                .length;
+                            if (parts == 0) {
+                              return FrostText(t.synthesis.enterText);
+                            }
+                            try {
+                              final plan = lineTiming(
+                                duration,
+                                fx,
+                                parts,
+                                last: line == lines.last,
+                              );
+                              return FrostText(
+                                [
+                                  '${l.sourceTime} ${duration.toStringAsFixed(3)} s',
+                                  '${l.totalTime} ${plan.total.toStringAsFixed(3)} s',
+                                  '${l.effectiveTempo} ${plan.speed.toStringAsFixed(3)}×',
+                                  if (parts > 1)
+                                    '${l.sentence} ${plan.sentence.toStringAsFixed(3)}',
+                                  if (line != lines.last)
+                                    '${l.pause} ${plan.pause.toStringAsFixed(3)}',
+                                ].join('  ·  '),
+                              );
+                            } on RangeError {
+                              return FrostText(
+                                l.tooFar,
+                                tone: FrostTextTone.caution,
+                              );
+                            }
+                          },
+                        ),
                     ],
                   );
                 },
@@ -428,7 +584,23 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                 .where((s) => s.isNotEmpty)
                 .toList();
             if (captions.isEmpty) throw FormatException(t.synthesis.enterText);
-            final points = cuts.text.trim().isEmpty
+            final changed =
+                captions.join('\n') !=
+                line.captions.map((s) => s.trim()).join('\n');
+            final edited = changed
+                ? [
+                    for (final (i, s) in captions.indexed)
+                      if (i > 0 && RegExp(r'[a-zA-Z0-9]').hasMatch(s[0]))
+                        ' $s'
+                      else
+                        s,
+                  ]
+                : line.captions;
+            final recordingMatches =
+                line.take?.text == spoken(edited) && duration != null;
+            final keepCuts = !changed || cuts.text != line.cuts.join(', ');
+            final points =
+                !recordingMatches || !keepCuts || cuts.text.trim().isEmpty
                 ? <double>[]
                 : cuts.text
                       .split(RegExp(r'[,，\s]+'))
@@ -445,7 +617,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                     ))) {
               throw FormatException(l.badRange);
             }
-            if (duration != null) {
+            if (recordingMatches) {
               lineTiming(
                 duration,
                 fx,
@@ -454,15 +626,11 @@ class _ProductionState extends ConsumerState<ProductionPage> {
               );
             }
             change(() {
-              if (captions.join('\n') !=
-                  line.captions.map((s) => s.trim()).join('\n')) {
-                line.captions = [
-                  for (final (i, s) in captions.indexed)
-                    if (i > 0 && RegExp(r'[a-zA-Z0-9]').hasMatch(s[0]))
-                      ' $s'
-                    else
-                      s,
-                ];
+              if (changed) {
+                final scene = line.sceneEnd;
+                line.pending = false;
+                line.captions = edited;
+                if (scene) line.captions.last += '\n\n';
               }
               line.setCuts(points);
               line.effects = fx;
@@ -483,29 +651,20 @@ class _ProductionState extends ConsumerState<ProductionPage> {
   }
 
   Future<void> saveStyle(Line line) async {
-    final name = await askPresetName(context);
-    if (name == null || !mounted) return;
-    final settings = ref.read(settingsProvider);
-    final presets = settings.presets(line.engine);
-    if (presets.any((s) => s.name == name)) {
-      throw FormatException(t.production.duplicate);
-    }
-    await ref
-        .read(settingsProvider.notifier)
-        .save(
-          settings.withPresets(line.engine, [
-            ...presets,
-            Preset(
-              name: name,
-              params: {
-                ...line.params,
-                '_mix': line.effects,
-                if (line.take != null) '_preview': line.take!.path,
-              },
-            ),
-          ]),
-        );
-    FrostToast.success(t.params.presetSaved(name: name));
+    await openStyle(
+      ref,
+      line.engine,
+      Preset(
+        name: '',
+        params: {
+          ...line.params,
+          '_role': line.role,
+          '_mix': {...line.effects}..remove('target'),
+          if (line.take != null) '_preview': line.take!.path,
+        },
+      ),
+      create: true,
+    );
   }
 
   Widget button(String label, VoidCallback? action) => FrostButton.plain(
@@ -513,7 +672,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
     size: FrostControlSize.compact,
     onPressed: busy ? null : action,
   );
-  Widget card(int i) {
+  Widget card(int i, List<int> offsets) {
     final line = lines[i], take = line.take, l = t.production;
     final duration = take == null
         ? ''
@@ -527,18 +686,70 @@ class _ProductionState extends ConsumerState<ProductionPage> {
             : take?.meta['warning']?.toString() ??
                   (take?.meta['bad'] != false &&
                           jsonList(take?.meta['review']).isNotEmpty
-                      ? jsonList(take?.meta['review']).join(' · ')
+                      ? findings({
+                              ...jsonObject(take?.meta['report']),
+                              'issues': take?.meta['review'],
+                            })
+                            .where((f) => f['note'] != true)
+                            .map(reason)
+                            .join(' · ')
                       : l.estimated));
     final next = i + 1 < lines.length ? lines[i + 1] : null;
-    final assisted = i == 0 ? null : line.assistedBy(lines[i - 1]);
+    final assisted = i == 0 || mode != 'off'
+        ? null
+        : line.assistedBy(lines[i - 1]);
+    final seams = project!.seams(i);
+    final used = take?.meta['context_used'];
+    final cap = budget(line);
+    final over = line.text.runes.length > cap;
     final unlocked = !line.locked;
     return SectionCard(
-      title: '#${i + 1}  ·  ${line.role}  /  ${line.engine}$duration',
-      footnote: line.needsReview ? warning : null,
+      title:
+          '#${i + 1}  ·  ${line.role}  /  ${line.style ?? line.engine}$duration',
+      footnote: line.needsReview && take?.meta['accelerating'] != true
+          ? warning
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (offsets.length > i + 1)
+            FrostText(
+              '${stamp(offsets[i])} → ${stamp(offsets[i + 1])}',
+              role: FrostTextRole.footnote,
+            )
+          else if (offsets.length == i + 1 && take != null && !line.stale)
+            FrostText(l.tooFar, tone: FrostTextTone.caution),
           FrostText(line.text, content: true),
+          if (line.pending) FrostText(l.inQueue, role: FrostTextRole.footnote),
+          if (over)
+            FrostText(
+              '${l.overLimit} · ${line.text.runes.length} / $cap',
+              tone: FrostTextTone.caution,
+            ),
+          if (used != null)
+            FrostText(
+              [
+                switch (used) {
+                  'codes' => l.codesUsed,
+                  'audio' => l.audioUsed,
+                  'reset' => l.scopeReset,
+                  _ => l.noPrior,
+                },
+                if (take?.meta['_codec'] == null) l.noCarry,
+              ].join(' · '),
+              role: FrostTextRole.footnote,
+            ),
+          if (!line.ignored && (seams.isNotEmpty || project!.brokenLink(i)))
+            FrostText(
+              [
+                if (project!.brokenLink(i)) l.changedPrior,
+                if (seams.isNotEmpty) '${l.checkSeam} ${seams.join("、")}',
+              ].join(' · '),
+            ),
+          if (!line.ignored &&
+              take?.meta['accelerating'] == true &&
+              take?.meta['bad'] != false)
+            FrostText(l.accelerating),
           if (line.captions.length > 1 &&
               (line.cuts.isNotEmpty || line.suggestedCuts.isNotEmpty))
             FrostText(
@@ -562,7 +773,10 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                 selected: line.locked,
                 onPressed: busy
                     ? null
-                    : () => change(() => line.locked = !line.locked),
+                    : () => change(() {
+                        line.locked = !line.locked;
+                        if (line.locked) line.pending = false;
+                      }),
               ),
               if (take != null) ...[
                 AudioPreviewButton(path: take.path),
@@ -587,6 +801,14 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                   ),
                 ),
               ],
+              if (line.engine == 'qwen3tts' && i > 0)
+                FrostTag(
+                  label: l.sceneStart,
+                  selected: line.sceneStart,
+                  onPressed: busy || !unlocked
+                      ? null
+                      : () => change(() => line.sceneStart = !line.sceneStart),
+                ),
               if (unlocked) ...[
                 button(l.edit, () => edit(line)),
                 if (line.canAlign)
@@ -595,15 +817,52 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                   take == null ? t.synthesis.generate : l.redo,
                   () => guard(() => generate([line])),
                 ),
+                if (mode != 'off' &&
+                    i > 0 &&
+                    !line.sceneStart &&
+                    line.engine == 'qwen3tts')
+                  button(
+                    l.independentOnce,
+                    () => guard(() => generate([line], independent: true)),
+                  ),
                 if (assisted != null)
                   button(
                     l.assisted,
                     () => guard(() => generate([line], assisted: assisted)),
                   ),
+                if (next != null)
+                  FrostTag(
+                    label: l.keepBoundary,
+                    selected: line.boundaryAfter,
+                    onPressed: busy
+                        ? null
+                        : () => change(
+                            () => line.boundaryAfter = !line.boundaryAfter,
+                          ),
+                  ),
                 if (next != null && line.compatible(next))
                   button(l.merge, () => change(() => project!.merge(i))),
-                if (line.captions.length > 1)
+                if (over ||
+                    line.text.runes.length > limit ||
+                    line.failure != null)
+                  button(
+                    l.reflow,
+                    () => change(() => project!.reflow(i, min(limit, cap))),
+                  ),
+                if (line.captions.length == 2)
                   button(l.split, () => guard(() => split(i))),
+                if (line.captions.length > 2)
+                  FrostMenuAnchor(
+                    entries: [
+                      for (var j = 1; j < line.captions.length; j++)
+                        FrostMenuAction(
+                          '${l.splitAfter} $j · ${line.captions[j - 1].trim().characters.take(24)}',
+                          onSelected: () => guard(() => split(i, j)),
+                        ),
+                    ],
+                    builder: (context, focus, toggle) =>
+                        button(l.splitAfter, toggle),
+                  ),
                 if (i > 0)
                   button(
                     '↑',
@@ -617,7 +876,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                 button(t.common.delete, () => change(() => lines.removeAt(i))),
               ],
               button(t.params.saveAsPreset, () => guard(() => saveStyle(line))),
-              if (line.needsReview || line.ignored)
+              if (project!.review(i) || line.ignored)
                 button(
                   line.ignored ? t.common.undo : l.ignore,
                   () => change(() => line.ignored = !line.ignored),
@@ -634,8 +893,13 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                       children: [
                         AudioPreviewButton(path: v.path),
                         FrostTag(
-                          label:
-                              'V${j + 1} · ${v.duration.toStringAsFixed(2)} s · ${v.meta["role"] ?? ""}',
+                          label: [
+                            'V${j + 1}',
+                            '${v.duration.toStringAsFixed(2)} s',
+                            if (v.meta['role'] != null) v.meta['role'],
+                            if (v.meta['context_used'] == 'audio') l.audioUsed,
+                            if (v.meta['context_used'] == 'codes') l.codesUsed,
+                          ].join(' · '),
                           selected: j == line.chosen,
                           onPressed: busy || !unlocked
                               ? null
@@ -666,12 +930,15 @@ class _ProductionState extends ConsumerState<ProductionPage> {
     final engines = ref.watch(installedEnginesProvider).value ?? [];
     final settings = ref.watch(settingsProvider);
     final jobs = selection.toList();
+    final roles = lines.map((line) => line.role).toSet();
+    final offsets = timeline(lines);
+    final remaining = project?.remaining ?? <Line>[];
     final retry = lines.where((e) => !e.locked && e.failure != null).toList();
     final missing = lines
         .where((e) => !e.locked && (e.take == null || e.stale))
         .toList();
     final shown = lines.indexed
-        .where((e) => !reviewOnly || e.$2.needsReview)
+        .where((e) => !reviewOnly || project!.review(e.$1))
         .toList();
     final done = lines.where((e) => e.take != null && !e.stale).length;
     return FrostPinnedChrome(
@@ -726,6 +993,16 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                               onPressed: () =>
                                   setState(() => keepLines = !keepLines),
                             ),
+                            FrostTag(
+                              label: l.roleLabels,
+                              selected: roleLabels,
+                              onPressed: busy
+                                  ? null
+                                  : () => setState(() {
+                                      roleLabels = !roleLabels;
+                                      previewPage = 0;
+                                    }),
+                            ),
                             FrostText(l.limit, role: FrostTextRole.footnote),
                             SizedBox(
                               width: 136,
@@ -761,6 +1038,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                               onPressed: () =>
                                   setState(() => showPreview = !showPreview),
                             ),
+                            button(l.importText, () => guard(importScript)),
                             button(l.open, () => guard(() => open())),
                             button(
                               l.recent,
@@ -768,6 +1046,35 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                             ),
                           ],
                         ),
+                        const SizedBox(height: FrostGap.related),
+                        FrostWrap(
+                          children: [
+                            FrostText(l.continuity),
+                            for (final (key, label) in [
+                              ('off', l.independent),
+                              ('codes', l.codesMode),
+                              ('audio', l.audioMode),
+                            ])
+                              FrostTag(
+                                label: label,
+                                selected: mode == key,
+                                onPressed: busy
+                                    ? null
+                                    : () {
+                                        setState(() {
+                                          mode = key;
+                                          project?.continuation = key;
+                                        });
+                                        if (project != null) save();
+                                      },
+                              ),
+                          ],
+                        ),
+                        if (mode != 'off')
+                          FrostText(
+                            l.continuityHint,
+                            role: FrostTextRole.footnote,
+                          ),
                         if (showPreview)
                           ValueListenableBuilder<TextEditingValue>(
                             valueListenable: input,
@@ -778,16 +1085,51 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                               if (parts.isEmpty) {
                                 return FrostText(t.synthesis.enterText);
                               }
+                              const size = 24;
+                              final page = min(
+                                previewPage,
+                                (parts.length - 1) ~/ size,
+                              );
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  for (final (i, captions) in parts.indexed)
+                                  FrostWrap(
+                                    children: [
+                                      FrostText(
+                                        '${page * size + 1}–${min(parts.length, (page + 1) * size)} / ${parts.length}',
+                                      ),
+                                      if (page > 0)
+                                        button(
+                                          l.previous,
+                                          () => setState(
+                                            () => previewPage = page - 1,
+                                          ),
+                                        ),
+                                      if ((page + 1) * size < parts.length)
+                                        button(
+                                          l.next,
+                                          () => setState(
+                                            () => previewPage = page + 1,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  for (final (i, part)
+                                      in parts.indexed
+                                          .skip(page * size)
+                                          .take(size))
                                     Padding(
                                       padding: const EdgeInsets.only(
                                         top: FrostGap.related,
                                       ),
                                       child: FrostText(
-                                        '#${i + 1}  ·  ${captions.map((c) => c.trim()).join("  /  ")}',
+                                        [
+                                          '#${i + 1}',
+                                          ?part.role,
+                                          part.captions
+                                              .map((c) => c.trim())
+                                              .join('  /  '),
+                                        ].join('  ·  '),
                                         content: true,
                                       ),
                                     ),
@@ -801,6 +1143,8 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                   const SizedBox(height: FrostGap.group),
                   Lab(
                     script: project,
+                    disabled: busy,
+                    onSelect: () => setState(() => reviewOnly = false),
                     onReview: () {
                       setState(() {});
                       save();
@@ -814,6 +1158,10 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                           label:
                               '$done / ${lines.length} · ${l.selected} ${jobs.length}',
                         ),
+                        if (offsets.length == lines.length + 1)
+                          FrostBadge(
+                            label: '${l.totalTime} ${stamp(offsets.last)}',
+                          ),
                         button(
                           l.all,
                           () => setState(() {
@@ -823,6 +1171,24 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                             }
                           }),
                         ),
+                        if (roles.length > 1)
+                          FrostMenuAnchor(
+                            entries: [
+                              for (final role in roles)
+                                FrostMenuAction(
+                                  role,
+                                  onSelected: () => setState(() {
+                                    reviewOnly = false;
+                                    for (final line in lines) {
+                                      line.selected =
+                                          !line.locked && line.role == role;
+                                    }
+                                  }),
+                                ),
+                            ],
+                            builder: (context, focus, toggle) =>
+                                button(l.selectRole, toggle),
+                          ),
                         button(
                           l.assign,
                           jobs.isEmpty ? null : () => guardAssign(jobs),
@@ -832,9 +1198,10 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                             for (final e in engines)
                               for (final preset in settings.presets(e.id))
                                 if (preset.params['_preview']
-                                    case final String clip)
+                                    case final String clip
+                                    when File(clip).existsSync())
                                   FrostMenuAction(
-                                    '▶ ${preset.name}',
+                                    '▶ ${styleLabel(preset)}',
                                     onSelected: () => ref
                                         .read(playbackProvider.notifier)
                                         .toggle(clip),
@@ -842,16 +1209,29 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                             for (final e in engines)
                               for (final preset in settings.presets(e.id))
                                 FrostMenuAction(
-                                  '${e.name} · ${preset.name}',
-                                  onSelected: () => change(() {
-                                    for (final line in jobs) {
-                                      line.assign(
-                                        e.id,
-                                        preset.name,
-                                        preset.params,
-                                      );
+                                  '${e.name} · ${styleLabel(preset)}',
+                                  onSelected: () async {
+                                    final current = project;
+                                    final style = await openStyle(
+                                      ref,
+                                      e.id,
+                                      preset,
+                                    );
+                                    if (style == null ||
+                                        !mounted ||
+                                        current != project) {
+                                      return;
                                     }
-                                  }),
+                                    change(() {
+                                      for (final line in jobs) {
+                                        line.assign(
+                                          e.id,
+                                          style.name,
+                                          style.params,
+                                        );
+                                      }
+                                    });
+                                  },
                                 ),
                             FrostMenuAction(
                               t.params.saveAsPreset,
@@ -887,14 +1267,16 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                               reviewOnly = true;
                             }),
                           ),
-                        FrostTag(
-                          label: l.batchVoices,
-                          selected: batchVoices,
-                          onPressed: busy
-                              ? null
-                              : () =>
-                                    setState(() => batchVoices = !batchVoices),
-                        ),
+                        if (mode == 'off')
+                          FrostTag(
+                            label: l.batchVoices,
+                            selected: batchVoices,
+                            onPressed: busy
+                                ? null
+                                : () => setState(
+                                    () => batchVoices = !batchVoices,
+                                  ),
+                          ),
                         FrostTag(
                           label: l.review,
                           selected: reviewOnly,
@@ -907,12 +1289,33 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                       children: [
                         if (busy) ...[
                           FrostText(progress),
+                          if (request != null && remaining.length > 1)
+                            FrostButton.plain(
+                              label: paused ? l.pausing : l.pauseAfter,
+                              onPressed: paused
+                                  ? null
+                                  : () => setState(() => paused = true),
+                            ),
                           if (request != null)
                             FrostButton.plain(
                               label: t.common.cancel,
                               onPressed: cancel,
                             ),
                         ] else ...[
+                          if (remaining.isNotEmpty) ...[
+                            button(
+                              '${l.resumeQueue} (${remaining.length})',
+                              () => guard(() => generate(remaining)),
+                            ),
+                            button(
+                              l.clearQueue,
+                              () => change(() {
+                                for (final line in remaining) {
+                                  line.pending = false;
+                                }
+                              }),
+                            ),
+                          ],
                           FrostButton.prominent(
                             label: l.queue,
                             onPressed: missing.isEmpty
@@ -951,7 +1354,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
               itemCount: shown.length,
               itemBuilder: (context, i) => Padding(
                 padding: const EdgeInsets.only(bottom: FrostGap.group),
-                child: card(shown[i].$1),
+                child: card(shown[i].$1, offsets),
               ),
             ),
           ),

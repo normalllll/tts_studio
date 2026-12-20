@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show AppExitResponse;
@@ -19,13 +20,15 @@ import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/import_dialog.dart';
 import 'package:tts_studio/library/page.dart';
 import 'package:tts_studio/production/script.dart';
+import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/jianying.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
 import 'package:tts_studio/src/rust/frb_generated.dart';
+import 'package:tts_studio/synthesis/styles.dart';
 
-const _longEngineName = '带有较长名称的测试语音合成引擎（多说话人、多语种、可训练 LoRA 版本）';
+const _longEngineName = '带有较长名称的测试语音合成引擎（多说话人、多语种、支持 LoRA 音色的版本）';
 const _longPath =
     'C:/Users/someone/AppData/Local/TTS Studio/engines/a-very-long-engine-folder-name/with/nested/directories/model.safetensors';
 const _longAssetName = '带有较长名称的参考音色资产（清晨朗读、近距离收音、第二版）';
@@ -42,6 +45,115 @@ void main() {
     RustLib.initMock(api: api);
   });
   tearDown(RustLib.dispose);
+
+  testWidgets(
+    'a missing preset clip can be relinked without replacing its mix',
+    (tester) async {
+      final dir = Directory.systemTemp.createTempSync('studio-relink');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final clip = File('${dir.path}/preview.wav')..createSync();
+      api.assets = [
+        AssetEntry(
+          id: 'moved',
+          kind: 'reference',
+          name: 'Correct clip',
+          directory: dir.path,
+          previewPath: clip.path,
+        ),
+      ];
+      await _openStudio(tester, const Size(1360, 1000));
+      await _navigate(tester, Destination.library);
+      final future = openStyle(
+        _ref(tester),
+        'test',
+        const Preset(
+          name: 'Calm',
+          params: {
+            'clip': 'missing.wav',
+            '_role': 'C',
+            '_mix': {'speed': 1.1},
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining(t.production.missingStyle), findsOneWidget);
+      await tester.tap(find.text('missing.wav').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Correct clip').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.common.save).last);
+      await tester.pumpAndSettle();
+      final saved = await future;
+      expect(saved!.params['clip'], dir.path);
+      expect(saved.params['_role'], 'C');
+      expect(saved.params['_mix'], {'speed': 1.1});
+      expect(
+        jsonDecode(
+          api.savedSettings.single,
+        )['presets']['test'][0]['params']['clip'],
+        dir.path,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'review flags can be auditioned, selected and dismissed without generating',
+    (tester) async {
+      final dir = Directory.systemTemp.createTempSync('studio-review');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final project = Script(dir);
+      final line = Line(['Hello.'], 'test', 'Narrator', {});
+      line.takes.add(
+        Take('one.wav', line.text, 4, {}, {
+          'review': ['clip 2.00s'],
+          'report': {
+            'f0': 201,
+            'findings': [
+              {'kind': 'clip', 'start': 2.0, 'end': 2.1},
+            ],
+          },
+        }),
+      );
+      line.choose(0);
+      project.lines.add(line);
+      project.save();
+      SharedPreferences.setMockInitialValues({
+        'production.last': project.file.path,
+      });
+      await _openStudio(tester, const Size(1320, 1120));
+      await _navigate(tester, Destination.production);
+      final l = t.production;
+      Future<void> tap(String label) async {
+        final f = find.text(label).first;
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(l.recent);
+      await tap(l.laboratory);
+      expect(find.text(l.clip), findsOneWidget);
+      await tap('▶ 2.0 s');
+      expect(
+        _SilentPlayback.last.single.start,
+        const Duration(milliseconds: 1150),
+      );
+      await tap(l.playBatch);
+      expect(_SilentPlayback.last.single.start, isNull);
+      await tap(l.redoFlags);
+      expect(find.textContaining('${l.selected} 1'), findsWidgets);
+      await tap(l.ignore);
+      expect(Script.open(project.file).lines.single.ignored, true);
+      await tap(l.ok);
+      final saved = Script.open(project.file).lines.single;
+      expect(saved.take!.meta['bad'], false);
+      expect(saved.ignored, false);
+      expect(saved.takes, hasLength(1));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('dubbing restores the active take, locks and timing editor', (
     tester,
@@ -90,6 +202,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'dubbing pauses between requests and cancels just the resumed batch',
+    (tester) async {
+      final dir = Directory.systemTemp.createTempSync('studio-queue');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final project = Script(dir);
+      for (final word in ['first', 'locked', 'second', 'third']) {
+        project.lines.add(
+          Line([word], 'test', 'actor', {})..locked = word == 'locked',
+        );
+      }
+      project.save();
+      SharedPreferences.setMockInitialValues({
+        'production.last': project.file.path,
+      });
+      await _openStudio(tester, const Size(1440, 1100));
+      await _navigate(tester, Destination.production);
+      Future<void> tap(String text) async {
+        final finder = find.text(text);
+        expect(finder.hitTestable(), findsOneWidget);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(t.production.recent);
+      await tap(t.production.queue);
+      expect(api.words, ['first']);
+      await tap(t.production.pauseAfter);
+      api.response.completeError(StateError('test failure'));
+      await tester.pumpAndSettle();
+      final paused = Script.open(project.file);
+      expect(paused.remaining.map((l) => l.text), ['second', 'third']);
+      expect(paused.lines.first.failure, contains('test failure'));
+      await tap(t.production.recent);
+      await tap('${t.production.resumeQueue} (2)');
+      expect(api.words, ['first', 'second']);
+      await tap(t.common.cancel);
+      expect(Script.open(project.file).remaining, isEmpty);
+      await tap(t.frost.retry);
+      expect(api.words, ['first', 'second', 'first']);
+      await tap(t.common.cancel);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Jianying opens with gateway and injector errors', (
     tester,
@@ -407,6 +564,12 @@ Future<void> _navigate(WidgetTester tester, Destination destination) async {
 }
 
 class _SilentPlayback extends Playback {
+  static List<ReviewClip> last = const [];
+  @override
+  Future<void> review(List<ReviewClip> clips) async {
+    last = clips;
+  }
+
   @override
   PlaybackState build() => const PlaybackState();
 
@@ -418,6 +581,27 @@ class _StudioApi implements RustLibApi {
   static const _settings =
       '{"jianying":{"engine":"test","params":{"speed":1.2}},'
       '"output_dir":"$_longPath","engine_dirs":["$_longPath"]}';
+
+  final words = <String>[];
+  late Completer<SynthesisOutcome> response;
+  @override
+  Future<SynthesisOutcome> crateApiEnginesSynthesize({
+    required String requestId,
+    required String engineId,
+    required String text,
+    required String paramsJson,
+  }) {
+    words.add(text);
+    response = Completer<SynthesisOutcome>();
+    return response.future;
+  }
+
+  @override
+  Future<void> crateApiEnginesCancelSynthesis({
+    required String requestId,
+  }) async {
+    response.complete(const SynthesisOutcome());
+  }
 
   final savedSettings = <String>[];
   final deletedAssets = <String>[];

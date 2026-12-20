@@ -38,17 +38,26 @@ class History extends _$History {
   }
 }
 
+typedef ReviewClip = ({
+  String path,
+  String label,
+  Duration? start,
+  Duration? end,
+});
+
 @immutable
 class PlaybackState {
   const PlaybackState({
     this.path,
     this.playing = false,
+    this.review,
     this.position = Duration.zero,
     this.duration = Duration.zero,
   });
 
   final String? path;
   final bool playing;
+  final String? review;
   final Duration position;
   final Duration duration;
 
@@ -63,6 +72,7 @@ class PlaybackState {
     Duration? duration,
   }) => PlaybackState(
     path: path ?? this.path,
+    review: review,
     playing: playing ?? this.playing,
     position: position ?? this.position,
     duration: duration ?? this.duration,
@@ -73,6 +83,7 @@ class PlaybackState {
 @Riverpod(keepAlive: true)
 class Playback extends _$Playback {
   late Player _player;
+  List<ReviewClip> _clips = const [];
 
   /// Set once a clip plays to its end. The player still reports positions
   /// short of the end after that, which would pull the playhead back, so
@@ -90,8 +101,30 @@ class Playback extends _$Playback {
       _player.stream.duration.listen(
         (v) => state = state.copyWith(duration: v),
       ),
+      _player.stream.playlist.listen((list) {
+        if (_clips.isEmpty ||
+            list.index < 0 ||
+            list.index >= list.medias.length ||
+            list.index >= _clips.length) {
+          return;
+        }
+        final clip = _clips[list.index];
+        if (list.medias[list.index].extras?['review'] != clip.label) return;
+        state = PlaybackState(
+          path: clip.path,
+          review: clip.label,
+          playing: state.playing,
+        );
+      }),
       _player.stream.completed.listen((done) {
         if (done) {
+          if (_clips.isNotEmpty) {
+            // mpv emits completion for each playlist entry, before advancing.
+            if (_player.state.playlist.index + 1 < _clips.length) return;
+            _clips = const [];
+            state = const PlaybackState();
+            return;
+          }
           _ended = true;
           state = state.copyWith(playing: false, position: state.duration);
         }
@@ -107,7 +140,7 @@ class Playback extends _$Playback {
   }
 
   Future<void> toggle(String path) async {
-    if (state.path == path) {
+    if (state.path == path && _clips.isEmpty) {
       if (state.playing) return _player.pause();
       if (_ended) {
         _ended = false;
@@ -119,14 +152,33 @@ class Playback extends _$Playback {
     await play(path);
   }
 
+  Future<void> review(List<ReviewClip> clips) async {
+    if (clips.isEmpty) return;
+    _ended = false;
+    _clips = clips;
+    state = PlaybackState(path: clips.first.path, review: clips.first.label);
+    await _player.open(
+      Playlist([
+        for (final clip in clips)
+          Media(
+            Uri.file(clip.path).toString(),
+            start: clip.start,
+            end: clip.end,
+            extras: {'review': clip.label},
+          ),
+      ]),
+    );
+  }
+
   Future<void> play(String path) async {
+    _clips = const [];
     _ended = false;
     state = PlaybackState(path: path);
     await _player.open(Media(Uri.file(path).toString()));
   }
 
   Future<void> seek(String path, double fraction) async {
-    if (state.path != path) await play(path);
+    if (state.path != path || _clips.isNotEmpty) await play(path);
     final total = state.duration;
     if (total > Duration.zero) {
       _ended = false;
@@ -136,6 +188,7 @@ class Playback extends _$Playback {
   }
 
   Future<void> stop() async {
+    _clips = const [];
     _ended = false;
     await _player.stop();
     state = const PlaybackState();

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -20,6 +21,87 @@ void main() {
     final parts = segment(long, limit: 20);
     expect(parts.expand((g) => g).join(), long);
     expect(parts.every((g) => g.join().runes.length <= 20), isTrue);
+  });
+  test('segmentation respects language, question turns and engine limits', () {
+    const source = '  Dr. Lin: 3.14 kg. OK?\r\nYes!\r\n\r\n「大丈夫？」大丈夫です。';
+    final groups = segment(source, preserveLines: false);
+    expect(groups.map(spoken), [
+      'Dr. Lin: 3.14 kg. OK?',
+      'Yes!',
+      '「大丈夫？」大丈夫です。',
+    ]);
+    expect(groups.expand((g) => g).join(), source);
+    expect(segment('好了吗？还没有。', preserveLines: false).map(spoken), [
+      '好了吗？',
+      '还没有。',
+    ]);
+    expect(
+      segment('重量大约为3.14159千克', limit: 8).map(spoken),
+      contains('3.14159千'),
+    );
+    final raw = "${'👩‍💻日本語 and 中文，没有标点的文本' * 200}。";
+    for (final size in [20, 37, 100]) {
+      final parts = segment(raw, limit: size);
+      expect(parts.expand((g) => g).join(), raw);
+      expect(parts.every((g) => spoken(g).runes.length <= size), true);
+      expect(parts.any((g) => g.join().endsWith('‍')), false);
+    }
+    expect(requestLimit('qwen3tts', {'chunk_chars': 100}, maximum: 40), 40);
+    expect(requestLimit('qwen3tts', {'chunk_chars': 80}, maximum: 5000), 80);
+    expect(requestLimit('other', {}, maximum: 90), 90);
+  });
+
+  test('reflow respects fences and restores only pending unlocked work', () {
+    final dir = Directory.systemTemp.createTempSync('studio-p0');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final script = Script(dir);
+    final first = Line(['长期项目。' * 15], 'qwen3tts', 'A', {'chunk_chars': 20})
+      ..boundaryAfter = true
+      ..sceneStart = true;
+    final second = Line(['另一段。'], first.engine, first.role, first.params)
+      ..pending = true;
+    script.lines.addAll([first, second]);
+    expect(() => script.merge(0), throwsStateError);
+    expect(first.fits(), false);
+    final text = first.text;
+    script.reflow(0, 20);
+    expect(
+      script.lines.take(script.lines.length - 1).map((l) => l.text).join(),
+      text,
+    );
+    expect(script.lines.every((l) => l.fits()), true);
+    expect(script.lines.first.sceneStart, true);
+    expect(script.lines[script.lines.length - 2].boundaryAfter, true);
+    expect(script.lines.last, same(second));
+    first.pending = true;
+    script.lines[1]
+      ..locked = true
+      ..pending = true;
+    script.save();
+    final loaded = Script.open(script.file);
+    expect(loaded.remaining.map((l) => l.text), [first.text, second.text]);
+    expect(loaded.lines[loaded.lines.length - 2].boundaryAfter, true);
+    expect(() => loaded.reflow(1, 5), throwsStateError);
+  });
+  test('labelled dialogue assigns presets without replacing role names', () {
+    const text =
+        '旁白：出发。\r\nCoco: Wait!\r\nSherry：几点？\nCoco: 12:30\nhttps://example.com';
+    expect(
+      parseScript(text, limit: 60).first.captions.first,
+      startsWith('旁白：'),
+    );
+    final parts = parseScript(
+      text,
+      limit: 60,
+      labels: true,
+      preserveLines: false,
+    );
+    expect(parts.map((part) => part.role), ['旁白', 'Coco', 'Sherry', 'Coco']);
+    expect(spoken(parts.last.captions), '12:30 https://example.com');
+    final line = Line(parts[1].captions, 'q', 'Coco', {})..namedRole = true;
+    line.assign('q', 'style', {'voice': 'C'});
+    expect(line.role, 'Coco');
+    expect(line.params['voice'], 'C');
   });
   test('scheduling groups independent voices without changing script order or seeds', () {
     Line job(String voice, int seed) =>
@@ -60,12 +142,195 @@ void main() {
     a.captions = ['Changed'];
     expect(b.assistedBy(a), isNull);
   });
+  Script makeProject() {
+    final dir = Directory.systemTemp.createTempSync('studio-context');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final project = Script(dir)..continuation = 'codes';
+    for (final text in [
+      '今天去公园散步。',
+      '明天去公园散步。',
+      '后天去公园散步。',
+      '每天去公园散步。',
+      '晚上去公园散步。',
+    ]) {
+      project.lines.add(
+        Line(
+          [text],
+          'qwen3tts',
+          'Coco',
+          {
+            'voice': 'trained',
+            'semantic_reference': true,
+            'reference': 'style.wav',
+            'ref_text': '我来啦！',
+            'language': 'chinese',
+          },
+        ),
+      );
+    }
+    return project;
+  }
+
+  Future<void> generate(Script project, int i, {double duration = 3}) async {
+    final line = project.lines[i];
+    final file = File(
+      p.join(project.folder.path, '$i-${line.takes.length}.wav'),
+    );
+    file.writeAsBytesSync([i, line.takes.length]);
+    final ctx = await project.contextFor(i);
+    await project.record(
+      i,
+      Take(
+        file.path,
+        line.text,
+        duration,
+        {...line.params},
+        {
+          'context_scope': 'A',
+          '_codec': 'frame-$i',
+          'context_used': ctx?['previous'] == null ? 'none' : ctx!['mode'],
+        },
+      ),
+    );
+  }
+
+  test(
+    'a selected redo leaves locked neighbours and their audio intact',
+    () async {
+      final project = makeProject();
+      for (var i = 0; i < 3; i++) {
+        await generate(project, i);
+      }
+      final a = project.lines.first..locked = true;
+      final b = project.lines[1], c = project.lines[2]..locked = true;
+      final pinned = jsonEncode([a, c]);
+      expect(project.queue([c, b, a], byVoice: true), [b]);
+      expect(project.queue([project.lines.last, b], byVoice: true), [
+        b,
+        project.lines.last,
+      ]);
+      final codes = (await project.contextFor(1))!['previous'] as Map;
+      expect(codes['codes'], 'frame-0');
+      expect(codes.containsKey('audio'), false);
+      project.continuation = 'audio';
+      final recording = (await project.contextFor(1))!['previous'] as Map;
+      expect(recording['audio'], a.take!.path);
+      expect(recording.containsKey('codes'), false);
+      await generate(project, 1);
+      expect(b.take!.params['reference'], 'style.wav');
+      expect(b.take!.params['ref_text'], '我来啦！');
+      expect(b.take!.params.containsKey('_project_context'), false);
+      expect(project.seams(1), ['#1 → #2', '#2 → #3']);
+      expect(project.brokenLink(2), true);
+      expect(project.review(2), true);
+      expect((await project.contextFor(3))!['previous'], isNull);
+      expect(jsonEncode([a, c]), pinned);
+      expect(File(c.take!.path).readAsBytesSync(), [2, 0]);
+      b.restore(0);
+      expect(project.brokenLink(2), false);
+      expect(project.seams(1), isEmpty);
+      project.save();
+      final again = Script.open(project.file);
+      expect(again.continuation, 'audio');
+      expect(again.linked(2), true);
+      expect((await again.contextFor(1))!['previous'], isNotNull);
+      again.lines.insert(0, again.lines.removeAt(1));
+      expect(again.brokenLink(0), true);
+      expect(again.lines.first.takes.length, 2);
+    },
+  );
+
+  test(
+    'context clears on boundaries, changed inputs and invalid recordings',
+    () async {
+      final project = makeProject();
+      await generate(project, 0);
+      final a = project.lines.first, b = project.lines[1];
+      Future<void> reset() async =>
+          expect((await project.contextFor(1))!['previous'], isNull);
+      expect(
+        (await project.contextFor(1, independent: true))!['previous'],
+        isNull,
+      );
+      b.sceneStart = true;
+      await reset();
+      project.save();
+      expect(Script.open(project.file).lines[1].sceneStart, true);
+      b.sceneStart = false;
+      b.role = 'Different';
+      await reset();
+      b.role = a.role;
+      a.failure = 'interrupted';
+      await reset();
+      a.failure = null;
+      final text = a.text;
+      a.captions = ['edited'];
+      await reset();
+      a.captions = ['$text\n\n'];
+      await reset();
+      a.captions = [text];
+      final meta = a.take!.meta;
+      meta['warning'] = 'capped';
+      await reset();
+      meta.remove('warning');
+      meta['review'] = ['pitch'];
+      await reset();
+      meta['bad'] = false;
+      expect((await project.contextFor(1))!['previous'], isNotNull);
+      meta['bad'] = true;
+      await reset();
+      meta.remove('bad');
+      meta.remove('review');
+      meta['_codec'] = 'wrong';
+      await reset();
+      meta['_codec'] = 'frame-0';
+      File(a.take!.path).writeAsBytesSync([1, 2]);
+      await reset();
+      await generate(project, 0, duration: 8.01);
+      await reset();
+      project.continuation = 'off';
+      expect(await project.contextFor(1), isNull);
+      expect(segment('标题。\n\n新场景。', preserveLines: false).length, 2);
+    },
+  );
+
+  test('sustained acceleration stops the next inheritance', () async {
+    final project = makeProject();
+    for (var i = 0; i < 4; i++) {
+      await generate(project, i, duration: i < 2 ? 3 : 2);
+    }
+    expect(project.lines[3].take!.meta['accelerating'], true);
+    expect(project.review(3), true);
+    expect((await project.contextFor(4))!['previous'], isNull);
+  });
+
   test('timing uses pauses first and refuses extreme stretch', () {
     expect(fit(4, .25, 4.1).speed, 1);
     expect(fit(4, .25, 3.8).speed, closeTo(4 / 3.8, .00001));
     expect(() => fit(4, .25, 2), throwsRangeError);
     expect(stamp(rate * 3601 + rate ~/ 2), '01:00:01,500');
   });
+  test(
+    'fit shortens pauses before adjusting speech, unless gaps are protected',
+    () {
+      final fx = {'sentence': .3, 'pause': .4, 'target': 4.2};
+      final flexible = lineTiming(4, fx, 3, last: false);
+      expect(flexible.pause, 0);
+      expect(flexible.sentence, closeTo(.1, .0001));
+      expect(flexible.speed, 1);
+      expect(
+        () => lineTiming(4, {...fx, 'lockGaps': true}, 3, last: false),
+        throwsRangeError,
+      );
+      final end = lineTiming(4, {'target': 4.2}, 1, last: true);
+      expect(end.pause, 0);
+      expect(end.speed, closeTo(4 / 4.2, .00001));
+      expect(
+        () => lineTiming(1, {'target': 2}, 1, last: true),
+        throwsRangeError,
+      );
+    },
+  );
   test('role, lock and chosen versions survive reopening', () async {
     final dir = await Directory.systemTemp.createTemp('studio-test');
     addTearDown(() => dir.delete(recursive: true));
@@ -190,6 +455,36 @@ void main() {
       final altered = await renderLine(first);
       expect(altered.bytes.length / (rate * 2), closeTo(1 / 1.1, .05));
       expect(await File(src).length(), 44 + rate * 2);
+      first.effects = {
+        'target': .96,
+        'sentence': .02,
+        'pause': .01,
+        'lockGaps': true,
+      };
+      expect(timeline([first, second]), [0, 46080, 94080]);
+      second.captions = ['different'];
+      expect(timeline([first, second]), [0, 46080]);
+      second.captions = ['Third.'];
+      final revised = Directory(p.join(dir.path, 'revised'));
+      await exportMix([first, second], revised);
+      expect(
+        File(p.join(revised.path, 'mix.wav')).lengthSync(),
+        44 + rate * 2 * 196 ~/ 100,
+      );
+      expect(
+        File(p.join(revised.path, '0001-A-001.wav')).lengthSync(),
+        44 + rate * 2 * 465 ~/ 1000,
+      );
+      final cues = File(p.join(revised.path, 'mix.srt')).readAsStringSync();
+      expect(cues, contains('00:00:00,485 --> 00:00:00,950'));
+      expect(cues, contains('00:00:00,960 --> 00:00:01,960'));
+      expect(first.cuts, [.5]);
+      final longer = Line(['first', 'middle', 'last'], 'q', 'A', {})
+        ..takes.add(first.take!)
+        ..chosen = 0
+        ..cuts = [.2, .75];
+      final pair = await splitAudio(longer, dir, at: 2);
+      expect(pair.map((clip) => clip.seconds), [.75, .25]);
     },
     skip: const bool.fromEnvironment('STUDIO_AUDIO_TEST')
         ? false

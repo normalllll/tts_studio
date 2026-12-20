@@ -1422,6 +1422,91 @@ class Translations$production$en {
   /// en: 'Preview groups'
   String get preview => 'Preview groups';
 
+  /// en: 'Across units (Qwen experiment)'
+  String get continuity => 'Across units (Qwen experiment)';
+
+  /// en: 'Reuse codes'
+  String get codesMode => 'Reuse codes';
+
+  /// en: 'Re-encode WAV'
+  String get audioMode => 'Re-encode WAV';
+
+  /// en: 'Runs in script order. Keeps the fixed reference and borrows only the last same-role take (one chunk, up to 8 s). Legacy takes, warnings, blank lines and scene starts break the chain. Following audio is for playback only.'
+  String get continuityHint =>
+      'Runs in script order. Keeps the fixed reference and borrows only the last same-role take (one chunk, up to 8 s). Legacy takes, warnings, blank lines and scene starts break the chain. Following audio is for playback only.';
+
+  /// en: 'Reset context here'
+  String get sceneStart => 'Reset context here';
+
+  /// en: 'Skip context once'
+  String get independentOnce => 'Skip context once';
+
+  /// en: 'Previous codes reused'
+  String get codesUsed => 'Previous codes reused';
+
+  /// en: 'Previous WAV re-encoded'
+  String get audioUsed => 'Previous WAV re-encoded';
+
+  /// en: 'No previous context'
+  String get noPrior => 'No previous context';
+
+  /// en: 'Voice, language or reference changed; context reset'
+  String get scopeReset =>
+      'Voice, language or reference changed; context reset';
+
+  /// en: 'Not eligible as context'
+  String get noCarry => 'Not eligible as context';
+
+  /// en: 'Earlier context changed; audio unchanged'
+  String get changedPrior => 'Earlier context changed; audio unchanged';
+
+  /// en: 'Listen across'
+  String get checkSeam => 'Listen across';
+
+  /// en: 'Two faster units in a row. Context paused for review.'
+  String get accelerating =>
+      'Two faster units in a row. Context paused for review.';
+
+  /// en: 'Unit exceeds engine limit. Split into shorter units'
+  String get overLimit => 'Unit exceeds engine limit. Split into shorter units';
+
+  /// en: 'Model context full. Shorten the reference or reduce the unit size and split again.'
+  String get contextFull =>
+      'Model context full. Shorten the reference or reduce the unit size and split again.';
+
+  /// en: 'Import TXT'
+  String get importText => 'Import TXT';
+
+  /// en: 'Parse speaker: dialogue'
+  String get roleLabels => 'Parse speaker: dialogue';
+
+  /// en: 'Select by role'
+  String get selectRole => 'Select by role';
+
+  /// en: 'Lock end boundary'
+  String get keepBoundary => 'Lock end boundary';
+
+  /// en: 'Split after caption'
+  String get splitAfter => 'Split after caption';
+
+  /// en: 'Resplit to size'
+  String get reflow => 'Resplit to size';
+
+  /// en: 'Queued'
+  String get inQueue => 'Queued';
+
+  /// en: 'Pause after unit'
+  String get pauseAfter => 'Pause after unit';
+
+  /// en: 'Finishing this unit'
+  String get pausing => 'Finishing this unit';
+
+  /// en: 'Resume queue'
+  String get resumeQueue => 'Resume queue';
+
+  /// en: 'Clear pending queue'
+  String get clearQueue => 'Clear pending queue';
+
   /// en: 'Group independent voices'
   String get batchVoices => 'Group independent voices';
 
@@ -1534,6 +1619,22 @@ class Translations$production$en {
   /// en: 'End (s)'
   String get end => 'End (s)';
 
+  /// en: 'Edit and relink'
+  String get relink => 'Edit and relink';
+
+  /// en: 'Check missing or incompatible settings'
+  String get missingStyle => 'Check missing or incompatible settings';
+
+  /// en: 'Random seed each time'
+  String get randomSeed => 'Random seed each time';
+
+  /// en: 'Use the actual words in the recording, not the target script.'
+  String get literal =>
+      'Use the actual words in the recording, not the target script.';
+
+  /// en: 'Choose audition clip'
+  String get audition => 'Choose audition clip';
+
   /// en: 'Also save a style preset'
   String get saveStyle => 'Also save a style preset';
 
@@ -1552,6 +1653,21 @@ class Translations$production$en {
 
   /// en: 'Estimated alignment — review caption boundaries'
   String get estimated => 'Estimated alignment — review caption boundaries';
+
+  /// en: 'Engine controls (set in Synthesis)'
+  String get nativeTiming => 'Engine controls (set in Synthesis)';
+
+  /// en: 'Keep gaps fixed'
+  String get lockGaps => 'Keep gaps fixed';
+
+  /// en: 'Estimated duration'
+  String get totalTime => 'Estimated duration';
+
+  /// en: 'Original'
+  String get sourceTime => 'Original';
+
+  /// en: 'Effective tempo'
+  String get effectiveTempo => 'Effective tempo';
 
   /// en: 'Post-processing, not model delivery'
   String get post => 'Post-processing, not model delivery';
@@ -1580,8 +1696,105 @@ class Translations$production$en {
   /// en: 'Text changed — regenerate or revert'
   String get stale => 'Text changed — regenerate or revert';
 
-  /// en: 'Review and LoRA training (experimental)'
-  String get laboratory => 'Review and LoRA training (experimental)';
+  /// en: 'Voice similarity'
+  String get similarity => 'Voice similarity';
+
+  /// en: 'Takes changed. Please scan again.'
+  String get changedTakes => 'Takes changed. Please scan again.';
+
+  /// en: 'Play filtered takes'
+  String get playBatch => 'Play filtered takes';
+
+  /// en: 'Stop playback'
+  String get stopBatch => 'Stop playback';
+
+  /// en: 'Select only unlocked suspects'
+  String get redoFlags => 'Select only unlocked suspects';
+
+  /// en: 'Select for retake'
+  String get redoOne => 'Select for retake';
+
+  /// en: 'Show project report'
+  String get report => 'Show project report';
+
+  /// en: 'Play a timestamp or the whole take. Values show take / group median. Pitch notes alone do not flag a take.'
+  String get reviewHint =>
+      'Play a timestamp or the whole take. Values show take / group median. Pitch notes alone do not flag a take.';
+
+  /// en: 'False positives / negatives'
+  String get errors => 'False positives / negatives';
+
+  /// en: 'Whole take'
+  String get whole => 'Whole take';
+
+  /// en: 'Long silence'
+  String get silence => 'Long silence';
+
+  /// en: 'Possible clipping'
+  String get clip => 'Possible clipping';
+
+  /// en: 'Possible abrupt ending'
+  String get tail => 'Possible abrupt ending';
+
+  /// en: 'Possible noise'
+  String get noise => 'Possible noise';
+
+  /// en: 'Possible breath'
+  String get breath => 'Possible breath';
+
+  /// en: 'Possible tonal bed'
+  String get music => 'Possible tonal bed';
+
+  /// en: 'Short or silent'
+  String get short => 'Short or silent';
+
+  /// en: 'Possible reverb'
+  String get reverb => 'Possible reverb';
+
+  /// en: 'Duplicate recording'
+  String get same => 'Duplicate recording';
+
+  /// en: 'Possible omission'
+  String get omission => 'Possible omission';
+
+  /// en: 'Possible repetition'
+  String get repeat => 'Possible repetition';
+
+  /// en: 'Unexpected words'
+  String get extra => 'Unexpected words';
+
+  /// en: 'Possible misreading'
+  String get substitution => 'Possible misreading';
+
+  /// en: 'Consecutive ASR differences'
+  String get asrRun => 'Consecutive ASR differences';
+
+  /// en: 'Accelerating'
+  String get faster => 'Accelerating';
+
+  /// en: 'Voice drift'
+  String get drift => 'Voice drift';
+
+  /// en: 'Low speaker similarity'
+  String get different => 'Low speaker similarity';
+
+  /// en: 'Level outlier'
+  String get level => 'Level outlier';
+
+  /// en: 'Tempo outlier'
+  String get tempo => 'Tempo outlier';
+
+  /// en: 'Note: different pitch'
+  String get register => 'Note: different pitch';
+
+  /// en: 'High pitch and level'
+  String get loud => 'High pitch and level';
+
+  /// en: 'Note: narrow pitch range'
+  String get narrow => 'Note: narrow pitch range';
+
+  /// en: 'Dubbing review'
+  String get laboratory => 'Dubbing review';
 
   /// en: 'Python interpreter'
   String get python => 'Python interpreter';
@@ -1604,73 +1817,15 @@ class Translations$production$en {
   /// en: 'Analyze WAV folder'
   String get scan => 'Analyze WAV folder';
 
-  /// en: 'Target seconds (0 unlimited)'
-  String get goal => 'Target seconds (0 unlimited)';
-
-  /// en: 'Select by goal'
-  String get pick => 'Select by goal';
-
-  /// en: 'Full voice'
-  String get full => 'Full voice';
-
-  /// en: 'Narration'
-  String get narration => 'Narration';
-
-  /// en: 'Conversation'
-  String get dialogue => 'Conversation';
-
-  /// en: 'Expressive'
-  String get expressive => 'Expressive';
-
-  /// en: 'Export dataset'
-  String get dataset => 'Export dataset';
-
-  /// en: 'Start training'
-  String get train => 'Start training';
-
-  /// en: 'Resume adapter (optional)'
-  String get resume => 'Resume adapter (optional)';
-
-  /// en: 'Select checkpoint'
-  String get checkpoint => 'Select checkpoint';
-
-  /// en: 'Audition'
-  String get audition => 'Audition';
-
-  /// en: 'Import voice'
-  String get store => 'Import voice';
-
-  /// en: 'Speaker name'
-  String get speakerName => 'Speaker name';
-
-  /// en: 'Evaluation lines'
-  String get evaluation => 'Evaluation lines';
-
-  /// en: 'Epochs'
-  String get epochs => 'Epochs';
-
-  /// en: 'Reads WAV and matching TXT files. Review flags, audition, correct and select clips.'
+  /// en: 'Check project takes or local WAVs with matching TXT transcripts. Listen and flag issues without modifying audio.'
   String get libraryHint =>
-      'Reads WAV and matching TXT files. Review flags, audition, correct and select clips.';
-
-  /// en: 'Uses local 1.7B Base and 12Hz tokenizer. Training uses GPU memory and creates a new run directory.'
-  String get trainingHint =>
-      'Uses local 1.7B Base and 12Hz tokenizer. Training uses GPU memory and creates a new run directory.';
-
-  /// en: 'Clip selection'
-  String get inspect => 'Clip selection';
-
-  /// en: 'Training and checkpoints'
-  String get trainTitle => 'Training and checkpoints';
-
-  /// en: 'Choose dataset'
-  String get chooseData => 'Choose dataset';
+      'Check project takes or local WAVs with matching TXT transcripts. Listen and flag issues without modifying audio.';
 
   /// en: 'Choose a local Python executable'
   String get workerFailed => 'Choose a local Python executable';
 
-  /// en: 'Transcript'
-  String get reviewText => 'Transcript';
+  /// en: 'Script'
+  String get reviewText => 'Script';
 
   /// en: 'Human label'
   String get annotation => 'Human label';
@@ -1696,594 +1851,670 @@ class Translations$production$en {
 extension on Translations {
   dynamic _flatMapFunction(String path) {
     return switch (path) {
-      'common.cancel' => 'Cancel',
-      'common.delete' => 'Delete',
-      'common.apply' => 'Apply',
-      'common.save' => 'Save',
-      'common.undo' => 'Undo',
-      'common.off' => 'Off',
-      'common.play' => 'Play',
-      'common.pause' => 'Pause',
-      'common.refresh' => 'Refresh',
-      'common.copyAll' => 'Copy all',
-      'common.restoreDefault' => 'Restore default',
-      'common.rescan' => 'Rescan',
-      'common.startEngine' => 'Start engine',
-      'common.engine' => 'Engine',
-      'common.address' => 'Address',
-      'common.running' => 'Running',
-      'common.failed' => 'Failed',
-      'common.stopped' => 'Stopped',
-      'common.shared' => 'Shared',
-      'common.noLogs' => 'No logs yet',
-      'common.refreshFailed' => ({
-        required Object error,
-      }) => 'Refresh failed: ${error}',
-      'common.listSeparator' => ', ',
-      'frost.retry' => 'Retry',
-      'frost.retryAfter' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-              n,
-              one: 'Retry in ${n} second',
-              other: 'Retry in ${n} seconds',
-            ),
-      'frost.error' => 'Something went wrong',
-      'frost.errorDetails' => 'Error details',
-      'frost.copyDetails' => 'Copy details',
-      'frost.copied' => 'Copied',
-      'frost.loading' => 'Loading',
-      'frost.actionSucceeded' => 'Done',
-      'frost.actionFailed' => 'Action failed',
-      'frost.loadFailed' => 'Failed to load',
-      'frost.noMoreItems' => 'No more items',
-      'frost.noItems' => 'Nothing here yet',
-      'frost.pullToRefresh' => 'Pull to refresh',
-      'frost.releaseToRefresh' => 'Release to refresh',
-      'frost.refreshing' => 'Refreshing',
-      'frost.refreshComplete' => 'Refreshed',
-      'frost.refreshFailed' => 'Refresh failed',
-      'frost.previous' => 'Previous',
-      'frost.next' => 'Next',
-      'frost.back' => 'Back',
-      'frost.more' => 'More',
-      'frost.expandNavigation' => 'Expand navigation',
-      'frost.collapseNavigation' => 'Collapse navigation',
-      'frost.navigationItems' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-              n,
-              one: '${n} item',
-              other: '${n} items',
-            ),
-      'frost.navigationSeparator' => ', ',
-      'frost.clearText' => 'Clear text',
-      'frost.search' => 'Search',
-      'frost.noResults' => ({
-        required Object query,
-      }) => 'No results for “${query}”',
-      'frost.clearSearch' => 'Clear search',
-      'frost.dismiss' => 'Dismiss',
-      'frost.expandText' => 'Show more',
-      'frost.collapseText' => 'Show less',
-      'frost.showAll' => 'All',
-      'frost.copy' => 'Copy',
-      'frost.clearAll' => 'Reset',
-      'frost.showPassword' => 'Show password',
-      'frost.hidePassword' => 'Hide password',
-      'frost.chooseDate' => 'Choose date',
-      'frost.chooseTime' => 'Choose time',
-      'frost.increment' => 'Increase',
-      'frost.decrement' => 'Decrease',
-      'frost.reorderHandle' => 'Drag to reorder',
-      'frost.sortAscending' => 'Ascending',
-      'frost.sortDescending' => 'Descending',
-      'frost.loop' => 'Loop',
-      'frost.mute' => 'Mute',
-      'frost.unmute' => 'Unmute',
-      'frost.fullscreen' => 'Full screen',
-      'frost.exitFullscreen' => 'Exit full screen',
-      'frost.minimize' => 'Minimize',
-      'frost.maximize' => 'Maximize',
-      'frost.restore' => 'Restore',
-      'frost.close' => 'Close',
-      'frost.clear' => 'Clear',
-      'frost.choose' => 'Choose',
-      'frost.showInFolder' => 'Show in folder',
-      'frost.selectedCount' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-              n,
-              one: '${n} selected',
-              other: '${n} selected',
-            ),
-      'frost.pageOf' => ({
-        required Object page,
-        required Object total,
-      }) => 'Page ${page} of ${total}',
-      'frost.selectAll' => 'Select all',
-      'frost.done' => 'Done',
-      'frost.taskQueued' => 'Queued',
-      'frost.taskRunning' => 'In progress',
-      'frost.taskPaused' => 'Paused',
-      'frost.taskCompleted' => 'Completed',
-      'frost.taskCancelled' => 'Cancelled',
-      'frost.remove' => 'Remove',
-      'frost.seek' => 'Playback position',
-      'frost.live' => 'Live',
-      'frost.showReplies' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-              n,
-              one: 'Show ${n} reply',
-              other: 'Show ${n} replies',
-            ),
-      'app.synthesis' => 'Synthesis',
-      'app.engines' => 'Engines',
-      'app.library' => 'Library',
-      'app.jianying' => 'Jianying',
-      'app.history' => 'History',
-      'app.settings' => 'Settings',
-      'app.logs' => 'Logs',
-      'app.starting' => 'Starting',
-      'app.startupFailed' => ({
-        required Object error,
-      }) => 'Startup failed: ${error}',
-      'app.readyEnginesHint' => 'Number of engines ready',
-      'app.readyEngines' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-              n,
-              one: '${n} engine ready',
-              other: '${n} engines ready',
-            ),
-      'app.gateway' => 'Local gateway',
-      'app.gatewayPort' => ({required Object port}) => 'Gateway :${port}',
-      'app.gatewayOff' => 'Gateway off',
-      'logs.source' => 'Log source',
-      'logs.all' => 'All',
-      'logs.engines' => 'Engines',
-      'logs.copied' => 'Logs copied',
-      'synthesis.noEngines' => 'No engines available',
-      'synthesis.noEnginesHint' => 'Put a plugin containing engine.json in an engine folder, then rescan on the Engines page.',
-      'synthesis.goToEngines' => 'Go to Engines',
-      'synthesis.queued' => ({required Object count}) => '${count} queued',
-      'synthesis.engineSettings' => 'Engine settings',
-      'synthesis.recent' => 'Recent',
-      'synthesis.recentEmpty' => 'Generated audio appears here',
-      'synthesis.engineNotReady' => 'Engine not ready',
-      'synthesis.enterText' => 'Enter some text',
-      'synthesis.overLimit' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-              n,
-              one: 'Over the ${n}-character limit',
-              other: 'Over the ${n}-character limit',
-            ),
-      'synthesis.completeParams' => ({
-        required Object names,
-      }) => 'Complete these parameters: ${names}',
-      'synthesis.engineStarting' => ({
-        required Object message,
-      }) => 'Starting: ${message}',
-      'synthesis.loading' => 'loading',
-      'synthesis.engineFailed' => ({
-        required Object message,
-      }) => 'Engine failed: ${message}',
-      'synthesis.unknownError' => 'unknown error',
-      'synthesis.generationFailed' => 'Generation failed',
-      'synthesis.textPlaceholder' => 'Enter the text to speak',
-      'synthesis.characters' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-              n,
-              one: '${n} char',
-              other: '${n} chars',
-            ),
-      'synthesis.clearText' => 'Clear',
-      'synthesis.cancelling' => 'Cancelling',
-      'synthesis.generate' => 'Generate',
-      'synthesis.elapsed' => ({
-        required Object seconds,
-      }) => 'Elapsed ${seconds}s',
-      'params.unsupportedReference' =>
-        'This version does not support semantic references with trained voices',
-      'params.incompatible' => ({
-        required Object fields,
-      }) => 'Missing or incompatible; reselect: ${fields}',
-      'params.title' => 'Parameters',
-      'params.refresh' => 'Refresh parameters and library',
-      'params.refreshed' => 'Parameters refreshed',
-      'params.resetAll' => 'Reset all to defaults',
-      'params.allReset' => 'All parameters reset to defaults',
-      'params.waiting' => 'Parameters appear once the engine is ready',
-      'params.waitingHint' => 'The engine provides the parameters, defaults and descriptions after it starts.',
-      'params.none' => 'This engine has no adjustable parameters',
-      'params.presets' => 'Presets',
-      'params.applyPreset' => 'Apply preset',
-      'params.presetApplied' => ({
-        required Object name,
-      }) => 'Applied preset “${name}”',
-      'params.deletePreset' => 'Delete preset',
-      'params.presetDeleted' => ({
-        required Object name,
-      }) => 'Deleted preset “${name}”',
-      'params.saveAsPreset' => 'Save current parameters as preset',
-      'params.savePreset' => 'Save preset',
-      'params.presetName' => 'Preset name',
-      'params.presetUpdated' => ({
-        required Object name,
-      }) => 'Updated preset “${name}”',
-      'params.presetSaved' => ({
-        required Object name,
-      }) => 'Saved preset “${name}”',
-      'params.advanced' => ({
-        required Object count,
-      }) => 'Advanced parameters · ${count}',
-      'params.resetOne' => 'Reset to default',
-      'params.autoOn' => 'The engine decides. Click to set it yourself.',
-      'params.autoOff' => 'Let the engine decide',
-      'params.auto' => 'Auto',
-      'params.preview' => 'Preview',
-      'params.chooseFolder' => 'Choose a folder',
-      'params.chooseFile' => 'Choose a file',
-      'params.noAsset' => 'None',
-      'params.notInLibrary' => 'Not in the library',
-      'params.chooseWav' => 'Choose a WAV file',
-      'params.noReferences' => 'The library has no reference audio yet. You can choose a WAV file directly.',
-      'params.noAssets' => 'The library has no matching assets yet.',
-      'params.required' => 'Required',
-      'params.tooSmall' => ({required Object min}) => 'Must be at least ${min}',
-      'params.tooLarge' => ({required Object max}) => 'Must be at most ${max}',
-      'params.notNumber' => 'Enter a number',
-      'params.chooseAgain' => 'Choose again',
-      'engines.notStarted' => 'Not started',
-      'engines.starting' => 'Starting',
-      'engines.generating' => 'Generating',
-      'engines.ready' => 'Ready',
-      'engines.stopping' => 'Stopping',
-      'engines.stopBusyTitle' => 'Stop an engine that is in use?',
-      'engines.stopBusyMessage' => ({
-        required Object names,
-      }) => '${names}: generating or has queued requests. The limit on running engines has been reached, so starting this engine stops it and cancels those requests.',
-      'engines.stopAndStart' => 'Stop and start',
-      'engines.rescanned' => 'Engine folders rescanned',
-      'engines.scanProblems' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-              n,
-              one: 'Scan finished with ${n} problem',
-              other: 'Scan finished with ${n} problems',
-            ),
-      'engines.title' => ({required Object count}) => 'Engines · ${count}',
-      'engines.listFailed' => ({
-        required Object error,
-      }) => 'Could not read the engine list: ${error}',
-      'engines.reading' => 'Reading engines',
-      'engines.noneFound' => 'No engines found',
-      'engines.noneFoundHint' => 'Put engine plugins in an engine folder (one folder per plugin, containing engine.json), then rescan.',
-      'engines.select' => 'Select an engine',
-      'engines.launchSettings' => 'Launch settings',
-      'engines.restartToApply' => 'Restart the engine to apply changes',
-      'engines.runtimeInfo' => 'Runtime',
-      'engines.process' => 'Process',
-      'engines.parameters' => 'Parameters',
-      'engines.parameterCount' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-              n,
-              one: '${n}',
-              other: '${n}',
-            ),
-      'engines.pluginFolder' => 'Plugin folder',
-      'engines.homepage' => 'Homepage',
-      'engines.restart' => 'Restart',
-      'engines.stop' => 'Stop',
-      'engines.start' => 'Start',
-      'engines.runMode' => 'How it runs',
-      'engines.mode' => 'Mode',
-      'engines.managed' => 'Managed by Studio',
-      'engines.external' => 'External service',
-      'engines.managedHint' => 'Studio starts and stops the engine process, and ends it when Studio exits.',
-      'engines.externalHint' => 'Connect to an already running service that implements the engine protocol.',
-      'engines.serviceUrl' => 'Service URL',
-      'engines.autoStart' => 'Start with Studio',
-      'engines.autoStartHint' => 'Start this engine when Studio opens.',
-      'engines.onDemand' => 'Start on request',
-      'engines.onDemandHint' => 'If the engine is not running, a Jianying or gateway request starts it and waits until it is ready. When the running-engine limit is reached, the request fails and no other engine is stopped.',
-      'engines.log' => 'Engine log',
-      'library.kindReference' => 'Reference audio',
-      'library.kindQwen3Voice' => 'Qwen3 voice',
-      'library.kindIrodoriLora' => 'Irodori LoRA',
-      'library.kindSpeakerEmbedding' => 'Speaker embedding',
-      'library.kindGptCondition' => 'Condition vector',
-      'library.kindS2melLora' => 'S2Mel LoRA',
-      'library.unspecified' => 'Unspecified',
-      'library.chinese' => 'Chinese',
-      'library.japanese' => 'Japanese',
-      'library.english' => 'English',
-      'library.korean' => 'Korean',
-      'library.german' => 'German',
-      'library.french' => 'French',
-      'library.russian' => 'Russian',
-      'library.portuguese' => 'Portuguese',
-      'library.spanish' => 'Spanish',
-      'library.italian' => 'Italian',
-      'library.importKind' => ({required Object kind}) => 'Import ${kind}…',
-      'library.importTitle' => ({required Object kind}) => 'Import ${kind}',
-      'library.chooseKind' => ({required Object kind}) => 'Choose ${kind}',
-      'library.type' => 'Type',
-      'library.allTypes' => 'All types',
-      'library.allEngines' => 'All engines',
-      'library.openFolder' => 'Open library folder',
-      'library.import' => 'Import',
-      'library.readFailed' => ({
-        required Object error,
-      }) => 'Could not read the library: ${error}',
-      'library.reading' => 'Reading the library',
-      'library.empty' => 'The library is empty',
-      'library.emptyHint' =>
-        'Use Import to add reference audio, LoRAs, embeddings or voice packs.',
-      'library.unreadable' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-              n,
-              one: '${n} folder could not be read',
-              other: '${n} folders could not be read',
-            ),
-      'library.noMatches' => 'No assets match the filters',
-      'library.deleteTitle' => 'Delete asset?',
-      'library.deleteMessage' => ({
-        required Object name,
-      }) => 'The folder of “${name}” will be permanently deleted. This cannot be undone.',
-      'library.deleted' => ({required Object name}) => 'Deleted “${name}”',
-      'library.openInExplorer' => 'Open in File Explorer',
-      'library.deleteAsset' => 'Delete asset',
-      'library.imported' => ({required Object name}) => 'Imported “${name}”',
-      'library.name' => 'Name',
-      'library.referenceText' => 'Reference text',
-      'library.referenceTextHelp' =>
-        'What is said in the audio, word for word. Optional.',
-      'library.language' => 'Language',
-      'library.baseModel' => 'Base model',
-      'library.unknownModel' => 'Unknown',
-      'library.unknownModelHint' => 'Engines skip the compatibility check',
-      'history.searchPlaceholder' => 'Search text or engine',
-      'history.source' => 'Source',
-      'history.all' => 'All',
-      'history.manual' => 'Manual',
-      'history.readFailed' => ({
-        required Object error,
-      }) => 'Could not read the history: ${error}',
-      'history.reading' => 'Reading the history',
-      'history.empty' => 'No history yet',
-      'history.emptyHint' => 'Audio from manual synthesis, Jianying dubbing and the API is saved here.',
-      'history.summary' =>
-        ({required num n, required Object duration}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-              n,
-              one: '${n} clip · ${duration} total',
-              other: '${n} clips · ${duration} total',
-            ),
-      'history.date' => ({
-        required Object month,
-        required Object day,
-        required Object time,
-      }) => '${month}/${day} ${time}',
-      'history.deleteTitle' => 'Delete this record?',
-      'history.deleteMessage' => 'The record and its audio file will be permanently deleted. This cannot be undone.',
-      'history.deleted' => 'Record deleted',
-      'history.deleteFailed' => ({
-        required Object error,
-      }) => 'Delete failed: ${error}',
-      'history.elapsed' => ({required Object seconds}) => 'took ${seconds}s',
-      'history.seed' => ({required Object seed}) => 'seed ${seed}',
-      'history.hideParams' => 'Hide parameters',
-      'history.showParams' => 'Show parameters',
-      'history.reuse' => 'Reuse text and parameters',
-      'history.waveform' => 'Waveform',
-      'jianying.title' => 'Jianying dubbing',
-      'jianying.intro' => 'Jianying’s text-to-speech uses your local engine: pick any reading voice in Jianying, and the settings below decide the actual voice and parameters.',
-      'jianying.stepGateway' => 'Gateway running',
-      'jianying.stepEngine' => 'Voice engine ready',
-      'jianying.stepInjected' => 'Jianying injected',
-      'jianying.interface' => 'Endpoints',
-      'jianying.stopGateway' => 'Stop gateway',
-      'jianying.startGateway' => 'Start gateway',
-      'jianying.injected' => 'Injected',
-      'jianying.injecting' => 'Injecting',
-      'jianying.unresponsive' => 'Not responding',
-      'jianying.offline' => 'Not connected',
-      'jianying.injection' => 'Jianying injection',
-      'jianying.process' => 'Jianying process',
-      'jianying.port' => 'Gateway port',
-      'jianying.reinject' => 'Inject again',
-      'jianying.inject' => 'Inject into Jianying',
-      'jianying.voiceEngine' => 'Voice engine',
-      'jianying.saveHistory' => 'Save to history',
-      'jianying.saveHistoryHint' => 'Audio made for Jianying is also recorded on the History page, so you can replay and reuse it.',
-      'jianying.chooseEngine' => 'Choose an engine first.',
-      'jianying.engineRequired' => 'Parameters can be edited once the engine is ready. While it is not running, Jianying tasks fail unless “Start on request” is on for it on the Engines page.',
-      'jianying.voiceSettings' => 'Dubbing settings',
-      'jianying.useDraft' => 'Use Synthesis parameters',
-      'jianying.draftMismatch' => 'The Synthesis page has a different engine selected. Switch it to this one first.',
-      'jianying.draftApplied' => 'Using the Synthesis parameters',
-      'jianying.defaultsApplied' => 'Default parameters restored',
-      'settings.appearance' => 'Appearance',
-      'settings.gateway' => 'Gateway',
-      'settings.engines' => 'Engines',
-      'settings.directories' => 'Folders',
-      'settings.title' => 'Settings',
-      'settings.unreadableTitle' => 'The settings file could not be read',
-      'settings.unreadableMessage' => ({
-        required Object error,
-      }) => 'Defaults are in use; saving overwrites the file.\n${error}',
-      'settings.language' => 'Language',
-      'settings.languageSystem' => 'System',
-      'settings.displayMode' => 'Display mode',
-      'settings.followSystem' => 'System',
-      'settings.light' => 'Light',
-      'settings.dark' => 'Dark',
-      'settings.tone' => 'Tone',
-      'settings.neutral' => 'Neutral',
-      'settings.cool' => 'Cool',
-      'settings.warm' => 'Warm',
-      'settings.followSystemLight' => 'Following the system uses the neutral tone. You are editing the light mode accent.',
-      'settings.followSystemDark' => 'Following the system uses the neutral tone. You are editing the dark mode accent.',
-      'settings.lightAccent' => 'Light accent',
-      'settings.darkAccent' => 'Dark accent',
-      'settings.accentPink' => 'Pink',
-      'settings.accentBlue' => 'Blue',
-      'settings.accentTeal' => 'Teal',
-      'settings.accentPurple' => 'Purple',
-      'settings.accentAmber' => 'Amber',
-      'settings.accentOrange' => 'Orange',
-      'settings.custom' => 'Custom',
-      'settings.currentColor' => 'Current color',
-      'settings.defaultColor' => ({required Object hex}) => '#${hex} · Default',
-      'settings.micaBlocked' => 'Transparency effects are turned off in Windows, so the window does not show Mica.',
-      'settings.windowBackground' => 'Window background',
-      'settings.invalidHex' => 'Enter a 6-digit hex color, for example #FF5C9A',
-      'settings.weakContrast' =>
-        'This color has low contrast; text may be hard to read',
-      'settings.tooLight' => 'This color is too light to use in light mode',
-      'settings.tooDark' => 'This color is too dark to use in dark mode',
-      'settings.customLight' => 'Custom light accent',
-      'settings.customDark' => 'Custom dark accent',
-      'settings.useDefault' => 'Use default',
-      'settings.applyAnyway' => 'Apply anyway',
-      'settings.preview' => 'Preview',
-      'settings.buttonPreview' => 'Button preview',
-      'settings.hue' => 'Hue',
-      'settings.saturation' => 'Saturation',
-      'settings.brightness' => 'Brightness',
-      'settings.restartToApply' => 'Saved. Restart the gateway to apply.',
-      'settings.restartNow' => 'Restart now',
-      'settings.gatewayFooter' => 'Restart the gateway to apply a new address or port. In LAN mode other devices can reach it, so mind the network you are on.',
-      'settings.listenAddress' => 'Listen address',
-      'settings.localOnly' => 'This PC (127.0.0.1)',
-      'settings.lan' => 'LAN (0.0.0.0)',
-      'settings.port' => 'Port',
-      'settings.gatewayAutoStart' => 'Start gateway with Studio',
-      'settings.gatewayHint' => 'One local HTTP API: POST /tts calls any ready engine, and Jianying injection goes through it too.',
-      'settings.status' => 'Status',
-      'settings.copyAddress' => 'Copy address',
-      'settings.addressCopied' => 'Gateway address copied',
-      'settings.limitFooter' => '0 means no limit. At the limit, starting an engine by hand stops another one (asking first if it is in use); a start triggered by a request fails.',
-      'settings.runningLimit' => 'Running engine limit',
-      'settings.trimFooter' => 'Applies to every result from the Synthesis page, the gateway and Jianying: silence below 1% of the peak (about −40 dB) is cut from the start and end, keeping 0.1 s on each side. History and Jianying store the trimmed audio.',
-      'settings.trimSilence' => 'Trim silence',
-      'settings.relativePaths' => ({
-        required Object dir,
-      }) => 'Relative paths start from the Studio folder: ${dir}',
-      'settings.outputDir' => 'Audio output folder',
-      'settings.outputDirHelp' => 'Each result is saved as a WAV file with a JSON record of the same name.',
-      'settings.assetDir' => 'Library folder',
-      'settings.assetDirHelp' => 'Reference audio, LoRAs, embeddings and voice packs, one subfolder per asset.',
-      'settings.engineDirs' => 'Engine folders',
-      'settings.engineDirsHelp' => 'Subfolders containing engine.json are picked up. Separate several folders with semicolons.',
-      'settings.settingsFile' => 'Settings file',
-      'settings.showSettingsFile' => 'Show settings file',
-      'production.alignHint' => 'With Whisper, checking the project suggests cuts for unlocked, unedited multi-caption takes. Click a time to listen. Only accepted cuts affect exports.',
-      'production.readyCuts' => 'Ready to align',
-      'production.verifyCuts' => 'Uncertain — listen and set cuts manually',
-      'production.activeCuts' => 'Caption cuts:',
-      'production.cutHints' => 'Suggested cuts:',
-      'production.acceptCuts' => 'Use caption cuts',
-      'production.acceptBatch' => 'Apply all confident cuts',
-      'production.selectReview' => 'Select flagged units',
-      'production.preview' => 'Preview groups',
-      'production.batchVoices' => 'Group independent voices',
-      'production.original' => 'Untrimmed original',
-      'production.title' => 'Dubbing',
-      'production.script' => 'Script and segmentation',
-      'production.placeholder' =>
-        'Paste a script or leave blank to use the synthesis draft',
-      'production.actor' => 'Character / style',
-      'production.group' => 'Group sentences',
-      'production.independent' => 'Independent',
-      'production.lines' => 'Keep line breaks',
-      'production.limit' => 'Unit length',
-      'production.newProject' => 'New project',
-      'production.append' => 'Append',
-      'production.open' => 'Open project',
-      'production.recent' => 'Resume',
-      'production.all' => 'Toggle all',
-      'production.assign' => 'Assign synthesis settings',
-      'production.review' => 'Review',
-      'production.queue' => 'Generate pending',
-      'production.batch' => 'Regenerate selected',
-      'production.export' => 'Export WAV and SRT',
-      'production.selected' => 'Selected',
-      'production.select' => 'Select',
-      'production.lock' => 'Lock',
-      'production.locked' => 'Locked',
-      'production.listen' => 'Processed',
-      'production.context' => 'With neighbors',
-      'production.edit' => 'Edit text and timing',
-      'production.assisted' =>
-        'Generate using previous take once (experimental)',
-      'production.redo' => 'Regenerate',
-      'production.merge' => 'Merge down',
-      'production.split' => 'Split first',
-      'production.ignore' => 'Dismiss',
-      'production.versions' => 'Compare and select',
-      'production.badRange' => 'Check the time range and subtitle boundaries',
-      'production.reference' => 'Save as reference',
-      'production.start' => 'Start (s)',
-      'production.end' => 'End (s)',
-      'production.saveStyle' => 'Also save a style preset',
-      'production.duplicate' => 'Name already in use',
-      'production.captions' => 'One caption per line',
-      'production.neighbors' => 'Regenerate after text changes. Check the transition to unchanged neighbors.',
-      'production.cuts' => 'Caption cuts (original seconds, comma separated)',
-      'production.estimated' =>
-        'Estimated alignment — review caption boundaries',
-      'production.post' => 'Post-processing, not model delivery',
-      'production.speed' => 'Tempo',
-      'production.pitch' => 'Pitch (semitones)',
-      'production.sentence' => 'Sentence gap (s)',
-      'production.pause' => 'Unit gap (s)',
-      'production.target' => 'Target seconds (0 off)',
-      'production.normalize' => 'Normalize and limit',
-      'production.tooFar' => 'Outside ±12% — revise or regenerate',
-      'production.stale' => 'Text changed — regenerate or revert',
-      'production.laboratory' => 'Review and LoRA training (experimental)',
-      'production.python' => 'Python interpreter',
-      'production.root' => 'Local Qwen3-TTS checkout with models',
-      'production.whisper' => 'Whisper model folder (optional)',
-      'production.speaker' => 'Check voice drift',
-      'production.aliases' => 'Pronunciations (optional JSON)',
-      'production.analyze' => 'Check project',
-      'production.scan' => 'Analyze WAV folder',
-      'production.goal' => 'Target seconds (0 unlimited)',
-      'production.pick' => 'Select by goal',
-      'production.full' => 'Full voice',
-      'production.narration' => 'Narration',
-      'production.dialogue' => 'Conversation',
-      'production.expressive' => 'Expressive',
-      'production.dataset' => 'Export dataset',
-      'production.train' => 'Start training',
-      'production.resume' => 'Resume adapter (optional)',
-      'production.checkpoint' => 'Select checkpoint',
-      'production.audition' => 'Audition',
-      'production.store' => 'Import voice',
-      'production.speakerName' => 'Speaker name',
-      'production.evaluation' => 'Evaluation lines',
-      'production.epochs' => 'Epochs',
-      'production.libraryHint' => 'Reads WAV and matching TXT files. Review flags, audition, correct and select clips.',
-      'production.trainingHint' => 'Uses local 1.7B Base and 12Hz tokenizer. Training uses GPU memory and creates a new run directory.',
-      'production.inspect' => 'Clip selection',
-      'production.trainTitle' => 'Training and checkpoints',
-      'production.chooseData' => 'Choose dataset',
-      'production.workerFailed' => 'Choose a local Python executable',
-      'production.reviewText' => 'Transcript',
-      'production.annotation' => 'Human label',
-      'production.ok' => 'Acceptable',
-      'production.bad' => 'Problem',
-      'production.previous' => 'Previous',
-      'production.next' => 'Next',
-      _ => null,
-    };
+          'common.cancel' => 'Cancel',
+          'common.delete' => 'Delete',
+          'common.apply' => 'Apply',
+          'common.save' => 'Save',
+          'common.undo' => 'Undo',
+          'common.off' => 'Off',
+          'common.play' => 'Play',
+          'common.pause' => 'Pause',
+          'common.refresh' => 'Refresh',
+          'common.copyAll' => 'Copy all',
+          'common.restoreDefault' => 'Restore default',
+          'common.rescan' => 'Rescan',
+          'common.startEngine' => 'Start engine',
+          'common.engine' => 'Engine',
+          'common.address' => 'Address',
+          'common.running' => 'Running',
+          'common.failed' => 'Failed',
+          'common.stopped' => 'Stopped',
+          'common.shared' => 'Shared',
+          'common.noLogs' => 'No logs yet',
+          'common.refreshFailed' => ({
+            required Object error,
+          }) => 'Refresh failed: ${error}',
+          'common.listSeparator' => ', ',
+          'frost.retry' => 'Retry',
+          'frost.retryAfter' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: 'Retry in ${n} second',
+                  other: 'Retry in ${n} seconds',
+                ),
+          'frost.error' => 'Something went wrong',
+          'frost.errorDetails' => 'Error details',
+          'frost.copyDetails' => 'Copy details',
+          'frost.copied' => 'Copied',
+          'frost.loading' => 'Loading',
+          'frost.actionSucceeded' => 'Done',
+          'frost.actionFailed' => 'Action failed',
+          'frost.loadFailed' => 'Failed to load',
+          'frost.noMoreItems' => 'No more items',
+          'frost.noItems' => 'Nothing here yet',
+          'frost.pullToRefresh' => 'Pull to refresh',
+          'frost.releaseToRefresh' => 'Release to refresh',
+          'frost.refreshing' => 'Refreshing',
+          'frost.refreshComplete' => 'Refreshed',
+          'frost.refreshFailed' => 'Refresh failed',
+          'frost.previous' => 'Previous',
+          'frost.next' => 'Next',
+          'frost.back' => 'Back',
+          'frost.more' => 'More',
+          'frost.expandNavigation' => 'Expand navigation',
+          'frost.collapseNavigation' => 'Collapse navigation',
+          'frost.navigationItems' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} item',
+                  other: '${n} items',
+                ),
+          'frost.navigationSeparator' => ', ',
+          'frost.clearText' => 'Clear text',
+          'frost.search' => 'Search',
+          'frost.noResults' => ({
+            required Object query,
+          }) => 'No results for “${query}”',
+          'frost.clearSearch' => 'Clear search',
+          'frost.dismiss' => 'Dismiss',
+          'frost.expandText' => 'Show more',
+          'frost.collapseText' => 'Show less',
+          'frost.showAll' => 'All',
+          'frost.copy' => 'Copy',
+          'frost.clearAll' => 'Reset',
+          'frost.showPassword' => 'Show password',
+          'frost.hidePassword' => 'Hide password',
+          'frost.chooseDate' => 'Choose date',
+          'frost.chooseTime' => 'Choose time',
+          'frost.increment' => 'Increase',
+          'frost.decrement' => 'Decrease',
+          'frost.reorderHandle' => 'Drag to reorder',
+          'frost.sortAscending' => 'Ascending',
+          'frost.sortDescending' => 'Descending',
+          'frost.loop' => 'Loop',
+          'frost.mute' => 'Mute',
+          'frost.unmute' => 'Unmute',
+          'frost.fullscreen' => 'Full screen',
+          'frost.exitFullscreen' => 'Exit full screen',
+          'frost.minimize' => 'Minimize',
+          'frost.maximize' => 'Maximize',
+          'frost.restore' => 'Restore',
+          'frost.close' => 'Close',
+          'frost.clear' => 'Clear',
+          'frost.choose' => 'Choose',
+          'frost.showInFolder' => 'Show in folder',
+          'frost.selectedCount' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} selected',
+                  other: '${n} selected',
+                ),
+          'frost.pageOf' => ({
+            required Object page,
+            required Object total,
+          }) => 'Page ${page} of ${total}',
+          'frost.selectAll' => 'Select all',
+          'frost.done' => 'Done',
+          'frost.taskQueued' => 'Queued',
+          'frost.taskRunning' => 'In progress',
+          'frost.taskPaused' => 'Paused',
+          'frost.taskCompleted' => 'Completed',
+          'frost.taskCancelled' => 'Cancelled',
+          'frost.remove' => 'Remove',
+          'frost.seek' => 'Playback position',
+          'frost.live' => 'Live',
+          'frost.showReplies' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: 'Show ${n} reply',
+                  other: 'Show ${n} replies',
+                ),
+          'app.synthesis' => 'Synthesis',
+          'app.engines' => 'Engines',
+          'app.library' => 'Library',
+          'app.jianying' => 'Jianying',
+          'app.history' => 'History',
+          'app.settings' => 'Settings',
+          'app.logs' => 'Logs',
+          'app.starting' => 'Starting',
+          'app.startupFailed' => ({
+            required Object error,
+          }) => 'Startup failed: ${error}',
+          'app.readyEnginesHint' => 'Number of engines ready',
+          'app.readyEngines' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} engine ready',
+                  other: '${n} engines ready',
+                ),
+          'app.gateway' => 'Local gateway',
+          'app.gatewayPort' => ({required Object port}) => 'Gateway :${port}',
+          'app.gatewayOff' => 'Gateway off',
+          'logs.source' => 'Log source',
+          'logs.all' => 'All',
+          'logs.engines' => 'Engines',
+          'logs.copied' => 'Logs copied',
+          'synthesis.noEngines' => 'No engines available',
+          'synthesis.noEnginesHint' => 'Put a plugin containing engine.json in an engine folder, then rescan on the Engines page.',
+          'synthesis.goToEngines' => 'Go to Engines',
+          'synthesis.queued' => ({required Object count}) => '${count} queued',
+          'synthesis.engineSettings' => 'Engine settings',
+          'synthesis.recent' => 'Recent',
+          'synthesis.recentEmpty' => 'Generated audio appears here',
+          'synthesis.engineNotReady' => 'Engine not ready',
+          'synthesis.enterText' => 'Enter some text',
+          'synthesis.overLimit' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: 'Over the ${n}-character limit',
+                  other: 'Over the ${n}-character limit',
+                ),
+          'synthesis.completeParams' => ({
+            required Object names,
+          }) => 'Complete these parameters: ${names}',
+          'synthesis.engineStarting' => ({
+            required Object message,
+          }) => 'Starting: ${message}',
+          'synthesis.loading' => 'loading',
+          'synthesis.engineFailed' => ({
+            required Object message,
+          }) => 'Engine failed: ${message}',
+          'synthesis.unknownError' => 'unknown error',
+          'synthesis.generationFailed' => 'Generation failed',
+          'synthesis.textPlaceholder' => 'Enter the text to speak',
+          'synthesis.characters' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} char',
+                  other: '${n} chars',
+                ),
+          'synthesis.clearText' => 'Clear',
+          'synthesis.cancelling' => 'Cancelling',
+          'synthesis.generate' => 'Generate',
+          'synthesis.elapsed' => ({
+            required Object seconds,
+          }) => 'Elapsed ${seconds}s',
+          'params.unsupportedReference' => 'This version does not support semantic references with trained voices',
+          'params.incompatible' => ({
+            required Object fields,
+          }) => 'Missing or incompatible; reselect: ${fields}',
+          'params.title' => 'Parameters',
+          'params.refresh' => 'Refresh parameters and library',
+          'params.refreshed' => 'Parameters refreshed',
+          'params.resetAll' => 'Reset all to defaults',
+          'params.allReset' => 'All parameters reset to defaults',
+          'params.waiting' => 'Parameters appear once the engine is ready',
+          'params.waitingHint' => 'The engine provides the parameters, defaults and descriptions after it starts.',
+          'params.none' => 'This engine has no adjustable parameters',
+          'params.presets' => 'Presets',
+          'params.applyPreset' => 'Apply preset',
+          'params.presetApplied' => ({
+            required Object name,
+          }) => 'Applied preset “${name}”',
+          'params.deletePreset' => 'Delete preset',
+          'params.presetDeleted' => ({
+            required Object name,
+          }) => 'Deleted preset “${name}”',
+          'params.saveAsPreset' => 'Save current parameters as preset',
+          'params.savePreset' => 'Save preset',
+          'params.presetName' => 'Preset name',
+          'params.presetUpdated' => ({
+            required Object name,
+          }) => 'Updated preset “${name}”',
+          'params.presetSaved' => ({
+            required Object name,
+          }) => 'Saved preset “${name}”',
+          'params.advanced' => ({
+            required Object count,
+          }) => 'Advanced parameters · ${count}',
+          'params.resetOne' => 'Reset to default',
+          'params.autoOn' => 'The engine decides. Click to set it yourself.',
+          'params.autoOff' => 'Let the engine decide',
+          'params.auto' => 'Auto',
+          'params.preview' => 'Preview',
+          'params.chooseFolder' => 'Choose a folder',
+          'params.chooseFile' => 'Choose a file',
+          'params.noAsset' => 'None',
+          'params.notInLibrary' => 'Not in the library',
+          'params.chooseWav' => 'Choose a WAV file',
+          'params.noReferences' => 'The library has no reference audio yet. You can choose a WAV file directly.',
+          'params.noAssets' => 'The library has no matching assets yet.',
+          'params.required' => 'Required',
+          'params.tooSmall' => ({
+            required Object min,
+          }) => 'Must be at least ${min}',
+          'params.tooLarge' => ({
+            required Object max,
+          }) => 'Must be at most ${max}',
+          'params.notNumber' => 'Enter a number',
+          'params.chooseAgain' => 'Choose again',
+          'engines.notStarted' => 'Not started',
+          'engines.starting' => 'Starting',
+          'engines.generating' => 'Generating',
+          'engines.ready' => 'Ready',
+          'engines.stopping' => 'Stopping',
+          'engines.stopBusyTitle' => 'Stop an engine that is in use?',
+          'engines.stopBusyMessage' => ({
+            required Object names,
+          }) => '${names}: generating or has queued requests. The limit on running engines has been reached, so starting this engine stops it and cancels those requests.',
+          'engines.stopAndStart' => 'Stop and start',
+          'engines.rescanned' => 'Engine folders rescanned',
+          'engines.scanProblems' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: 'Scan finished with ${n} problem',
+                  other: 'Scan finished with ${n} problems',
+                ),
+          'engines.title' => ({required Object count}) => 'Engines · ${count}',
+          'engines.listFailed' => ({
+            required Object error,
+          }) => 'Could not read the engine list: ${error}',
+          'engines.reading' => 'Reading engines',
+          'engines.noneFound' => 'No engines found',
+          'engines.noneFoundHint' => 'Put engine plugins in an engine folder (one folder per plugin, containing engine.json), then rescan.',
+          'engines.select' => 'Select an engine',
+          'engines.launchSettings' => 'Launch settings',
+          'engines.restartToApply' => 'Restart the engine to apply changes',
+          'engines.runtimeInfo' => 'Runtime',
+          'engines.process' => 'Process',
+          'engines.parameters' => 'Parameters',
+          'engines.parameterCount' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(n, one: '${n}', other: '${n}'),
+          'engines.pluginFolder' => 'Plugin folder',
+          'engines.homepage' => 'Homepage',
+          'engines.restart' => 'Restart',
+          'engines.stop' => 'Stop',
+          'engines.start' => 'Start',
+          'engines.runMode' => 'How it runs',
+          'engines.mode' => 'Mode',
+          'engines.managed' => 'Managed by Studio',
+          'engines.external' => 'External service',
+          'engines.managedHint' => 'Studio starts and stops the engine process, and ends it when Studio exits.',
+          'engines.externalHint' => 'Connect to an already running service that implements the engine protocol.',
+          'engines.serviceUrl' => 'Service URL',
+          'engines.autoStart' => 'Start with Studio',
+          'engines.autoStartHint' => 'Start this engine when Studio opens.',
+          'engines.onDemand' => 'Start on request',
+          'engines.onDemandHint' => 'If the engine is not running, a Jianying or gateway request starts it and waits until it is ready. When the running-engine limit is reached, the request fails and no other engine is stopped.',
+          'engines.log' => 'Engine log',
+          'library.kindReference' => 'Reference audio',
+          'library.kindQwen3Voice' => 'Qwen3 voice',
+          'library.kindIrodoriLora' => 'Irodori LoRA',
+          'library.kindSpeakerEmbedding' => 'Speaker embedding',
+          'library.kindGptCondition' => 'Condition vector',
+          'library.kindS2melLora' => 'S2Mel LoRA',
+          'library.unspecified' => 'Unspecified',
+          'library.chinese' => 'Chinese',
+          'library.japanese' => 'Japanese',
+          'library.english' => 'English',
+          'library.korean' => 'Korean',
+          'library.german' => 'German',
+          'library.french' => 'French',
+          'library.russian' => 'Russian',
+          'library.portuguese' => 'Portuguese',
+          'library.spanish' => 'Spanish',
+          'library.italian' => 'Italian',
+          'library.importKind' => ({required Object kind}) => 'Import ${kind}…',
+          'library.importTitle' => ({required Object kind}) => 'Import ${kind}',
+          'library.chooseKind' => ({required Object kind}) => 'Choose ${kind}',
+          'library.type' => 'Type',
+          'library.allTypes' => 'All types',
+          'library.allEngines' => 'All engines',
+          'library.openFolder' => 'Open library folder',
+          'library.import' => 'Import',
+          'library.readFailed' => ({
+            required Object error,
+          }) => 'Could not read the library: ${error}',
+          'library.reading' => 'Reading the library',
+          'library.empty' => 'The library is empty',
+          'library.emptyHint' => 'Use Import to add reference audio, LoRAs, embeddings or voice packs.',
+          'library.unreadable' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} folder could not be read',
+                  other: '${n} folders could not be read',
+                ),
+          'library.noMatches' => 'No assets match the filters',
+          'library.deleteTitle' => 'Delete asset?',
+          'library.deleteMessage' => ({
+            required Object name,
+          }) => 'The folder of “${name}” will be permanently deleted. This cannot be undone.',
+          'library.deleted' => ({required Object name}) => 'Deleted “${name}”',
+          'library.openInExplorer' => 'Open in File Explorer',
+          'library.deleteAsset' => 'Delete asset',
+          'library.imported' => ({
+            required Object name,
+          }) => 'Imported “${name}”',
+          'library.name' => 'Name',
+          'library.referenceText' => 'Reference text',
+          'library.referenceTextHelp' =>
+            'What is said in the audio, word for word. Optional.',
+          'library.language' => 'Language',
+          'library.baseModel' => 'Base model',
+          'library.unknownModel' => 'Unknown',
+          'library.unknownModelHint' => 'Engines skip the compatibility check',
+          'history.searchPlaceholder' => 'Search text or engine',
+          'history.source' => 'Source',
+          'history.all' => 'All',
+          'history.manual' => 'Manual',
+          'history.readFailed' => ({
+            required Object error,
+          }) => 'Could not read the history: ${error}',
+          'history.reading' => 'Reading the history',
+          'history.empty' => 'No history yet',
+          'history.emptyHint' => 'Audio from manual synthesis, Jianying dubbing and the API is saved here.',
+          'history.summary' =>
+            ({required num n, required Object duration}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} clip · ${duration} total',
+                  other: '${n} clips · ${duration} total',
+                ),
+          'history.date' => ({
+            required Object month,
+            required Object day,
+            required Object time,
+          }) => '${month}/${day} ${time}',
+          'history.deleteTitle' => 'Delete this record?',
+          'history.deleteMessage' => 'The record and its audio file will be permanently deleted. This cannot be undone.',
+          'history.deleted' => 'Record deleted',
+          'history.deleteFailed' => ({
+            required Object error,
+          }) => 'Delete failed: ${error}',
+          'history.elapsed' => ({
+            required Object seconds,
+          }) => 'took ${seconds}s',
+          'history.seed' => ({required Object seed}) => 'seed ${seed}',
+          'history.hideParams' => 'Hide parameters',
+          'history.showParams' => 'Show parameters',
+          'history.reuse' => 'Reuse text and parameters',
+          'history.waveform' => 'Waveform',
+          'jianying.title' => 'Jianying dubbing',
+          'jianying.intro' => 'Jianying’s text-to-speech uses your local engine: pick any reading voice in Jianying, and the settings below decide the actual voice and parameters.',
+          'jianying.stepGateway' => 'Gateway running',
+          'jianying.stepEngine' => 'Voice engine ready',
+          'jianying.stepInjected' => 'Jianying injected',
+          'jianying.interface' => 'Endpoints',
+          'jianying.stopGateway' => 'Stop gateway',
+          'jianying.startGateway' => 'Start gateway',
+          'jianying.injected' => 'Injected',
+          'jianying.injecting' => 'Injecting',
+          'jianying.unresponsive' => 'Not responding',
+          'jianying.offline' => 'Not connected',
+          'jianying.injection' => 'Jianying injection',
+          'jianying.process' => 'Jianying process',
+          'jianying.port' => 'Gateway port',
+          'jianying.reinject' => 'Inject again',
+          'jianying.inject' => 'Inject into Jianying',
+          'jianying.voiceEngine' => 'Voice engine',
+          'jianying.saveHistory' => 'Save to history',
+          'jianying.saveHistoryHint' => 'Audio made for Jianying is also recorded on the History page, so you can replay and reuse it.',
+          'jianying.chooseEngine' => 'Choose an engine first.',
+          'jianying.engineRequired' => 'Parameters can be edited once the engine is ready. While it is not running, Jianying tasks fail unless “Start on request” is on for it on the Engines page.',
+          'jianying.voiceSettings' => 'Dubbing settings',
+          'jianying.useDraft' => 'Use Synthesis parameters',
+          'jianying.draftMismatch' => 'The Synthesis page has a different engine selected. Switch it to this one first.',
+          'jianying.draftApplied' => 'Using the Synthesis parameters',
+          'jianying.defaultsApplied' => 'Default parameters restored',
+          'settings.appearance' => 'Appearance',
+          'settings.gateway' => 'Gateway',
+          'settings.engines' => 'Engines',
+          'settings.directories' => 'Folders',
+          'settings.title' => 'Settings',
+          'settings.unreadableTitle' => 'The settings file could not be read',
+          'settings.unreadableMessage' => ({
+            required Object error,
+          }) => 'Defaults are in use; saving overwrites the file.\n${error}',
+          'settings.language' => 'Language',
+          'settings.languageSystem' => 'System',
+          'settings.displayMode' => 'Display mode',
+          'settings.followSystem' => 'System',
+          'settings.light' => 'Light',
+          'settings.dark' => 'Dark',
+          'settings.tone' => 'Tone',
+          'settings.neutral' => 'Neutral',
+          'settings.cool' => 'Cool',
+          'settings.warm' => 'Warm',
+          'settings.followSystemLight' => 'Following the system uses the neutral tone. You are editing the light mode accent.',
+          'settings.followSystemDark' => 'Following the system uses the neutral tone. You are editing the dark mode accent.',
+          'settings.lightAccent' => 'Light accent',
+          'settings.darkAccent' => 'Dark accent',
+          'settings.accentPink' => 'Pink',
+          'settings.accentBlue' => 'Blue',
+          'settings.accentTeal' => 'Teal',
+          'settings.accentPurple' => 'Purple',
+          'settings.accentAmber' => 'Amber',
+          'settings.accentOrange' => 'Orange',
+          'settings.custom' => 'Custom',
+          'settings.currentColor' => 'Current color',
+          'settings.defaultColor' => ({
+            required Object hex,
+          }) => '#${hex} · Default',
+          'settings.micaBlocked' => 'Transparency effects are turned off in Windows, so the window does not show Mica.',
+          'settings.windowBackground' => 'Window background',
+          'settings.invalidHex' =>
+            'Enter a 6-digit hex color, for example #FF5C9A',
+          'settings.weakContrast' =>
+            'This color has low contrast; text may be hard to read',
+          'settings.tooLight' => 'This color is too light to use in light mode',
+          'settings.tooDark' => 'This color is too dark to use in dark mode',
+          'settings.customLight' => 'Custom light accent',
+          'settings.customDark' => 'Custom dark accent',
+          'settings.useDefault' => 'Use default',
+          'settings.applyAnyway' => 'Apply anyway',
+          'settings.preview' => 'Preview',
+          'settings.buttonPreview' => 'Button preview',
+          'settings.hue' => 'Hue',
+          'settings.saturation' => 'Saturation',
+          'settings.brightness' => 'Brightness',
+          'settings.restartToApply' => 'Saved. Restart the gateway to apply.',
+          'settings.restartNow' => 'Restart now',
+          'settings.gatewayFooter' => 'Restart the gateway to apply a new address or port. In LAN mode other devices can reach it, so mind the network you are on.',
+          'settings.listenAddress' => 'Listen address',
+          'settings.localOnly' => 'This PC (127.0.0.1)',
+          'settings.lan' => 'LAN (0.0.0.0)',
+          'settings.port' => 'Port',
+          'settings.gatewayAutoStart' => 'Start gateway with Studio',
+          'settings.gatewayHint' => 'One local HTTP API: POST /tts calls any ready engine, and Jianying injection goes through it too.',
+          'settings.status' => 'Status',
+          'settings.copyAddress' => 'Copy address',
+          'settings.addressCopied' => 'Gateway address copied',
+          'settings.limitFooter' => '0 means no limit. At the limit, starting an engine by hand stops another one (asking first if it is in use); a start triggered by a request fails.',
+          'settings.runningLimit' => 'Running engine limit',
+          'settings.trimFooter' => 'Applies to every result from the Synthesis page, the gateway and Jianying: silence below 1% of the peak (about −40 dB) is cut from the start and end, keeping 0.1 s on each side. History and Jianying store the trimmed audio.',
+          'settings.trimSilence' => 'Trim silence',
+          'settings.relativePaths' => ({
+            required Object dir,
+          }) => 'Relative paths start from the Studio folder: ${dir}',
+          'settings.outputDir' => 'Audio output folder',
+          'settings.outputDirHelp' => 'Each result is saved as a WAV file with a JSON record of the same name.',
+          'settings.assetDir' => 'Library folder',
+          'settings.assetDirHelp' => 'Reference audio, LoRAs, embeddings and voice packs, one subfolder per asset.',
+          'settings.engineDirs' => 'Engine folders',
+          'settings.engineDirsHelp' => 'Subfolders containing engine.json are picked up. Separate several folders with semicolons.',
+          'settings.settingsFile' => 'Settings file',
+          'settings.showSettingsFile' => 'Show settings file',
+          'production.alignHint' => 'With Whisper, checking the project suggests cuts for unlocked, unedited multi-caption takes. Click a time to listen. Only accepted cuts affect exports.',
+          'production.readyCuts' => 'Ready to align',
+          'production.verifyCuts' => 'Uncertain — listen and set cuts manually',
+          'production.activeCuts' => 'Caption cuts:',
+          'production.cutHints' => 'Suggested cuts:',
+          'production.acceptCuts' => 'Use caption cuts',
+          'production.acceptBatch' => 'Apply all confident cuts',
+          'production.selectReview' => 'Select flagged units',
+          'production.preview' => 'Preview groups',
+          'production.continuity' => 'Across units (Qwen experiment)',
+          'production.codesMode' => 'Reuse codes',
+          'production.audioMode' => 'Re-encode WAV',
+          'production.continuityHint' => 'Runs in script order. Keeps the fixed reference and borrows only the last same-role take (one chunk, up to 8 s). Legacy takes, warnings, blank lines and scene starts break the chain. Following audio is for playback only.',
+          'production.sceneStart' => 'Reset context here',
+          'production.independentOnce' => 'Skip context once',
+          'production.codesUsed' => 'Previous codes reused',
+          'production.audioUsed' => 'Previous WAV re-encoded',
+          'production.noPrior' => 'No previous context',
+          'production.scopeReset' =>
+            'Voice, language or reference changed; context reset',
+          'production.noCarry' => 'Not eligible as context',
+          'production.changedPrior' =>
+            'Earlier context changed; audio unchanged',
+          'production.checkSeam' => 'Listen across',
+          'production.accelerating' =>
+            'Two faster units in a row. Context paused for review.',
+          'production.overLimit' =>
+            'Unit exceeds engine limit. Split into shorter units',
+          'production.contextFull' => 'Model context full. Shorten the reference or reduce the unit size and split again.',
+          'production.importText' => 'Import TXT',
+          'production.roleLabels' => 'Parse speaker: dialogue',
+          'production.selectRole' => 'Select by role',
+          'production.keepBoundary' => 'Lock end boundary',
+          'production.splitAfter' => 'Split after caption',
+          'production.reflow' => 'Resplit to size',
+          'production.inQueue' => 'Queued',
+          'production.pauseAfter' => 'Pause after unit',
+          'production.pausing' => 'Finishing this unit',
+          'production.resumeQueue' => 'Resume queue',
+          'production.clearQueue' => 'Clear pending queue',
+          'production.batchVoices' => 'Group independent voices',
+          'production.original' => 'Untrimmed original',
+          'production.title' => 'Dubbing',
+          'production.script' => 'Script and segmentation',
+          'production.placeholder' =>
+            'Paste a script or leave blank to use the synthesis draft',
+          'production.actor' => 'Character / style',
+          'production.group' => 'Group sentences',
+          'production.independent' => 'Independent',
+          'production.lines' => 'Keep line breaks',
+          'production.limit' => 'Unit length',
+          'production.newProject' => 'New project',
+          'production.append' => 'Append',
+          'production.open' => 'Open project',
+          'production.recent' => 'Resume',
+          'production.all' => 'Toggle all',
+          'production.assign' => 'Assign synthesis settings',
+          'production.review' => 'Review',
+          'production.queue' => 'Generate pending',
+          'production.batch' => 'Regenerate selected',
+          'production.export' => 'Export WAV and SRT',
+          'production.selected' => 'Selected',
+          'production.select' => 'Select',
+          'production.lock' => 'Lock',
+          'production.locked' => 'Locked',
+          'production.listen' => 'Processed',
+          'production.context' => 'With neighbors',
+          'production.edit' => 'Edit text and timing',
+          'production.assisted' =>
+            'Generate using previous take once (experimental)',
+          'production.redo' => 'Regenerate',
+          'production.merge' => 'Merge down',
+          'production.split' => 'Split first',
+          'production.ignore' => 'Dismiss',
+          'production.versions' => 'Compare and select',
+          'production.badRange' =>
+            'Check the time range and subtitle boundaries',
+          'production.reference' => 'Save as reference',
+          'production.start' => 'Start (s)',
+          'production.end' => 'End (s)',
+          'production.relink' => 'Edit and relink',
+          'production.missingStyle' => 'Check missing or incompatible settings',
+          'production.randomSeed' => 'Random seed each time',
+          'production.literal' =>
+            'Use the actual words in the recording, not the target script.',
+          'production.audition' => 'Choose audition clip',
+          'production.saveStyle' => 'Also save a style preset',
+          'production.duplicate' => 'Name already in use',
+          'production.captions' => 'One caption per line',
+          'production.neighbors' => 'Regenerate after text changes. Check the transition to unchanged neighbors.',
+          'production.cuts' =>
+            'Caption cuts (original seconds, comma separated)',
+          'production.estimated' =>
+            'Estimated alignment — review caption boundaries',
+          'production.nativeTiming' => 'Engine controls (set in Synthesis)',
+          'production.lockGaps' => 'Keep gaps fixed',
+          'production.totalTime' => 'Estimated duration',
+          'production.sourceTime' => 'Original',
+          'production.effectiveTempo' => 'Effective tempo',
+          'production.post' => 'Post-processing, not model delivery',
+          'production.speed' => 'Tempo',
+          'production.pitch' => 'Pitch (semitones)',
+          'production.sentence' => 'Sentence gap (s)',
+          'production.pause' => 'Unit gap (s)',
+          'production.target' => 'Target seconds (0 off)',
+          'production.normalize' => 'Normalize and limit',
+          'production.tooFar' => 'Outside ±12% — revise or regenerate',
+          'production.stale' => 'Text changed — regenerate or revert',
+          'production.similarity' => 'Voice similarity',
+          'production.changedTakes' => 'Takes changed. Please scan again.',
+          'production.playBatch' => 'Play filtered takes',
+          'production.stopBatch' => 'Stop playback',
+          'production.redoFlags' => 'Select only unlocked suspects',
+          'production.redoOne' => 'Select for retake',
+          'production.report' => 'Show project report',
+          'production.reviewHint' => 'Play a timestamp or the whole take. Values show take / group median. Pitch notes alone do not flag a take.',
+          'production.errors' => 'False positives / negatives',
+          'production.whole' => 'Whole take',
+          'production.silence' => 'Long silence',
+          'production.clip' => 'Possible clipping',
+          'production.tail' => 'Possible abrupt ending',
+          'production.noise' => 'Possible noise',
+          'production.breath' => 'Possible breath',
+          'production.music' => 'Possible tonal bed',
+          'production.short' => 'Short or silent',
+          'production.reverb' => 'Possible reverb',
+          'production.same' => 'Duplicate recording',
+          'production.omission' => 'Possible omission',
+          'production.repeat' => 'Possible repetition',
+          'production.extra' => 'Unexpected words',
+          'production.substitution' => 'Possible misreading',
+          'production.asrRun' => 'Consecutive ASR differences',
+          'production.faster' => 'Accelerating',
+          'production.drift' => 'Voice drift',
+          'production.different' => 'Low speaker similarity',
+          'production.level' => 'Level outlier',
+          'production.tempo' => 'Tempo outlier',
+          'production.register' => 'Note: different pitch',
+          'production.loud' => 'High pitch and level',
+          'production.narrow' => 'Note: narrow pitch range',
+          'production.laboratory' => 'Dubbing review',
+          'production.python' => 'Python interpreter',
+          'production.root' => 'Local Qwen3-TTS checkout with models',
+          'production.whisper' => 'Whisper model folder (optional)',
+          'production.speaker' => 'Check voice drift',
+          'production.aliases' => 'Pronunciations (optional JSON)',
+          'production.analyze' => 'Check project',
+          'production.scan' => 'Analyze WAV folder',
+          'production.libraryHint' => 'Check project takes or local WAVs with matching TXT transcripts. Listen and flag issues without modifying audio.',
+          'production.workerFailed' => 'Choose a local Python executable',
+          'production.reviewText' => 'Script',
+          'production.annotation' => 'Human label',
+          'production.ok' => 'Acceptable',
+          _ => null,
+        } ??
+        switch (path) {
+          'production.bad' => 'Problem',
+          'production.previous' => 'Previous',
+          'production.next' => 'Next',
+          _ => null,
+        };
   }
 }

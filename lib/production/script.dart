@@ -2,78 +2,173 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_studio/engines/models.dart';
 
-/// Each unit is one engine call; captions remain individually addressable.
-/// Preserve whitespace in the script, trimming only when sending and displaying.
+final _sceneBreak = RegExp(r'\n[ \t\r]*\n\s*$');
+
+/// Keep the source, including indentation and CRLF, in the caption map.
+/// Only normalized spoken text is subject to the engine's character budget.
+String spoken(Iterable<String> captions) =>
+    captions.join().replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+
+int requestLimit(String engine, Json params, {int? maximum}) {
+  final cap = maximum ?? 5000;
+  if (engine != 'qwen3tts') return cap;
+  return min(cap, (params['chunk_chars'] as num?)?.toInt() ?? 120);
+}
+
 List<List<String>> segment(
   String source, {
   int limit = 100,
   bool group = true,
   bool preserveLines = true,
 }) {
-  if (limit < 2) throw ArgumentError.value(limit);
+  if (limit < 1) throw ArgumentError.value(limit);
   final out = <List<String>>[];
-  final chars = source.characters.toList();
   var current = <String>[];
-  var size = 0;
   void flush() {
     if (current.isNotEmpty) out.add(current);
     current = [];
-    size = 0;
+  }
+
+  final chars = source.characters.toList();
+  const stops = '。！？!?；;…';
+  const closing = '。！？!?；;….”’」』"）》】)]';
+  final shortWord = RegExp(
+    r'(?:^|[^a-z.])(?:mr|mrs|dr|ms|prof|sr|jr|vs|etc|e\.g|i\.e|(?:[a-z]\.)+[a-z])$',
+    caseSensitive: false,
+  );
+  final digit = RegExp('[0-9]');
+  final numeric = RegExp(r'[0-9.,]');
+  bool endsPeriod(int i) {
+    final next = i + 1 < chars.length ? chars[i + 1] : '';
+    if (next.isNotEmpty && next.trim().isNotEmpty && !closing.contains(next)) {
+      return false;
+    }
+    if (next == '.') return false;
+    return !shortWord.hasMatch(chars.sublist(max(0, i - 18), i).join());
   }
 
   int start = 0;
-  void cut(int end) {
-    if (end <= start) return;
-    final text = chars.sublist(start, end).join();
-    final count = end - start;
-    start = end;
-    if (text.trim().isEmpty) {
-      if (current.isNotEmpty) {
-        current.last += text;
-      } else if (out.isNotEmpty) {
-        out.last.last += text;
-      } else {
-        start -= count;
-      }
-      return;
-    }
-    if (!group || size + count > limit) flush();
-    current.add(text);
-    size += count;
-  }
-
-  final abbreviation = RegExp(
-    r'(?:^|\s)(?:mr|mrs|dr|ms|prof|vs|etc|e\.g|i\.e|(?:[a-z]\.)*[a-z])$',
-    caseSensitive: false,
-  );
-  int soft = -1;
-  const endings = '。！？!?；;…';
-  for (int i = 0; i < chars.length; i++) {
-    final c = chars[i];
-    final next = i + 1 < chars.length ? chars[i + 1] : '';
-    final newline = c.contains('\n');
-    if ('，、,:： \t'.contains(c)) soft = i + 1;
-    final period =
-        c == '.' &&
-        (next.trim().isEmpty || '”’」』"'.contains(next)) &&
-        !abbreviation.hasMatch(chars.sublist(start, i).join());
-    if (newline || endings.contains(c) || period) {
-      while (i + 1 < chars.length && '。！？!?…”’」』"'.contains(chars[i + 1])) {
+  while (start < chars.length) {
+    int i = start, size = 0, phrase = -1, space = -1;
+    bool paragraph = false, question = false;
+    while (i < chars.length) {
+      final c = chars[i];
+      if (c.contains('\n')) {
         i++;
+        paragraph = preserveLines;
+        break;
       }
-      cut(i + 1);
-      if (newline && preserveLines) flush();
-    } else if (i - start + 1 >= limit) {
-      cut(soft > start + limit ~/ 3 ? soft : i + 1);
+      final cost = c.runes.length;
+      if (size + cost > limit && i > start) {
+        final third = start + (i - start) ~/ 3;
+        if (phrase > third) {
+          i = phrase;
+        } else if (space > third) {
+          i = space;
+        } else if (digit.hasMatch(c) || c == '.' || c == ',') {
+          // Prefer a boundary before a number to reading half a decimal.
+          var token = i;
+          while (token > start && numeric.hasMatch(chars[token - 1])) {
+            token--;
+          }
+          if (token > start) i = token;
+        } else if (closing.contains(c) && i > start + 1) {
+          i--;
+        }
+        break;
+      }
+      size += cost;
+      final end = stops.contains(c) || (c == '.' && endsPeriod(i));
+      if ('，、,:：—'.contains(c) &&
+          !(i > 0 &&
+              i + 1 < chars.length &&
+              digit.hasMatch(chars[i - 1]) &&
+              digit.hasMatch(chars[i + 1]))) {
+        phrase = i + 1;
+      }
+      if (c.trim().isEmpty) space = i + 1;
+      i++;
+      if (end) {
+        question = '？?'.contains(c);
+        while (i < chars.length &&
+            closing.contains(chars[i]) &&
+            size + chars[i].runes.length <= limit) {
+          if ('？?'.contains(chars[i])) question = true;
+          if ('”’」』"'.contains(chars[i])) question = false;
+          size += chars[i++].runes.length;
+        }
+        break;
+      }
     }
+    final part = chars.sublist(start, i).join();
+    if (part.trim().isEmpty) {
+      if (current.isNotEmpty) {
+        current.last += part;
+        if (paragraph || _sceneBreak.hasMatch(current.last)) flush();
+      } else if (out.isNotEmpty) {
+        out.last.last += part;
+      } else {
+        // Leading indentation belongs to the first spoken caption.
+        start = i;
+        continue;
+      }
+    } else {
+      final caption = out.isEmpty && current.isEmpty
+          ? chars.sublist(0, i).join()
+          : part;
+      if (!group || spoken([...current, caption]).runes.length > limit) flush();
+      current.add(caption);
+      if (!group || paragraph || question) flush();
+    }
+    start = i;
   }
-  cut(chars.length);
   flush();
   return out;
+}
+
+typedef ScriptUnit = ({String? role, List<String> captions});
+
+/// Labels are opt-in so colons in ordinary prose remain spoken.
+List<ScriptUnit> parseScript(
+  String source, {
+  required int limit,
+  bool group = true,
+  bool preserveLines = true,
+  bool labels = false,
+}) {
+  final parts = <ScriptUnit>[];
+  void append(String? role, String text) {
+    for (final captions in segment(
+      text,
+      limit: limit,
+      group: group,
+      preserveLines: preserveLines,
+    )) {
+      parts.add((role: role, captions: captions));
+    }
+  }
+
+  int start = 0;
+  String? role;
+  if (labels) {
+    final pattern = RegExp(
+      r'^[ \t]*([\p{L}][\p{L}\p{M}\p{N} \t·_.-]{0,39})[：:](?!//)[ \t]*(?=\S)',
+      unicode: true,
+      multiLine: true,
+    );
+    for (final match in pattern.allMatches(source)) {
+      append(role, source.substring(start, match.start));
+      role = match.group(1)!.trim();
+      start = match.end;
+    }
+  }
+  append(role, source.substring(start));
+  return parts;
 }
 
 class Take {
@@ -81,6 +176,35 @@ class Take {
   final String path, text;
   final double duration;
   final Json params, meta;
+  String get name => p.basename(path);
+  String? get parent => meta['context_parent'] as String?;
+  bool get healthy =>
+      duration > 0 &&
+      duration <= 8 &&
+      text.isNotEmpty &&
+      meta['warning'] == null &&
+      !meta.containsKey('standalone') &&
+      meta['bad'] != true &&
+      (meta['bad'] == false ||
+          (jsonList(meta['review']).isEmpty && meta['accelerating'] != true));
+
+  // Bind codes to this version, not just its file name. Moving a project
+  // preserves the binding; replacing the WAV or editing the transcript does not.
+  Future<String?> fingerprint() async {
+    try {
+      final file = File(path);
+      if (await file.length() > 2 * 1024 * 1024) return null;
+      return sha256.convert([
+        ...utf8.encode(
+          jsonEncode([text, meta['context_scope'], meta['_codec']]),
+        ),
+        ...await file.readAsBytes(),
+      ]).toString();
+    } on FileSystemException {
+      return null;
+    }
+  }
+
   Json toJson() => {
     'file': p.basename(path),
     'text': text,
@@ -113,24 +237,43 @@ class Line {
   });
   List<String> captions;
   String engine, role;
+  String? style;
   Json params, effects;
   final takes = <Take>[];
   int chosen = -1;
-  bool locked = false, ignored = false, selected = true;
+  bool locked = false, selected = true;
+  bool _ignoredWithoutTake = false;
+  bool get ignored =>
+      take == null ? _ignoredWithoutTake : take!.meta['ignored'] == true;
+  set ignored(bool value) {
+    if (take == null) {
+      _ignoredWithoutTake = value;
+    } else if (value) {
+      take!.meta['ignored'] = true;
+    } else {
+      take!.meta.remove('ignored');
+    }
+  }
+
   String? failure;
+  bool namedRole = false;
+  bool sceneStart = false, boundaryAfter = false, pending = false;
+  int limit({int? maximum}) => requestLimit(engine, params, maximum: maximum);
+  bool fits({int? maximum}) => text.runes.length <= limit(maximum: maximum);
   List<double> cuts = [];
-  String get text => captions.join().replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+  String get text => spoken(captions);
   void restore(int index) {
     final version = takes[index];
     engine = version.meta['engine'] as String? ?? engine;
     role = version.meta['role'] as String? ?? role;
+    style = version.meta['style'] as String?;
     // A one-off context audition records the effective engine parameters in
     // the take, but must not silently turn it into the line's fixed style.
     params = version.meta['standalone'] is Map
         ? jsonObject(version.meta['standalone'])
         : {...version.params};
     if (version.meta['seed'] != null) params['seed'] = version.meta['seed'];
-    if (version.text != text || version.meta['captionCuts'] != null) {
+    if (version.text != text || version.meta['captions'] != null) {
       final saved = jsonList(version.meta['captions'])
           .whereType<String>()
           .toList();
@@ -140,6 +283,7 @@ class Line {
           ? saved
           : [version.text];
     }
+    pending = false;
     choose(index);
   }
 
@@ -199,6 +343,7 @@ class Line {
         stale ||
         take?.meta['warning'] != null ||
         take?.meta['bad'] == true ||
+        (take?.meta['bad'] != false && take?.meta['accelerating'] == true) ||
         (take?.meta['bad'] != false &&
             jsonList(take?.meta['review']).isNotEmpty) ||
         (captions.length > 1 && cuts.isEmpty && take != null);
@@ -207,22 +352,27 @@ class Line {
   void choose(int i) {
     chosen = i;
     cuts = _validatedCuts(take?.meta['captionCuts']);
-    ignored = false;
+    _ignoredWithoutTake = false;
     failure = null;
   }
 
   void assign(String id, String name, Json settings) {
     if (locked) return;
-    final request = {...settings}
-      ..remove('_mix')
-      ..remove('_preview');
+    if (settings['_role'] case final String actor
+        when actor.trim().isNotEmpty) {
+      name = actor.trim();
+    }
+    if (namedRole) name = role;
+    final request = engineValues(cleanStyle(id, settings));
     if (engine != id ||
         role != name ||
         jsonEncode(params) != jsonEncode(request)) {
       choose(-1);
+      pending = false;
     }
     engine = id;
     role = name;
+    style = settings['_style'] as String?;
     effects = jsonObject(settings['_mix']);
     params = request;
   }
@@ -238,6 +388,11 @@ class Line {
       params,
       effects: effects,
     );
+    after.namedRole = namedRole;
+    after.style = style;
+    after.boundaryAfter = boundaryAfter;
+    boundaryAfter = false;
+    pending = false;
     captions = captions.sublist(0, i);
     cuts = [];
     return after;
@@ -248,20 +403,16 @@ class Line {
   Json? assistedBy(Line previous) {
     final prior = previous.take;
     if (locked ||
+        sceneStart ||
+        previous.sceneEnd ||
         engine != 'qwen3tts' ||
         previous.engine != engine ||
         previous.role != role ||
         prior == null ||
         previous.failure != null ||
         previous.stale ||
-        prior.text.isEmpty ||
-        prior.duration <= 0 ||
-        prior.duration > 8 ||
-        prior.meta['warning'] != null ||
-        prior.meta.containsKey('standalone') ||
-        prior.meta['bad'] == true ||
-        (prior.meta['bad'] != false &&
-            jsonList(prior.meta['review']).isNotEmpty) ||
+        !prior.healthy ||
+        prior.parent != null ||
         params['voice'] is! String ||
         (params['voice'] as String).trim().isEmpty ||
         params['semantic_reference'] == true ||
@@ -281,10 +432,16 @@ class Line {
     };
   }
 
+  bool get sceneEnd => _sceneBreak.hasMatch(captions.last);
+
   bool compatible(Line next) =>
+      !boundaryAfter &&
+      !next.sceneStart &&
+      !sceneEnd &&
       !locked &&
       !next.locked &&
       role == next.role &&
+      style == next.style &&
       engine == next.engine &&
       jsonEncode(params) == jsonEncode(next.params);
   Json toJson() => {
@@ -293,10 +450,15 @@ class Line {
     'role': role,
     'params': params,
     'mix': effects,
+    if (style != null) 'style': style,
     'takes': takes,
     'chosen': chosen,
     'locked': locked,
-    'ignored': ignored,
+    if (namedRole) 'namedRole': true,
+    if (sceneStart) 'sceneStart': true,
+    if (pending) 'pending': true,
+    if (boundaryAfter) 'boundaryAfter': true,
+    if (take == null && ignored) 'ignored': true,
     'cuts': cuts,
     'failure': failure,
   };
@@ -309,8 +471,12 @@ class Line {
             jsonObject(v['params']),
             effects: jsonObject(v['mix']),
           )
+          ..style = v['style'] as String?
+          ..namedRole = v['namedRole'] == true
+          ..sceneStart = v['sceneStart'] == true
+          ..boundaryAfter = v['boundaryAfter'] == true
+          ..pending = v['pending'] == true && v['locked'] != true
           ..locked = v['locked'] == true
-          ..ignored = v['ignored'] == true
           ..failure = v['failure'] as String?
           ..selected = false
           ..chosen = v['chosen'] as int
@@ -325,6 +491,7 @@ class Line {
         line.captions.isEmpty) {
       throw const FormatException('Invalid line');
     }
+    if (v['ignored'] == true) line.ignored = true;
     if (line.cuts.isNotEmpty && !line.stale) line.setCuts(line.cuts);
     return line;
   }
@@ -359,6 +526,121 @@ class Script {
   Script(this.folder);
   final Directory folder;
   final lines = <Line>[];
+  String continuation = 'off';
+
+  List<Line> queue(Iterable<Line> jobs, {bool byVoice = false}) {
+    final requested = jobs.toSet();
+    final ordered = lines
+        .where((l) => !l.locked && requested.contains(l))
+        .toList();
+    return byVoice && continuation == 'off' ? schedule(ordered) : ordered;
+  }
+
+  bool linked(int i) =>
+      i > 0 &&
+      lines[i].take?.parent != null &&
+      lines[i].take!.parent == lines[i - 1].take?.name &&
+      !lines[i].sceneStart &&
+      !lines[i - 1].sceneEnd &&
+      !lines[i - 1].stale &&
+      lines[i - 1].failure == null &&
+      lines[i].role == lines[i - 1].role &&
+      lines[i].take!.meta['context_scope'] ==
+          lines[i - 1].take?.meta['context_scope'];
+
+  bool brokenLink(int i) => lines[i].take?.parent != null && !linked(i);
+
+  // Seam markers live on the new version. Do not edit its (possibly locked)
+  // neighbours. Auditioning a different version recomputes the visible seams.
+  List<String> seams(int i) {
+    final take = lines[i].take;
+    if (take == null) return [];
+    final before = i > 0 ? lines[i - 1].take?.name : null;
+    final after = i + 1 < lines.length ? lines[i + 1].take?.name : null;
+    return [
+      if (i > 0 &&
+          (brokenLink(i) ||
+              (before != null && take.meta['listenBefore'] == before)))
+        '#$i → #${i + 1}',
+      if (after != null && take.meta['listenAfter'] == after)
+        '#${i + 1} → #${i + 2}',
+    ];
+  }
+
+  bool review(int i) =>
+      lines[i].needsReview ||
+      (!lines[i].ignored && (seams(i).isNotEmpty || brokenLink(i)));
+
+  Future<Json?> contextFor(int i, {bool independent = false}) async {
+    final line = lines[i];
+    if (continuation == 'off' || line.engine != 'qwen3tts' || line.locked) {
+      return null;
+    }
+    final context = <String, Object?>{'mode': continuation};
+    if (independent || i == 0 || line.sceneStart) return context;
+    final prev = lines[i - 1], take = prev.take;
+    if (take == null ||
+        prev.engine != line.engine ||
+        prev.role != line.role ||
+        prev.sceneEnd ||
+        prev.failure != null ||
+        prev.stale ||
+        !take.healthy ||
+        brokenLink(i - 1) ||
+        (linked(i - 1) && !lines[i - 2].take!.healthy) ||
+        take.meta['context_scope'] is! String ||
+        take.meta['_codec'] is! String ||
+        take.meta['binding'] == null ||
+        take.meta['binding'] != await take.fingerprint()) {
+      return context;
+    }
+    // The engine additionally checks the loaded model, voice revision, scale,
+    // language and actual fixed audio + transcript, including in-place edits.
+    context['previous'] = {
+      'scope': take.meta['context_scope'],
+      'text': take.text,
+      if (continuation == 'codes')
+        'codes': take.meta['_codec']
+      else
+        'audio': File(take.path).absolute.path,
+    };
+    return context;
+  }
+
+  Future<void> record(int i, Take take) async {
+    final line = lines[i];
+    if (line.locked) throw StateError('Cannot replace a locked take');
+    final meta = take.meta;
+    if (line.take != null) {
+      if (i > 0) meta['listenBefore'] = lines[i - 1].take?.name;
+      if (i + 1 < lines.length) meta['listenAfter'] = lines[i + 1].take?.name;
+    }
+    if (meta['context_used'] == 'audio' || meta['context_used'] == 'codes') {
+      meta['context_parent'] = lines[i - 1].take!.name;
+    }
+    if (meta['_codec'] != null) meta['binding'] = await take.fingerprint();
+    line.takes.add(take);
+    line.choose(line.takes.length - 1);
+    if (linked(i)) {
+      final rates = <double>[];
+      for (var j = i; ; j--) {
+        final v = lines[j].take!;
+        final n = v.text
+            .replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '')
+            .runes
+            .length;
+        if (n < 6 || v.duration <= 0) break;
+        rates.add(n / v.duration);
+        if (!linked(j) || rates.length == 6) break;
+      }
+      if (rates.length >= 4 &&
+          min(rates[0], rates[1]) >
+              1.35 * (rates.last + rates[rates.length - 2]) / 2) {
+        meta['accelerating'] = true;
+      }
+    }
+  }
+
   File get file => File(p.join(folder.path, 'script.json'));
   void save() {
     folder.createSync(recursive: true);
@@ -366,7 +648,11 @@ class Script {
       '${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
     );
     temp.writeAsStringSync(
-      jsonEncode({'studioScript': 1, 'lines': lines}),
+      jsonEncode({
+        'studioScript': 1,
+        'continuation': continuation,
+        'lines': lines,
+      }),
       flush: true,
     );
     temp.renameSync(file.path);
@@ -378,26 +664,69 @@ class Script {
       throw const FormatException('Select script.json');
     }
     final result = Script(file.parent);
+    if (const ['codes', 'audio'].contains(data['continuation'])) {
+      result.continuation = data['continuation'] as String;
+    }
     result.lines.addAll(
       jsonList(data['lines']).map((v) => Line.read(file.parent, jsonObject(v))),
     );
     return result;
   }
 
+  List<Line> get remaining =>
+      lines.where((l) => l.pending && !l.locked).toList();
+
+  /// Explicit reflow affects this unit only. The existing take list stays
+  /// available on the first unit, and the outer scene and end fences survive.
+  void reflow(int index, int limit) {
+    final line = lines[index];
+    if (line.locked) throw StateError('Locked unit');
+    final pieces = segment(line.captions.join(), limit: limit);
+    if (pieces.length < 2) return;
+    final last = line.boundaryAfter;
+    final oldEffects = line.effects;
+    final units = [
+      line,
+      for (final part in pieces.skip(1))
+        Line(part, line.engine, line.role, {...line.params})
+          ..selected = line.selected,
+    ];
+    line.captions = pieces.first;
+    line.pending = false;
+    line.choose(-1);
+    for (final unit in units) {
+      unit.namedRole = line.namedRole;
+      unit.style = line.style;
+      unit.boundaryAfter = unit == units.last && last;
+      unit.effects = {...oldEffects}..remove('target');
+    }
+    lines.insertAll(index + 1, units.skip(1));
+  }
+
   void merge(int i) {
     final line = lines[i], next = lines[i + 1];
     if (!line.compatible(next)) throw StateError('Different voices or locked');
     line.captions = [...line.captions, ...next.captions];
+    line.boundaryAfter = next.boundaryAfter;
+    line.pending = false;
     line.choose(-1);
     lines.removeAt(i + 1);
   }
 }
 
 typedef Timing = ({double speed, double pause});
-Timing fit(double duration, double pause, double target, {double speed = 1}) {
+Timing fit(
+  double duration,
+  double pause,
+  double target, {
+  double speed = 1,
+  bool allowPause = true,
+}) {
   if (target <= 0) return (speed: speed, pause: pause);
   // An editable gap can absorb up to two seconds before touching speech.
-  final gap = (target - duration / speed).clamp(0.0, max(2.0, pause));
+  final gap = allowPause
+      ? (target - duration / speed).clamp(0.0, max(2.0, pause))
+      : 0.0;
   final factor = duration / (target - gap);
   if (!factor.isFinite || factor / speed < .88 || factor / speed > 1.12) {
     throw RangeError(

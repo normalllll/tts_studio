@@ -254,6 +254,50 @@ Json withDefaults(List<ParamSpec> specs, Json values) => {
         : spec.defaultValue,
 };
 
+/// Studio metadata travels with presets and drafts, never engine requests.
+Json engineValues(Json values) =>
+    {...values}..removeWhere((k, _) => k.startsWith('_'));
+
+Json cleanStyle(String engine, Json values) {
+  final next = {...values}..remove('_project_context');
+  if (engine == 'qwen3tts') {
+    if ((next['voice'] ?? '') == '') {
+      next.remove('semantic_reference');
+      next.remove('lora_scale');
+    } else if (next['semantic_reference'] != true) {
+      next.remove('reference');
+      next.remove('ref_text');
+      next.remove('continuation');
+    }
+    if (next['seed'] == -1) next['seed'] = null;
+  }
+  return next;
+}
+
+Json changeStyle(String engine, Json previous, String key, Object? value) {
+  final next = {...previous, key: value};
+  if (previous[key] == value) return next;
+  final voice = const ['voice', 'lora', 'speaker_embedding'].contains(key);
+  if (voice || key == 'reference' || key == 'semantic_reference') {
+    next.remove('_preview');
+    next.remove('_style');
+    if (voice || (key == 'reference' && (next['voice'] ?? '') == '')) {
+      next.remove('_role');
+      next.remove('_mix');
+    }
+    if (engine == 'qwen3tts') {
+      if (voice) {
+        next.remove('semantic_reference');
+        next.remove('lora_scale');
+      }
+      if (voice || key == 'semantic_reference') next.remove('reference');
+      next.remove('continuation');
+      next.remove('ref_text');
+    }
+  }
+  return cleanStyle(engine, next);
+}
+
 Json requestParams(List<ParamSpec> specs, Json edited) {
   final values = withDefaults(specs, edited);
   for (final spec in specs) {

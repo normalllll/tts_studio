@@ -1036,6 +1036,61 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get preview => '预览分段';
   @override
+  String get continuity => '跨段续写（Qwen 实验）';
+  @override
+  String get codesMode => '复用编码';
+  @override
+  String get audioMode => '重编码录音';
+  @override
+  String get continuityHint =>
+      '按脚本顺序生成，保留固定参考，只借同角色上一段（单块、最多 8 秒）。旧录音、异常段、空行或场景起点不继承；后文仅供连听。';
+  @override
+  String get sceneStart => '从这里重置前文';
+  @override
+  String get independentOnce => '本次不用前文';
+  @override
+  String get codesUsed => '已复用前段编码';
+  @override
+  String get audioUsed => '已重编码前段录音';
+  @override
+  String get noPrior => '未使用前文';
+  @override
+  String get scopeReset => '音色、语言或参考已变，已重置前文';
+  @override
+  String get noCarry => '此版本不向下传递';
+  @override
+  String get changedPrior => '原前文已变，录音未改';
+  @override
+  String get checkSeam => '请连听';
+  @override
+  String get accelerating => '连续两段语速加快，暂停传递前文，请复听。';
+  @override
+  String get overLimit => '本段超过引擎分段上限，请重新分段';
+  @override
+  String get contextFull => '参考和输出超出模型容量，请缩短参考或调低每段字数后重新分段';
+  @override
+  String get importText => '导入 TXT';
+  @override
+  String get roleLabels => '识别「角色：台词」';
+  @override
+  String get selectRole => '按角色选择';
+  @override
+  String get keepBoundary => '锁定段尾';
+  @override
+  String get splitAfter => '拆分于句后';
+  @override
+  String get reflow => '按字数重分本段';
+  @override
+  String get inQueue => '等待生成';
+  @override
+  String get pauseAfter => '本段完成后暂停';
+  @override
+  String get pausing => '正在完成本段';
+  @override
+  String get resumeQueue => '继续队列';
+  @override
+  String get clearQueue => '清空待生成队列';
+  @override
   String get batchVoices => '按音色排队（独立段落）';
   @override
   String get original => '未裁剪原音';
@@ -1110,6 +1165,16 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get end => '终点（秒）';
   @override
+  String get relink => '编辑与重新关联';
+  @override
+  String get missingStyle => '请检查失效或不兼容的设置';
+  @override
+  String get randomSeed => '每次随机种子';
+  @override
+  String get literal => '参考须填写录音的实际原话，不是待合成的台词。';
+  @override
+  String get audition => '选择试听片段';
+  @override
   String get saveStyle => '同时保存为风格预设';
   @override
   String get duplicate => '名称已存在，请换一个名称';
@@ -1121,6 +1186,16 @@ class _Translations$production$zh_CN extends Translations$production$en {
   String get cuts => '字幕分界（原音频秒数，逗号分隔）';
   @override
   String get estimated => '自动对齐为估计值，请复核字幕切点';
+  @override
+  String get nativeTiming => '合成参数（在合成页调整）';
+  @override
+  String get lockGaps => '固定停顿';
+  @override
+  String get totalTime => '预计时长';
+  @override
+  String get sourceTime => '原录音';
+  @override
+  String get effectiveTempo => '实际倍率';
   @override
   String get post => '音频后处理（不改变模型语气）';
   @override
@@ -1140,7 +1215,71 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get stale => '台词已更改，请重新生成或回退';
   @override
-  String get laboratory => '质检与 LoRA 训练（实验）';
+  String get similarity => '音色相似度';
+  @override
+  String get changedTakes => '录音版本已更换，请重新检查。';
+  @override
+  String get playBatch => '连听当前列表';
+  @override
+  String get stopBatch => '停止连听';
+  @override
+  String get redoFlags => '仅选中未锁定的疑点段';
+  @override
+  String get redoOne => '选中重做';
+  @override
+  String get report => '查看项目报告';
+  @override
+  String get reviewHint => '局部疑点可按秒数复听，其余点击整段。数值为本段 / 同组中位数。音高提示不计入疑点。';
+  @override
+  String get errors => '误报 / 漏报';
+  @override
+  String get whole => '整段';
+  @override
+  String get silence => '长静音';
+  @override
+  String get clip => '疑似削波';
+  @override
+  String get tail => '结尾可能截断';
+  @override
+  String get noise => '疑似底噪';
+  @override
+  String get breath => '疑似气声';
+  @override
+  String get music => '疑似背景音乐';
+  @override
+  String get short => '过短或无声';
+  @override
+  String get reverb => '疑似混响';
+  @override
+  String get same => '录音重复';
+  @override
+  String get omission => '疑似漏读';
+  @override
+  String get repeat => '疑似重复';
+  @override
+  String get extra => '疑似多读';
+  @override
+  String get substitution => '疑似错读';
+  @override
+  String get asrRun => '连续识别偏差';
+  @override
+  String get faster => '持续加速';
+  @override
+  String get drift => '连续音色偏移';
+  @override
+  String get different => '与同组音色差异较大';
+  @override
+  String get level => '响度偏差';
+  @override
+  String get tempo => '语速偏差';
+  @override
+  String get register => '提示：音高差异';
+  @override
+  String get loud => '高音且响度偏高';
+  @override
+  String get narrow => '提示：音域较窄';
+  @override
+  String get laboratory => '配音质检';
   @override
   String get python => 'Python 环境中的 python.exe';
   @override
@@ -1156,49 +1295,11 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get scan => '分析 WAV 文件夹';
   @override
-  String get goal => '目标总秒数（0 不限）';
-  @override
-  String get pick => '按目标选材';
-  @override
-  String get full => '完整角色';
-  @override
-  String get narration => '自然旁白';
-  @override
-  String get dialogue => '日常交流';
-  @override
-  String get expressive => '高表现力';
-  @override
-  String get dataset => '导出训练 / 验证集';
-  @override
-  String get train => '启动训练';
-  @override
-  String get resume => '续训适配器目录（选填）';
-  @override
-  String get checkpoint => '选择检查点';
-  @override
-  String get audition => '固定台词试音';
-  @override
-  String get store => '导入音色包';
-  @override
-  String get speakerName => '说话人名称';
-  @override
-  String get evaluation => '固定试听文本（每行一句）';
-  @override
-  String get epochs => '训练轮数';
-  @override
-  String get libraryHint => '从本地 WAV 与同名 TXT 读取。质检只标记疑点；可逐条试听、校正并调整选择。';
-  @override
-  String get trainingHint => '使用本地 Qwen3-TTS 1.7B 和 12Hz 分词器。训练会占用显存，结果保存在新目录。';
-  @override
-  String get inspect => '素材筛选';
-  @override
-  String get trainTitle => '训练与检查点';
-  @override
-  String get chooseData => '选择数据集目录';
+  String get libraryHint => '检查项目录音或本地 WAV 文件夹，同名 TXT 作为原文。可定位试听、标注疑点，不会修改原音频。';
   @override
   String get workerFailed => '请指定可用的本地 Python 解释器';
   @override
-  String get reviewText => '转写与校正';
+  String get reviewText => '原文';
   @override
   String get annotation => '人工标注';
   @override
@@ -1219,557 +1320,613 @@ class _Translations$production$zh_CN extends Translations$production$en {
 extension on TranslationsZhCn {
   dynamic _flatMapFunction(String path) {
     return switch (path) {
-      'common.cancel' => '取消',
-      'common.delete' => '删除',
-      'common.apply' => '应用',
-      'common.save' => '保存',
-      'common.undo' => '撤销',
-      'common.off' => '关闭',
-      'common.play' => '播放',
-      'common.pause' => '暂停',
-      'common.refresh' => '刷新',
-      'common.copyAll' => '复制全部',
-      'common.restoreDefault' => '恢复默认',
-      'common.rescan' => '重新扫描',
-      'common.startEngine' => '启动引擎',
-      'common.engine' => '引擎',
-      'common.address' => '地址',
-      'common.running' => '运行中',
-      'common.failed' => '失败',
-      'common.stopped' => '已停止',
-      'common.shared' => '通用',
-      'common.noLogs' => '暂无日志',
-      'common.refreshFailed' => ({required Object error}) => '刷新失败：${error}',
-      'common.listSeparator' => '、',
-      'frost.retry' => '重试',
-      'frost.retryAfter' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-              n,
-              other: '${n} 秒后重试',
-            ),
-      'frost.error' => '发生错误',
-      'frost.errorDetails' => '错误详情',
-      'frost.copyDetails' => '复制详情',
-      'frost.copied' => '已复制',
-      'frost.loading' => '正在加载',
-      'frost.actionSucceeded' => '操作成功',
-      'frost.actionFailed' => '操作失败',
-      'frost.loadFailed' => '加载失败',
-      'frost.noMoreItems' => '没有更多内容',
-      'frost.noItems' => '暂无内容',
-      'frost.pullToRefresh' => '下拉刷新',
-      'frost.releaseToRefresh' => '释放刷新',
-      'frost.refreshing' => '正在刷新',
-      'frost.refreshComplete' => '刷新完成',
-      'frost.refreshFailed' => '刷新失败',
-      'frost.previous' => '上一项',
-      'frost.next' => '下一项',
-      'frost.back' => '返回',
-      'frost.more' => '更多',
-      'frost.expandNavigation' => '展开导航',
-      'frost.collapseNavigation' => '收起导航',
-      'frost.navigationItems' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-              n,
-              other: '${n} 项',
-            ),
-      'frost.navigationSeparator' => '，',
-      'frost.clearText' => '清除文字',
-      'frost.search' => '搜索',
-      'frost.noResults' => ({required Object query}) => '没有“${query}”的搜索结果',
-      'frost.clearSearch' => '清除搜索',
-      'frost.dismiss' => '关闭',
-      'frost.expandText' => '展开',
-      'frost.collapseText' => '收起',
-      'frost.showAll' => '全部',
-      'frost.copy' => '复制',
-      'frost.clearAll' => '重置',
-      'frost.showPassword' => '显示密码',
-      'frost.hidePassword' => '隐藏密码',
-      'frost.chooseDate' => '选择日期',
-      'frost.chooseTime' => '选择时间',
-      'frost.increment' => '增加',
-      'frost.decrement' => '减少',
-      'frost.reorderHandle' => '拖动排序',
-      'frost.sortAscending' => '升序',
-      'frost.sortDescending' => '降序',
-      'frost.loop' => '循环',
-      'frost.mute' => '静音',
-      'frost.unmute' => '取消静音',
-      'frost.fullscreen' => '全屏',
-      'frost.exitFullscreen' => '退出全屏',
-      'frost.minimize' => '最小化',
-      'frost.maximize' => '最大化',
-      'frost.restore' => '还原',
-      'frost.close' => '关闭',
-      'frost.clear' => '清除',
-      'frost.choose' => '选择',
-      'frost.showInFolder' => '在文件夹中显示',
-      'frost.selectedCount' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-              n,
-              other: '已选 ${n} 项',
-            ),
-      'frost.pageOf' => ({
-        required Object page,
-        required Object total,
-      }) => '第 ${page} 页，共 ${total} 页',
-      'frost.selectAll' => '全选',
-      'frost.done' => '完成',
-      'frost.taskQueued' => '排队中',
-      'frost.taskRunning' => '进行中',
-      'frost.taskPaused' => '已暂停',
-      'frost.taskCompleted' => '已完成',
-      'frost.taskCancelled' => '已取消',
-      'frost.remove' => '移除',
-      'frost.seek' => '播放位置',
-      'frost.live' => '直播',
-      'frost.showReplies' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-              n,
-              other: '显示 ${n} 条回复',
-            ),
-      'app.synthesis' => '合成',
-      'app.engines' => '引擎',
-      'app.library' => '资产库',
-      'app.jianying' => '剪映',
-      'app.history' => '历史',
-      'app.settings' => '设置',
-      'app.logs' => '日志',
-      'app.starting' => '正在启动',
-      'app.startupFailed' => ({required Object error}) => '启动失败：${error}',
-      'app.readyEnginesHint' => '已就绪的引擎数量',
-      'app.readyEngines' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-              n,
-              other: '${n} 个引擎就绪',
-            ),
-      'app.gateway' => '本地网关',
-      'app.gatewayPort' => ({required Object port}) => '网关 :${port}',
-      'app.gatewayOff' => '网关未运行',
-      'logs.source' => '日志来源',
-      'logs.all' => '全部',
-      'logs.engines' => '引擎',
-      'logs.copied' => '已复制日志',
-      'synthesis.noEngines' => '还没有可用的引擎',
-      'synthesis.noEnginesHint' => '在引擎目录中放入包含 engine.json 的插件后，到“引擎”页重新扫描。',
-      'synthesis.goToEngines' => '前往引擎',
-      'synthesis.queued' => ({required Object count}) => '排队 ${count}',
-      'synthesis.engineSettings' => '引擎设置',
-      'synthesis.recent' => '最近生成',
-      'synthesis.recentEmpty' => '生成的音频会出现在这里',
-      'synthesis.engineNotReady' => '引擎未就绪',
-      'synthesis.enterText' => '请输入文本',
-      'synthesis.overLimit' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-              n,
-              other: '超出 ${n} 字上限',
-            ),
-      'synthesis.completeParams' => ({
-        required Object names,
-      }) => '请完善参数：${names}',
-      'synthesis.engineStarting' => ({
-        required Object message,
-      }) => '正在启动：${message}',
-      'synthesis.loading' => '加载中',
-      'synthesis.engineFailed' => ({
-        required Object message,
-      }) => '引擎失败：${message}',
-      'synthesis.unknownError' => '未知错误',
-      'synthesis.generationFailed' => '生成失败',
-      'synthesis.textPlaceholder' => '输入要合成的文本',
-      'synthesis.characters' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-              n,
-              other: '${n} 字',
-            ),
-      'synthesis.clearText' => '清空',
-      'synthesis.cancelling' => '正在取消',
-      'synthesis.generate' => '生成',
-      'synthesis.elapsed' => ({required Object seconds}) => '已用 ${seconds}s',
-      'params.unsupportedReference' => '此引擎版本不支持训练音色搭配语义参考',
-      'params.incompatible' => ({
-        required Object fields,
-      }) => '失效或不兼容，请重新选择：${fields}',
-      'params.title' => '参数',
-      'params.refresh' => '刷新参数列表和资产库',
-      'params.refreshed' => '参数列表已刷新',
-      'params.resetAll' => '全部恢复默认',
-      'params.allReset' => '已全部恢复默认',
-      'params.waiting' => '引擎就绪后显示参数',
-      'params.waitingHint' => '参数列表、默认值和说明由引擎在启动后提供。',
-      'params.none' => '该引擎没有可调参数',
-      'params.presets' => '预设',
-      'params.applyPreset' => '应用预设',
-      'params.presetApplied' => ({required Object name}) => '已应用预设「${name}」',
-      'params.deletePreset' => '删除预设',
-      'params.presetDeleted' => ({required Object name}) => '已删除预设「${name}」',
-      'params.saveAsPreset' => '保存当前参数为预设',
-      'params.savePreset' => '保存预设',
-      'params.presetName' => '预设名称',
-      'params.presetUpdated' => ({required Object name}) => '已更新预设「${name}」',
-      'params.presetSaved' => ({required Object name}) => '已保存预设「${name}」',
-      'params.advanced' => ({required Object count}) => '高级参数 · ${count}',
-      'params.resetOne' => '恢复默认值',
-      'params.autoOn' => '当前由引擎决定，点击改为手动',
-      'params.autoOff' => '交给引擎决定',
-      'params.auto' => '自动',
-      'params.preview' => '试听',
-      'params.chooseFolder' => '选择文件夹',
-      'params.chooseFile' => '选择文件',
-      'params.noAsset' => '不使用',
-      'params.notInLibrary' => '不在资产库中',
-      'params.chooseWav' => '选择 WAV 文件',
-      'params.noReferences' => '资产库里还没有参考音频，可以直接选择 WAV 文件。',
-      'params.noAssets' => '资产库里还没有可用的资产。',
-      'params.required' => '必填',
-      'params.tooSmall' => ({required Object min}) => '不能小于 ${min}',
-      'params.tooLarge' => ({required Object max}) => '不能大于 ${max}',
-      'params.notNumber' => '需要数字',
-      'params.chooseAgain' => '请重新选择',
-      'engines.notStarted' => '未启动',
-      'engines.starting' => '启动中',
-      'engines.generating' => '生成中',
-      'engines.ready' => '就绪',
-      'engines.stopping' => '停止中',
-      'engines.stopBusyTitle' => '停止正在使用的引擎？',
-      'engines.stopBusyMessage' => ({
-        required Object names,
-      }) => '${names} 正在生成或有排队的请求。已达到同时运行的引擎上限，启动此引擎会停止它，并取消这些请求。',
-      'engines.stopAndStart' => '停止并启动',
-      'engines.rescanned' => '已重新扫描引擎目录',
-      'engines.scanProblems' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-              n,
-              other: '扫描完成，有 ${n} 个问题',
-            ),
-      'engines.title' => ({required Object count}) => '引擎 · ${count}',
-      'engines.listFailed' => ({required Object error}) => '读取引擎列表失败：${error}',
-      'engines.reading' => '正在读取引擎',
-      'engines.noneFound' => '没有找到引擎',
-      'engines.noneFoundHint' =>
-        '把引擎插件放进引擎目录（每个插件一个文件夹，内含 engine.json），然后重新扫描。',
-      'engines.select' => '选择一个引擎',
-      'engines.launchSettings' => '启动设置',
-      'engines.restartToApply' => '修改后重启引擎生效',
-      'engines.runtimeInfo' => '运行信息',
-      'engines.process' => '进程',
-      'engines.parameters' => '参数',
-      'engines.parameterCount' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-              n,
-              other: '${n} 个',
-            ),
-      'engines.pluginFolder' => '插件目录',
-      'engines.homepage' => '主页',
-      'engines.restart' => '重启',
-      'engines.stop' => '停止',
-      'engines.start' => '启动',
-      'engines.runMode' => '运行方式',
-      'engines.mode' => '模式',
-      'engines.managed' => 'Studio 托管进程',
-      'engines.external' => '连接外部服务',
-      'engines.managedHint' => '由 Studio 启动和停止引擎进程，退出 Studio 时一并结束。',
-      'engines.externalHint' => '连接一个已在运行、实现了引擎协议的服务。',
-      'engines.serviceUrl' => '服务地址',
-      'engines.autoStart' => '随 Studio 启动',
-      'engines.autoStartHint' => '打开 Studio 时自动启动该引擎。',
-      'engines.onDemand' => '收到请求时启动',
-      'engines.onDemandHint' =>
-        '引擎未运行时，剪映或网关的请求会启动它并等待就绪。已达到同时运行上限时请求失败，不会停止其他引擎。',
-      'engines.log' => '引擎日志',
-      'library.kindReference' => '参考音频',
-      'library.kindQwen3Voice' => 'Qwen3 音色',
-      'library.kindIrodoriLora' => 'Irodori LoRA',
-      'library.kindSpeakerEmbedding' => '说话人嵌入',
-      'library.kindGptCondition' => '条件向量',
-      'library.kindS2melLora' => 'S2Mel LoRA',
-      'library.unspecified' => '未指定',
-      'library.chinese' => '中文',
-      'library.japanese' => '日语',
-      'library.english' => '英语',
-      'library.korean' => '韩语',
-      'library.german' => '德语',
-      'library.french' => '法语',
-      'library.russian' => '俄语',
-      'library.portuguese' => '葡萄牙语',
-      'library.spanish' => '西班牙语',
-      'library.italian' => '意大利语',
-      'library.importKind' => ({required Object kind}) => '导入${kind}…',
-      'library.importTitle' => ({required Object kind}) => '导入${kind}',
-      'library.chooseKind' => ({required Object kind}) => '选择${kind}',
-      'library.type' => '类型',
-      'library.allTypes' => '全部类型',
-      'library.allEngines' => '全部引擎',
-      'library.openFolder' => '打开资产库文件夹',
-      'library.import' => '导入',
-      'library.readFailed' => ({required Object error}) => '读取资产库失败：${error}',
-      'library.reading' => '正在读取资产库',
-      'library.empty' => '资产库是空的',
-      'library.emptyHint' => '用「导入」添加参考音频、LoRA、嵌入或音色包。',
-      'library.unreadable' =>
-        ({required num n}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-              n,
-              other: '有 ${n} 个文件夹无法读取',
-            ),
-      'library.noMatches' => '没有符合筛选条件的资产',
-      'library.deleteTitle' => '删除资产？',
-      'library.deleteMessage' => ({
-        required Object name,
-      }) => '「${name}」的文件夹会被永久删除，无法撤销。',
-      'library.deleted' => ({required Object name}) => '已删除「${name}」',
-      'library.openInExplorer' => '在资源管理器中打开',
-      'library.deleteAsset' => '删除资产',
-      'library.imported' => ({required Object name}) => '已导入「${name}」',
-      'library.name' => '名称',
-      'library.referenceText' => '参考文本',
-      'library.referenceTextHelp' => '音频里说的内容，逐字填写；可以留空。',
-      'library.language' => '语言',
-      'library.baseModel' => '底模',
-      'library.unknownModel' => '未知',
-      'library.unknownModelHint' => '引擎不检查是否匹配',
-      'history.searchPlaceholder' => '搜索文本或引擎',
-      'history.source' => '来源',
-      'history.all' => '全部',
-      'history.manual' => '手动',
-      'history.readFailed' => ({required Object error}) => '读取生成记录失败：${error}',
-      'history.reading' => '正在读取生成记录',
-      'history.empty' => '还没有生成记录',
-      'history.emptyHint' => '手动合成、剪映配音和 API 生成的音频都会保存在这里。',
-      'history.summary' =>
-        ({required num n, required Object duration}) =>
-            (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-              n,
-              other: '${n} 条 · 共 ${duration}',
-            ),
-      'history.date' => ({
-        required Object month,
-        required Object day,
-        required Object time,
-      }) => '${month}月${day}日 ${time}',
-      'history.deleteTitle' => '删除这条记录？',
-      'history.deleteMessage' => '记录和它的音频文件会被永久删除，无法撤销。',
-      'history.deleted' => '已删除记录',
-      'history.deleteFailed' => ({required Object error}) => '删除失败：${error}',
-      'history.elapsed' => ({required Object seconds}) => '用时 ${seconds}s',
-      'history.seed' => ({required Object seed}) => '种子 ${seed}',
-      'history.hideParams' => '收起参数',
-      'history.showParams' => '查看参数',
-      'history.reuse' => '复用文本和参数',
-      'history.waveform' => '波形',
-      'jianying.title' => '剪映配音',
-      'jianying.intro' => '剪映「文本朗读」生成时改用本地引擎：任选一个朗读音色，实际声音与参数由下方设置决定。',
-      'jianying.stepGateway' => '网关运行中',
-      'jianying.stepEngine' => '配音引擎就绪',
-      'jianying.stepInjected' => '剪映已注入',
-      'jianying.interface' => '接口',
-      'jianying.stopGateway' => '停止网关',
-      'jianying.startGateway' => '启动网关',
-      'jianying.injected' => '已注入',
-      'jianying.injecting' => '注入中',
-      'jianying.unresponsive' => '无响应',
-      'jianying.offline' => '未连接',
-      'jianying.injection' => '剪映注入',
-      'jianying.process' => '剪映进程',
-      'jianying.port' => '网关端口',
-      'jianying.reinject' => '重新注入',
-      'jianying.inject' => '注入剪映',
-      'jianying.voiceEngine' => '配音引擎',
-      'jianying.saveHistory' => '保存到历史',
-      'jianying.saveHistoryHint' => '剪映生成的音频也记录到历史页，便于回听和复用。',
-      'jianying.chooseEngine' => '先选择一个引擎。',
-      'jianying.engineRequired' =>
-        '引擎就绪后才能编辑参数。引擎未运行时，剪映任务会失败，除非在引擎页打开了「收到请求时启动」。',
-      'jianying.voiceSettings' => '配音设置',
-      'jianying.useDraft' => '使用合成页参数',
-      'jianying.draftMismatch' => '合成页选的不是这个引擎，先在合成页切换到它',
-      'jianying.draftApplied' => '已使用合成页参数',
-      'jianying.defaultsApplied' => '已恢复默认参数',
-      'settings.appearance' => '外观',
-      'settings.gateway' => '网关',
-      'settings.engines' => '引擎',
-      'settings.directories' => '目录',
-      'settings.title' => '设置',
-      'settings.unreadableTitle' => '设置文件无法读取',
-      'settings.unreadableMessage' => ({
-        required Object error,
-      }) => '当前使用默认值；保存后会覆盖它。\n${error}',
-      'settings.language' => '语言',
-      'settings.languageSystem' => '跟随系统',
-      'settings.displayMode' => '显示模式',
-      'settings.followSystem' => '跟随系统',
-      'settings.light' => '浅色',
-      'settings.dark' => '深色',
-      'settings.tone' => '色调',
-      'settings.neutral' => '中性',
-      'settings.cool' => '冷色',
-      'settings.warm' => '暖色',
-      'settings.followSystemLight' => '跟随系统时使用中性色调；正在编辑浅色模式的强调色。',
-      'settings.followSystemDark' => '跟随系统时使用中性色调；正在编辑深色模式的强调色。',
-      'settings.lightAccent' => '浅色强调色',
-      'settings.darkAccent' => '深色强调色',
-      'settings.accentPink' => '粉色',
-      'settings.accentBlue' => '蓝色',
-      'settings.accentTeal' => '青色',
-      'settings.accentPurple' => '紫色',
-      'settings.accentAmber' => '琥珀',
-      'settings.accentOrange' => '橙色',
-      'settings.custom' => '自定义',
-      'settings.currentColor' => '当前颜色',
-      'settings.defaultColor' => ({required Object hex}) => '#${hex} · 默认',
-      'settings.micaBlocked' => '系统已关闭透明效果，窗口暂不显示 Mica。',
-      'settings.windowBackground' => '窗口背景',
-      'settings.invalidHex' => '请输入 6 位十六进制颜色，例如 #FF5C9A',
-      'settings.weakContrast' => '这个颜色的对比度偏低，文字可能不够清晰',
-      'settings.tooLight' => '这个颜色在浅色模式下太浅，无法使用',
-      'settings.tooDark' => '这个颜色在深色模式下太深，无法使用',
-      'settings.customLight' => '自定义浅色强调色',
-      'settings.customDark' => '自定义深色强调色',
-      'settings.useDefault' => '使用默认',
-      'settings.applyAnyway' => '仍然应用',
-      'settings.preview' => '预览',
-      'settings.buttonPreview' => '按钮预览',
-      'settings.hue' => '色相',
-      'settings.saturation' => '饱和度',
-      'settings.brightness' => '亮度',
-      'settings.restartToApply' => '已保存，重启网关后生效',
-      'settings.restartNow' => '立即重启',
-      'settings.gatewayFooter' => '修改监听地址或端口后，重启网关生效。局域网模式下其他设备也能访问，请注意网络环境。',
-      'settings.listenAddress' => '监听地址',
-      'settings.localOnly' => '仅本机 (127.0.0.1)',
-      'settings.lan' => '局域网 (0.0.0.0)',
-      'settings.port' => '端口',
-      'settings.gatewayAutoStart' => '随 Studio 启动网关',
-      'settings.gatewayHint' =>
-        '统一的本地 HTTP 接口：POST /tts 可调用任意已就绪引擎，剪映注入也经由它转发。',
-      'settings.status' => '当前状态',
-      'settings.copyAddress' => '复制地址',
-      'settings.addressCopied' => '已复制网关地址',
-      'settings.limitFooter' =>
-        '0 表示不限制。达到上限时，手动启动会停止其他引擎（正在使用时先确认）；由请求触发的启动则失败。',
-      'settings.runningLimit' => '同时运行的引擎上限',
-      'settings.trimFooter' => '对合成页、网关和剪映的所有结果生效：去掉开头和结尾低于峰值 1%（约 −40 dB）的静音，两端各保留 0.1 秒。历史和剪映里保存的都是裁剪后的音频。',
-      'settings.trimSilence' => '裁剪首尾静音',
-      'settings.relativePaths' => ({
-        required Object dir,
-      }) => '相对路径以 Studio 目录为基准：${dir}',
-      'settings.outputDir' => '音频输出目录',
-      'settings.outputDirHelp' => '每条生成结果保存为 WAV 和同名 JSON 记录。',
-      'settings.assetDir' => '资产库目录',
-      'settings.assetDirHelp' => '参考音频、LoRA、嵌入和音色包，每个资产一个子文件夹。',
-      'settings.engineDirs' => '引擎目录',
-      'settings.engineDirsHelp' => '扫描这些目录下含 engine.json 的子文件夹，多个目录用分号分隔。',
-      'settings.settingsFile' => '设置文件',
-      'settings.showSettingsFile' => '打开设置文件位置',
-      'production.alignHint' =>
-        '指定 Whisper 后，检查项目录音会为未锁定且没有手动切点的多句段落建议字幕分界。点击秒数试听；仅主动采用后才改变导出。',
-      'production.readyCuts' => '可采用的字幕对齐建议',
-      'production.verifyCuts' => '低置信度，请试听并手动设置分界',
-      'production.activeCuts' => '字幕分界：',
-      'production.cutHints' => '建议分界：',
-      'production.acceptCuts' => '采用字幕分界',
-      'production.acceptBatch' => '采用全部高置信度分界',
-      'production.selectReview' => '选中待复核段落',
-      'production.preview' => '预览分段',
-      'production.batchVoices' => '按音色排队（独立段落）',
-      'production.original' => '未裁剪原音',
-      'production.title' => '配音项目',
-      'production.script' => '脚本与分段',
-      'production.placeholder' => '粘贴脚本，留空使用合成页台词和参数',
-      'production.actor' => '角色 / 风格（可选）',
-      'production.group' => '连续组段',
-      'production.independent' => '独立生成',
-      'production.lines' => '保留换行',
-      'production.limit' => '每段字数',
-      'production.newProject' => '新建项目并分段',
-      'production.append' => '追加台词',
-      'production.open' => '打开项目',
-      'production.recent' => '恢复上次项目',
-      'production.all' => '全选 / 取消',
-      'production.assign' => '分配当前合成参数',
-      'production.review' => '待复核',
-      'production.queue' => '生成未完成段落',
-      'production.batch' => '重做所选',
-      'production.export' => '导出 WAV 与 SRT',
-      'production.selected' => '已选',
-      'production.select' => '选择',
-      'production.lock' => '锁定',
-      'production.locked' => '已锁定',
-      'production.listen' => '处理后试听',
-      'production.context' => '连同前后段试听',
-      'production.edit' => '编辑台词与时长',
-      'production.assisted' => '借上一段语气生成一次（实验）',
-      'production.redo' => '重做',
-      'production.merge' => '向下合并',
-      'production.split' => '拆出首句',
-      'production.ignore' => '忽略提示',
-      'production.versions' => '版本试听与选用',
-      'production.badRange' => '时间范围无效，请检查起止位置和字幕边界',
-      'production.reference' => '另存为参考音频',
-      'production.start' => '起点（秒）',
-      'production.end' => '终点（秒）',
-      'production.saveStyle' => '同时保存为风格预设',
-      'production.duplicate' => '名称已存在，请换一个名称',
-      'production.captions' => '每行一条字幕',
-      'production.neighbors' => '修改台词后需要重做本段。相邻段音频不变，请复听衔接。',
-      'production.cuts' => '字幕分界（原音频秒数，逗号分隔）',
-      'production.estimated' => '自动对齐为估计值，请复核字幕切点',
-      'production.post' => '音频后处理（不改变模型语气）',
-      'production.speed' => '保音高变速',
-      'production.pitch' => '音高（半音）',
-      'production.sentence' => '句间附加停顿（秒）',
-      'production.pause' => '段间停顿（秒）',
-      'production.target' => '目标秒数（0 关闭）',
-      'production.normalize' => '统一响度与限峰',
-      'production.tooFar' => '超出轻微变速范围，请改词或重做',
-      'production.stale' => '台词已更改，请重新生成或回退',
-      'production.laboratory' => '质检与 LoRA 训练（实验）',
-      'production.python' => 'Python 环境中的 python.exe',
-      'production.root' => '本地 Qwen3-TTS 源码与模型目录',
-      'production.whisper' => 'Whisper 模型目录（选填，留空不转写）',
-      'production.speaker' => '检查音色漂移',
-      'production.aliases' => '读法映射（JSON，可选）',
-      'production.analyze' => '检查项目录音',
-      'production.scan' => '分析 WAV 文件夹',
-      'production.goal' => '目标总秒数（0 不限）',
-      'production.pick' => '按目标选材',
-      'production.full' => '完整角色',
-      'production.narration' => '自然旁白',
-      'production.dialogue' => '日常交流',
-      'production.expressive' => '高表现力',
-      'production.dataset' => '导出训练 / 验证集',
-      'production.train' => '启动训练',
-      'production.resume' => '续训适配器目录（选填）',
-      'production.checkpoint' => '选择检查点',
-      'production.audition' => '固定台词试音',
-      'production.store' => '导入音色包',
-      'production.speakerName' => '说话人名称',
-      'production.evaluation' => '固定试听文本（每行一句）',
-      'production.epochs' => '训练轮数',
-      'production.libraryHint' => '从本地 WAV 与同名 TXT 读取。质检只标记疑点；可逐条试听、校正并调整选择。',
-      'production.trainingHint' =>
-        '使用本地 Qwen3-TTS 1.7B 和 12Hz 分词器。训练会占用显存，结果保存在新目录。',
-      'production.inspect' => '素材筛选',
-      'production.trainTitle' => '训练与检查点',
-      'production.chooseData' => '选择数据集目录',
-      'production.workerFailed' => '请指定可用的本地 Python 解释器',
-      'production.reviewText' => '转写与校正',
-      'production.annotation' => '人工标注',
-      'production.ok' => '正常',
-      'production.bad' => '异常',
-      'production.previous' => '上一页',
-      'production.next' => '下一页',
-      _ => null,
-    };
+          'common.cancel' => '取消',
+          'common.delete' => '删除',
+          'common.apply' => '应用',
+          'common.save' => '保存',
+          'common.undo' => '撤销',
+          'common.off' => '关闭',
+          'common.play' => '播放',
+          'common.pause' => '暂停',
+          'common.refresh' => '刷新',
+          'common.copyAll' => '复制全部',
+          'common.restoreDefault' => '恢复默认',
+          'common.rescan' => '重新扫描',
+          'common.startEngine' => '启动引擎',
+          'common.engine' => '引擎',
+          'common.address' => '地址',
+          'common.running' => '运行中',
+          'common.failed' => '失败',
+          'common.stopped' => '已停止',
+          'common.shared' => '通用',
+          'common.noLogs' => '暂无日志',
+          'common.refreshFailed' => ({
+            required Object error,
+          }) => '刷新失败：${error}',
+          'common.listSeparator' => '、',
+          'frost.retry' => '重试',
+          'frost.retryAfter' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '${n} 秒后重试'),
+          'frost.error' => '发生错误',
+          'frost.errorDetails' => '错误详情',
+          'frost.copyDetails' => '复制详情',
+          'frost.copied' => '已复制',
+          'frost.loading' => '正在加载',
+          'frost.actionSucceeded' => '操作成功',
+          'frost.actionFailed' => '操作失败',
+          'frost.loadFailed' => '加载失败',
+          'frost.noMoreItems' => '没有更多内容',
+          'frost.noItems' => '暂无内容',
+          'frost.pullToRefresh' => '下拉刷新',
+          'frost.releaseToRefresh' => '释放刷新',
+          'frost.refreshing' => '正在刷新',
+          'frost.refreshComplete' => '刷新完成',
+          'frost.refreshFailed' => '刷新失败',
+          'frost.previous' => '上一项',
+          'frost.next' => '下一项',
+          'frost.back' => '返回',
+          'frost.more' => '更多',
+          'frost.expandNavigation' => '展开导航',
+          'frost.collapseNavigation' => '收起导航',
+          'frost.navigationItems' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '${n} 项'),
+          'frost.navigationSeparator' => '，',
+          'frost.clearText' => '清除文字',
+          'frost.search' => '搜索',
+          'frost.noResults' => ({required Object query}) => '没有“${query}”的搜索结果',
+          'frost.clearSearch' => '清除搜索',
+          'frost.dismiss' => '关闭',
+          'frost.expandText' => '展开',
+          'frost.collapseText' => '收起',
+          'frost.showAll' => '全部',
+          'frost.copy' => '复制',
+          'frost.clearAll' => '重置',
+          'frost.showPassword' => '显示密码',
+          'frost.hidePassword' => '隐藏密码',
+          'frost.chooseDate' => '选择日期',
+          'frost.chooseTime' => '选择时间',
+          'frost.increment' => '增加',
+          'frost.decrement' => '减少',
+          'frost.reorderHandle' => '拖动排序',
+          'frost.sortAscending' => '升序',
+          'frost.sortDescending' => '降序',
+          'frost.loop' => '循环',
+          'frost.mute' => '静音',
+          'frost.unmute' => '取消静音',
+          'frost.fullscreen' => '全屏',
+          'frost.exitFullscreen' => '退出全屏',
+          'frost.minimize' => '最小化',
+          'frost.maximize' => '最大化',
+          'frost.restore' => '还原',
+          'frost.close' => '关闭',
+          'frost.clear' => '清除',
+          'frost.choose' => '选择',
+          'frost.showInFolder' => '在文件夹中显示',
+          'frost.selectedCount' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '已选 ${n} 项'),
+          'frost.pageOf' => ({
+            required Object page,
+            required Object total,
+          }) => '第 ${page} 页，共 ${total} 页',
+          'frost.selectAll' => '全选',
+          'frost.done' => '完成',
+          'frost.taskQueued' => '排队中',
+          'frost.taskRunning' => '进行中',
+          'frost.taskPaused' => '已暂停',
+          'frost.taskCompleted' => '已完成',
+          'frost.taskCancelled' => '已取消',
+          'frost.remove' => '移除',
+          'frost.seek' => '播放位置',
+          'frost.live' => '直播',
+          'frost.showReplies' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '显示 ${n} 条回复'),
+          'app.synthesis' => '合成',
+          'app.engines' => '引擎',
+          'app.library' => '资产库',
+          'app.jianying' => '剪映',
+          'app.history' => '历史',
+          'app.settings' => '设置',
+          'app.logs' => '日志',
+          'app.starting' => '正在启动',
+          'app.startupFailed' => ({required Object error}) => '启动失败：${error}',
+          'app.readyEnginesHint' => '已就绪的引擎数量',
+          'app.readyEngines' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '${n} 个引擎就绪'),
+          'app.gateway' => '本地网关',
+          'app.gatewayPort' => ({required Object port}) => '网关 :${port}',
+          'app.gatewayOff' => '网关未运行',
+          'logs.source' => '日志来源',
+          'logs.all' => '全部',
+          'logs.engines' => '引擎',
+          'logs.copied' => '已复制日志',
+          'synthesis.noEngines' => '还没有可用的引擎',
+          'synthesis.noEnginesHint' =>
+            '在引擎目录中放入包含 engine.json 的插件后，到“引擎”页重新扫描。',
+          'synthesis.goToEngines' => '前往引擎',
+          'synthesis.queued' => ({required Object count}) => '排队 ${count}',
+          'synthesis.engineSettings' => '引擎设置',
+          'synthesis.recent' => '最近生成',
+          'synthesis.recentEmpty' => '生成的音频会出现在这里',
+          'synthesis.engineNotReady' => '引擎未就绪',
+          'synthesis.enterText' => '请输入文本',
+          'synthesis.overLimit' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '超出 ${n} 字上限'),
+          'synthesis.completeParams' => ({
+            required Object names,
+          }) => '请完善参数：${names}',
+          'synthesis.engineStarting' => ({
+            required Object message,
+          }) => '正在启动：${message}',
+          'synthesis.loading' => '加载中',
+          'synthesis.engineFailed' => ({
+            required Object message,
+          }) => '引擎失败：${message}',
+          'synthesis.unknownError' => '未知错误',
+          'synthesis.generationFailed' => '生成失败',
+          'synthesis.textPlaceholder' => '输入要合成的文本',
+          'synthesis.characters' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '${n} 字'),
+          'synthesis.clearText' => '清空',
+          'synthesis.cancelling' => '正在取消',
+          'synthesis.generate' => '生成',
+          'synthesis.elapsed' => ({
+            required Object seconds,
+          }) => '已用 ${seconds}s',
+          'params.unsupportedReference' => '此引擎版本不支持训练音色搭配语义参考',
+          'params.incompatible' => ({
+            required Object fields,
+          }) => '失效或不兼容，请重新选择：${fields}',
+          'params.title' => '参数',
+          'params.refresh' => '刷新参数列表和资产库',
+          'params.refreshed' => '参数列表已刷新',
+          'params.resetAll' => '全部恢复默认',
+          'params.allReset' => '已全部恢复默认',
+          'params.waiting' => '引擎就绪后显示参数',
+          'params.waitingHint' => '参数列表、默认值和说明由引擎在启动后提供。',
+          'params.none' => '该引擎没有可调参数',
+          'params.presets' => '预设',
+          'params.applyPreset' => '应用预设',
+          'params.presetApplied' => ({
+            required Object name,
+          }) => '已应用预设「${name}」',
+          'params.deletePreset' => '删除预设',
+          'params.presetDeleted' => ({
+            required Object name,
+          }) => '已删除预设「${name}」',
+          'params.saveAsPreset' => '保存当前参数为预设',
+          'params.savePreset' => '保存预设',
+          'params.presetName' => '预设名称',
+          'params.presetUpdated' => ({
+            required Object name,
+          }) => '已更新预设「${name}」',
+          'params.presetSaved' => ({required Object name}) => '已保存预设「${name}」',
+          'params.advanced' => ({required Object count}) => '高级参数 · ${count}',
+          'params.resetOne' => '恢复默认值',
+          'params.autoOn' => '当前由引擎决定，点击改为手动',
+          'params.autoOff' => '交给引擎决定',
+          'params.auto' => '自动',
+          'params.preview' => '试听',
+          'params.chooseFolder' => '选择文件夹',
+          'params.chooseFile' => '选择文件',
+          'params.noAsset' => '不使用',
+          'params.notInLibrary' => '不在资产库中',
+          'params.chooseWav' => '选择 WAV 文件',
+          'params.noReferences' => '资产库里还没有参考音频，可以直接选择 WAV 文件。',
+          'params.noAssets' => '资产库里还没有可用的资产。',
+          'params.required' => '必填',
+          'params.tooSmall' => ({required Object min}) => '不能小于 ${min}',
+          'params.tooLarge' => ({required Object max}) => '不能大于 ${max}',
+          'params.notNumber' => '需要数字',
+          'params.chooseAgain' => '请重新选择',
+          'engines.notStarted' => '未启动',
+          'engines.starting' => '启动中',
+          'engines.generating' => '生成中',
+          'engines.ready' => '就绪',
+          'engines.stopping' => '停止中',
+          'engines.stopBusyTitle' => '停止正在使用的引擎？',
+          'engines.stopBusyMessage' => ({
+            required Object names,
+          }) => '${names} 正在生成或有排队的请求。已达到同时运行的引擎上限，启动此引擎会停止它，并取消这些请求。',
+          'engines.stopAndStart' => '停止并启动',
+          'engines.rescanned' => '已重新扫描引擎目录',
+          'engines.scanProblems' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '扫描完成，有 ${n} 个问题'),
+          'engines.title' => ({required Object count}) => '引擎 · ${count}',
+          'engines.listFailed' => ({
+            required Object error,
+          }) => '读取引擎列表失败：${error}',
+          'engines.reading' => '正在读取引擎',
+          'engines.noneFound' => '没有找到引擎',
+          'engines.noneFoundHint' =>
+            '把引擎插件放进引擎目录（每个插件一个文件夹，内含 engine.json），然后重新扫描。',
+          'engines.select' => '选择一个引擎',
+          'engines.launchSettings' => '启动设置',
+          'engines.restartToApply' => '修改后重启引擎生效',
+          'engines.runtimeInfo' => '运行信息',
+          'engines.process' => '进程',
+          'engines.parameters' => '参数',
+          'engines.parameterCount' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '${n} 个'),
+          'engines.pluginFolder' => '插件目录',
+          'engines.homepage' => '主页',
+          'engines.restart' => '重启',
+          'engines.stop' => '停止',
+          'engines.start' => '启动',
+          'engines.runMode' => '运行方式',
+          'engines.mode' => '模式',
+          'engines.managed' => 'Studio 托管进程',
+          'engines.external' => '连接外部服务',
+          'engines.managedHint' => '由 Studio 启动和停止引擎进程，退出 Studio 时一并结束。',
+          'engines.externalHint' => '连接一个已在运行、实现了引擎协议的服务。',
+          'engines.serviceUrl' => '服务地址',
+          'engines.autoStart' => '随 Studio 启动',
+          'engines.autoStartHint' => '打开 Studio 时自动启动该引擎。',
+          'engines.onDemand' => '收到请求时启动',
+          'engines.onDemandHint' =>
+            '引擎未运行时，剪映或网关的请求会启动它并等待就绪。已达到同时运行上限时请求失败，不会停止其他引擎。',
+          'engines.log' => '引擎日志',
+          'library.kindReference' => '参考音频',
+          'library.kindQwen3Voice' => 'Qwen3 音色',
+          'library.kindIrodoriLora' => 'Irodori LoRA',
+          'library.kindSpeakerEmbedding' => '说话人嵌入',
+          'library.kindGptCondition' => '条件向量',
+          'library.kindS2melLora' => 'S2Mel LoRA',
+          'library.unspecified' => '未指定',
+          'library.chinese' => '中文',
+          'library.japanese' => '日语',
+          'library.english' => '英语',
+          'library.korean' => '韩语',
+          'library.german' => '德语',
+          'library.french' => '法语',
+          'library.russian' => '俄语',
+          'library.portuguese' => '葡萄牙语',
+          'library.spanish' => '西班牙语',
+          'library.italian' => '意大利语',
+          'library.importKind' => ({required Object kind}) => '导入${kind}…',
+          'library.importTitle' => ({required Object kind}) => '导入${kind}',
+          'library.chooseKind' => ({required Object kind}) => '选择${kind}',
+          'library.type' => '类型',
+          'library.allTypes' => '全部类型',
+          'library.allEngines' => '全部引擎',
+          'library.openFolder' => '打开资产库文件夹',
+          'library.import' => '导入',
+          'library.readFailed' => ({
+            required Object error,
+          }) => '读取资产库失败：${error}',
+          'library.reading' => '正在读取资产库',
+          'library.empty' => '资产库是空的',
+          'library.emptyHint' => '用「导入」添加参考音频、LoRA、嵌入或音色包。',
+          'library.unreadable' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '有 ${n} 个文件夹无法读取'),
+          'library.noMatches' => '没有符合筛选条件的资产',
+          'library.deleteTitle' => '删除资产？',
+          'library.deleteMessage' => ({
+            required Object name,
+          }) => '「${name}」的文件夹会被永久删除，无法撤销。',
+          'library.deleted' => ({required Object name}) => '已删除「${name}」',
+          'library.openInExplorer' => '在资源管理器中打开',
+          'library.deleteAsset' => '删除资产',
+          'library.imported' => ({required Object name}) => '已导入「${name}」',
+          'library.name' => '名称',
+          'library.referenceText' => '参考文本',
+          'library.referenceTextHelp' => '音频里说的内容，逐字填写；可以留空。',
+          'library.language' => '语言',
+          'library.baseModel' => '底模',
+          'library.unknownModel' => '未知',
+          'library.unknownModelHint' => '引擎不检查是否匹配',
+          'history.searchPlaceholder' => '搜索文本或引擎',
+          'history.source' => '来源',
+          'history.all' => '全部',
+          'history.manual' => '手动',
+          'history.readFailed' => ({
+            required Object error,
+          }) => '读取生成记录失败：${error}',
+          'history.reading' => '正在读取生成记录',
+          'history.empty' => '还没有生成记录',
+          'history.emptyHint' => '手动合成、剪映配音和 API 生成的音频都会保存在这里。',
+          'history.summary' =>
+            ({required num n, required Object duration}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(
+                  n,
+                  other: '${n} 条 · 共 ${duration}',
+                ),
+          'history.date' => ({
+            required Object month,
+            required Object day,
+            required Object time,
+          }) => '${month}月${day}日 ${time}',
+          'history.deleteTitle' => '删除这条记录？',
+          'history.deleteMessage' => '记录和它的音频文件会被永久删除，无法撤销。',
+          'history.deleted' => '已删除记录',
+          'history.deleteFailed' => ({
+            required Object error,
+          }) => '删除失败：${error}',
+          'history.elapsed' => ({required Object seconds}) => '用时 ${seconds}s',
+          'history.seed' => ({required Object seed}) => '种子 ${seed}',
+          'history.hideParams' => '收起参数',
+          'history.showParams' => '查看参数',
+          'history.reuse' => '复用文本和参数',
+          'history.waveform' => '波形',
+          'jianying.title' => '剪映配音',
+          'jianying.intro' => '剪映「文本朗读」生成时改用本地引擎：任选一个朗读音色，实际声音与参数由下方设置决定。',
+          'jianying.stepGateway' => '网关运行中',
+          'jianying.stepEngine' => '配音引擎就绪',
+          'jianying.stepInjected' => '剪映已注入',
+          'jianying.interface' => '接口',
+          'jianying.stopGateway' => '停止网关',
+          'jianying.startGateway' => '启动网关',
+          'jianying.injected' => '已注入',
+          'jianying.injecting' => '注入中',
+          'jianying.unresponsive' => '无响应',
+          'jianying.offline' => '未连接',
+          'jianying.injection' => '剪映注入',
+          'jianying.process' => '剪映进程',
+          'jianying.port' => '网关端口',
+          'jianying.reinject' => '重新注入',
+          'jianying.inject' => '注入剪映',
+          'jianying.voiceEngine' => '配音引擎',
+          'jianying.saveHistory' => '保存到历史',
+          'jianying.saveHistoryHint' => '剪映生成的音频也记录到历史页，便于回听和复用。',
+          'jianying.chooseEngine' => '先选择一个引擎。',
+          'jianying.engineRequired' =>
+            '引擎就绪后才能编辑参数。引擎未运行时，剪映任务会失败，除非在引擎页打开了「收到请求时启动」。',
+          'jianying.voiceSettings' => '配音设置',
+          'jianying.useDraft' => '使用合成页参数',
+          'jianying.draftMismatch' => '合成页选的不是这个引擎，先在合成页切换到它',
+          'jianying.draftApplied' => '已使用合成页参数',
+          'jianying.defaultsApplied' => '已恢复默认参数',
+          'settings.appearance' => '外观',
+          'settings.gateway' => '网关',
+          'settings.engines' => '引擎',
+          'settings.directories' => '目录',
+          'settings.title' => '设置',
+          'settings.unreadableTitle' => '设置文件无法读取',
+          'settings.unreadableMessage' => ({
+            required Object error,
+          }) => '当前使用默认值；保存后会覆盖它。\n${error}',
+          'settings.language' => '语言',
+          'settings.languageSystem' => '跟随系统',
+          'settings.displayMode' => '显示模式',
+          'settings.followSystem' => '跟随系统',
+          'settings.light' => '浅色',
+          'settings.dark' => '深色',
+          'settings.tone' => '色调',
+          'settings.neutral' => '中性',
+          'settings.cool' => '冷色',
+          'settings.warm' => '暖色',
+          'settings.followSystemLight' => '跟随系统时使用中性色调；正在编辑浅色模式的强调色。',
+          'settings.followSystemDark' => '跟随系统时使用中性色调；正在编辑深色模式的强调色。',
+          'settings.lightAccent' => '浅色强调色',
+          'settings.darkAccent' => '深色强调色',
+          'settings.accentPink' => '粉色',
+          'settings.accentBlue' => '蓝色',
+          'settings.accentTeal' => '青色',
+          'settings.accentPurple' => '紫色',
+          'settings.accentAmber' => '琥珀',
+          'settings.accentOrange' => '橙色',
+          'settings.custom' => '自定义',
+          'settings.currentColor' => '当前颜色',
+          'settings.defaultColor' => ({required Object hex}) => '#${hex} · 默认',
+          'settings.micaBlocked' => '系统已关闭透明效果，窗口暂不显示 Mica。',
+          'settings.windowBackground' => '窗口背景',
+          'settings.invalidHex' => '请输入 6 位十六进制颜色，例如 #FF5C9A',
+          'settings.weakContrast' => '这个颜色的对比度偏低，文字可能不够清晰',
+          'settings.tooLight' => '这个颜色在浅色模式下太浅，无法使用',
+          'settings.tooDark' => '这个颜色在深色模式下太深，无法使用',
+          'settings.customLight' => '自定义浅色强调色',
+          'settings.customDark' => '自定义深色强调色',
+          'settings.useDefault' => '使用默认',
+          'settings.applyAnyway' => '仍然应用',
+          'settings.preview' => '预览',
+          'settings.buttonPreview' => '按钮预览',
+          'settings.hue' => '色相',
+          'settings.saturation' => '饱和度',
+          'settings.brightness' => '亮度',
+          'settings.restartToApply' => '已保存，重启网关后生效',
+          'settings.restartNow' => '立即重启',
+          'settings.gatewayFooter' =>
+            '修改监听地址或端口后，重启网关生效。局域网模式下其他设备也能访问，请注意网络环境。',
+          'settings.listenAddress' => '监听地址',
+          'settings.localOnly' => '仅本机 (127.0.0.1)',
+          'settings.lan' => '局域网 (0.0.0.0)',
+          'settings.port' => '端口',
+          'settings.gatewayAutoStart' => '随 Studio 启动网关',
+          'settings.gatewayHint' =>
+            '统一的本地 HTTP 接口：POST /tts 可调用任意已就绪引擎，剪映注入也经由它转发。',
+          'settings.status' => '当前状态',
+          'settings.copyAddress' => '复制地址',
+          'settings.addressCopied' => '已复制网关地址',
+          'settings.limitFooter' =>
+            '0 表示不限制。达到上限时，手动启动会停止其他引擎（正在使用时先确认）；由请求触发的启动则失败。',
+          'settings.runningLimit' => '同时运行的引擎上限',
+          'settings.trimFooter' => '对合成页、网关和剪映的所有结果生效：去掉开头和结尾低于峰值 1%（约 −40 dB）的静音，两端各保留 0.1 秒。历史和剪映里保存的都是裁剪后的音频。',
+          'settings.trimSilence' => '裁剪首尾静音',
+          'settings.relativePaths' => ({
+            required Object dir,
+          }) => '相对路径以 Studio 目录为基准：${dir}',
+          'settings.outputDir' => '音频输出目录',
+          'settings.outputDirHelp' => '每条生成结果保存为 WAV 和同名 JSON 记录。',
+          'settings.assetDir' => '资产库目录',
+          'settings.assetDirHelp' => '参考音频、LoRA、嵌入和音色包，每个资产一个子文件夹。',
+          'settings.engineDirs' => '引擎目录',
+          'settings.engineDirsHelp' => '扫描这些目录下含 engine.json 的子文件夹，多个目录用分号分隔。',
+          'settings.settingsFile' => '设置文件',
+          'settings.showSettingsFile' => '打开设置文件位置',
+          'production.alignHint' =>
+            '指定 Whisper 后，检查项目录音会为未锁定且没有手动切点的多句段落建议字幕分界。点击秒数试听；仅主动采用后才改变导出。',
+          'production.readyCuts' => '可采用的字幕对齐建议',
+          'production.verifyCuts' => '低置信度，请试听并手动设置分界',
+          'production.activeCuts' => '字幕分界：',
+          'production.cutHints' => '建议分界：',
+          'production.acceptCuts' => '采用字幕分界',
+          'production.acceptBatch' => '采用全部高置信度分界',
+          'production.selectReview' => '选中待复核段落',
+          'production.preview' => '预览分段',
+          'production.continuity' => '跨段续写（Qwen 实验）',
+          'production.codesMode' => '复用编码',
+          'production.audioMode' => '重编码录音',
+          'production.continuityHint' =>
+            '按脚本顺序生成，保留固定参考，只借同角色上一段（单块、最多 8 秒）。旧录音、异常段、空行或场景起点不继承；后文仅供连听。',
+          'production.sceneStart' => '从这里重置前文',
+          'production.independentOnce' => '本次不用前文',
+          'production.codesUsed' => '已复用前段编码',
+          'production.audioUsed' => '已重编码前段录音',
+          'production.noPrior' => '未使用前文',
+          'production.scopeReset' => '音色、语言或参考已变，已重置前文',
+          'production.noCarry' => '此版本不向下传递',
+          'production.changedPrior' => '原前文已变，录音未改',
+          'production.checkSeam' => '请连听',
+          'production.accelerating' => '连续两段语速加快，暂停传递前文，请复听。',
+          'production.overLimit' => '本段超过引擎分段上限，请重新分段',
+          'production.contextFull' => '参考和输出超出模型容量，请缩短参考或调低每段字数后重新分段',
+          'production.importText' => '导入 TXT',
+          'production.roleLabels' => '识别「角色：台词」',
+          'production.selectRole' => '按角色选择',
+          'production.keepBoundary' => '锁定段尾',
+          'production.splitAfter' => '拆分于句后',
+          'production.reflow' => '按字数重分本段',
+          'production.inQueue' => '等待生成',
+          'production.pauseAfter' => '本段完成后暂停',
+          'production.pausing' => '正在完成本段',
+          'production.resumeQueue' => '继续队列',
+          'production.clearQueue' => '清空待生成队列',
+          'production.batchVoices' => '按音色排队（独立段落）',
+          'production.original' => '未裁剪原音',
+          'production.title' => '配音项目',
+          'production.script' => '脚本与分段',
+          'production.placeholder' => '粘贴脚本，留空使用合成页台词和参数',
+          'production.actor' => '角色 / 风格（可选）',
+          'production.group' => '连续组段',
+          'production.independent' => '独立生成',
+          'production.lines' => '保留换行',
+          'production.limit' => '每段字数',
+          'production.newProject' => '新建项目并分段',
+          'production.append' => '追加台词',
+          'production.open' => '打开项目',
+          'production.recent' => '恢复上次项目',
+          'production.all' => '全选 / 取消',
+          'production.assign' => '分配当前合成参数',
+          'production.review' => '待复核',
+          'production.queue' => '生成未完成段落',
+          'production.batch' => '重做所选',
+          'production.export' => '导出 WAV 与 SRT',
+          'production.selected' => '已选',
+          'production.select' => '选择',
+          'production.lock' => '锁定',
+          'production.locked' => '已锁定',
+          'production.listen' => '处理后试听',
+          'production.context' => '连同前后段试听',
+          'production.edit' => '编辑台词与时长',
+          'production.assisted' => '借上一段语气生成一次（实验）',
+          'production.redo' => '重做',
+          'production.merge' => '向下合并',
+          'production.split' => '拆出首句',
+          'production.ignore' => '忽略提示',
+          'production.versions' => '版本试听与选用',
+          'production.badRange' => '时间范围无效，请检查起止位置和字幕边界',
+          'production.reference' => '另存为参考音频',
+          'production.start' => '起点（秒）',
+          'production.end' => '终点（秒）',
+          'production.relink' => '编辑与重新关联',
+          'production.missingStyle' => '请检查失效或不兼容的设置',
+          'production.randomSeed' => '每次随机种子',
+          'production.literal' => '参考须填写录音的实际原话，不是待合成的台词。',
+          'production.audition' => '选择试听片段',
+          'production.saveStyle' => '同时保存为风格预设',
+          'production.duplicate' => '名称已存在，请换一个名称',
+          'production.captions' => '每行一条字幕',
+          'production.neighbors' => '修改台词后需要重做本段。相邻段音频不变，请复听衔接。',
+          'production.cuts' => '字幕分界（原音频秒数，逗号分隔）',
+          'production.estimated' => '自动对齐为估计值，请复核字幕切点',
+          'production.nativeTiming' => '合成参数（在合成页调整）',
+          'production.lockGaps' => '固定停顿',
+          'production.totalTime' => '预计时长',
+          'production.sourceTime' => '原录音',
+          'production.effectiveTempo' => '实际倍率',
+          'production.post' => '音频后处理（不改变模型语气）',
+          'production.speed' => '保音高变速',
+          'production.pitch' => '音高（半音）',
+          'production.sentence' => '句间附加停顿（秒）',
+          'production.pause' => '段间停顿（秒）',
+          'production.target' => '目标秒数（0 关闭）',
+          'production.normalize' => '统一响度与限峰',
+          'production.tooFar' => '超出轻微变速范围，请改词或重做',
+          'production.stale' => '台词已更改，请重新生成或回退',
+          'production.similarity' => '音色相似度',
+          'production.changedTakes' => '录音版本已更换，请重新检查。',
+          'production.playBatch' => '连听当前列表',
+          'production.stopBatch' => '停止连听',
+          'production.redoFlags' => '仅选中未锁定的疑点段',
+          'production.redoOne' => '选中重做',
+          'production.report' => '查看项目报告',
+          'production.reviewHint' =>
+            '局部疑点可按秒数复听，其余点击整段。数值为本段 / 同组中位数。音高提示不计入疑点。',
+          'production.errors' => '误报 / 漏报',
+          'production.whole' => '整段',
+          'production.silence' => '长静音',
+          'production.clip' => '疑似削波',
+          'production.tail' => '结尾可能截断',
+          'production.noise' => '疑似底噪',
+          'production.breath' => '疑似气声',
+          'production.music' => '疑似背景音乐',
+          'production.short' => '过短或无声',
+          'production.reverb' => '疑似混响',
+          'production.same' => '录音重复',
+          'production.omission' => '疑似漏读',
+          'production.repeat' => '疑似重复',
+          'production.extra' => '疑似多读',
+          'production.substitution' => '疑似错读',
+          'production.asrRun' => '连续识别偏差',
+          'production.faster' => '持续加速',
+          'production.drift' => '连续音色偏移',
+          'production.different' => '与同组音色差异较大',
+          'production.level' => '响度偏差',
+          'production.tempo' => '语速偏差',
+          'production.register' => '提示：音高差异',
+          'production.loud' => '高音且响度偏高',
+          'production.narrow' => '提示：音域较窄',
+          'production.laboratory' => '配音质检',
+          'production.python' => 'Python 环境中的 python.exe',
+          'production.root' => '本地 Qwen3-TTS 源码与模型目录',
+          'production.whisper' => 'Whisper 模型目录（选填，留空不转写）',
+          'production.speaker' => '检查音色漂移',
+          'production.aliases' => '读法映射（JSON，可选）',
+          'production.analyze' => '检查项目录音',
+          'production.scan' => '分析 WAV 文件夹',
+          'production.libraryHint' =>
+            '检查项目录音或本地 WAV 文件夹，同名 TXT 作为原文。可定位试听、标注疑点，不会修改原音频。',
+          'production.workerFailed' => '请指定可用的本地 Python 解释器',
+          'production.reviewText' => '原文',
+          'production.annotation' => '人工标注',
+          'production.ok' => '正常',
+          _ => null,
+        } ??
+        switch (path) {
+          'production.bad' => '异常',
+          'production.previous' => '上一页',
+          'production.next' => '下一页',
+          _ => null,
+        };
   }
 }

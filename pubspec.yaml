@@ -37,6 +37,7 @@ dependencies:
       ref: 3066a436c20c04d657186eef24c72ab5c0689ea6
   flutter_rust_bridge: 2.14.0-beta.2
   flutter_rust_bridge_hooks: 2.14.0-beta.2
+  crypto: ^3.0.8
   flutter_riverpod: ^3.5.0
   riverpod_annotation: ^4.0.8
   media_kit: ^1.2.6

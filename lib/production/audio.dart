@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -137,30 +138,177 @@ Alignment align(
   return (edges: edges, uncertain: uncertain);
 }
 
-Timing lineTiming(double duration, Json fx, int count, {required bool last}) {
+typedef MixTiming = ({
+  double speed,
+  double sentence,
+  double pause,
+  double total,
+});
+
+MixTiming lineTiming(
+  double duration,
+  Json fx,
+  int count, {
+  required bool last,
+}) {
   final pause = last ? 0.0 : setting(fx, 'pause', .25);
   final target = setting(fx, 'target');
-  final speech = target - setting(fx, 'sentence') * (count - 1);
+  var sentence = setting(fx, 'sentence');
   final speed = setting(fx, 'speed', 1);
-  if (pause < 0 ||
+  if (!duration.isFinite ||
+      duration <= 0 ||
+      count < 1 ||
+      pause < 0 ||
       pause > 5 ||
       speed < .7 ||
       speed > 1.4 ||
       setting(fx, 'pitch').abs() > 6 ||
-      setting(fx, 'sentence') < 0 ||
-      setting(fx, 'sentence') > 3 ||
+      sentence < 0 ||
+      sentence > 3 ||
       target < 0 ||
-      target > 600 ||
-      (target > 0 && speech <= 0)) {
+      target > 600) {
     throw RangeError('Invalid speech or pause duration');
   }
-  return fit(duration, pause, target > 0 ? speech : 0, speed: speed);
+  final gaps = count - 1;
+  if (target == 0) {
+    return (
+      speed: speed,
+      sentence: sentence,
+      pause: pause,
+      total: duration / speed + sentence * gaps + pause,
+    );
+  }
+  final fixed = fx['lockGaps'] == true;
+  // The closing unit has no following pause. Never create trailing silence
+  // to satisfy a longer target, or silently override a protected gap.
+  final available = target - duration / speed;
+  final gap = fixed
+      ? pause
+      : (available - gaps * sentence).clamp(0.0, last ? 0.0 : max(2.0, pause));
+  if (!fixed && gaps > 0 && sentence > 0) {
+    sentence = ((available - gap) / gaps).clamp(0.0, max(sentence, 1.0));
+  }
+  final speech = target - gap - gaps * sentence;
+  if (speech <= 0) throw RangeError('No room for speech');
+  final adjusted = fit(duration, 0, speech, speed: speed, allowPause: false);
+  return (
+    speed: adjusted.speed,
+    sentence: sentence,
+    pause: gap.toDouble(),
+    total: target,
+  );
 }
 
-Future<({Uint8List bytes, Alignment alignment, int gap})> renderLine(
-  Line line, {
-  bool last = false,
-}) async {
+/// Only display absolute times when all preceding takes are current.
+/// Use the same rounded sample counts as the renderer, never a sum of
+/// rounded milliseconds.
+List<int> timeline(List<Line> lines) {
+  final offsets = [0];
+  for (final (i, line) in lines.indexed) {
+    final take = line.take;
+    if (take == null || line.stale) break;
+    try {
+      final fx = line.effects;
+      final t = lineTiming(
+        take.duration,
+        fx,
+        line.captions.length,
+        last: i == lines.length - 1,
+      );
+      final samples = setting(fx, 'target') > 0
+          ? (rate * t.total).round()
+          : (rate * take.duration / t.speed).round() +
+                (rate * t.pause).round() +
+                (line.captions.length - 1) * (rate * t.sentence).round();
+      offsets.add(offsets.last + samples);
+    } on RangeError {
+      break;
+    }
+  }
+  return offsets;
+}
+
+typedef Rendered = ({
+  Uint8List bytes,
+  Alignment alignment,
+  int gap,
+  int sentence,
+});
+
+/// FFmpeg's tempo filter uses overlapping windows and is not sample exact.
+/// Feed silence past the last phoneme, remove only quiet padding and retry
+/// from the original if the voiced portion would overrun a target.
+Future<Uint8List> _stretch(Uint8List clip, int frames, double pitch) async {
+  final input = clip.length ~/ 2;
+  if (frames < 48) throw const FormatException('Caption too short');
+  if (input == frames && pitch == 1) return clip;
+  var tempo = input / frames / pitch;
+  for (var attempt = 0; attempt < 3; attempt++) {
+    final filters = [
+      if (pitch != 1) ...[
+        'asetrate=${(rate * pitch).round()}',
+        'aresample=$rate',
+      ],
+      if (tempo < .5) ...[
+        'atempo=0.5',
+        'atempo=${tempo * 2}',
+      ] else
+        'atempo=$tempo',
+      'alimiter=limit=0.97:level=0:latency=1',
+    ];
+    final ff = await Process.start('ffmpeg', [
+      '-v',
+      'error',
+      '-f',
+      's16le',
+      '-ar',
+      '$rate',
+      '-ac',
+      '1',
+      '-i',
+      'pipe:0',
+      '-af',
+      filters.join(','),
+      '-f',
+      's16le',
+      'pipe:1',
+    ]);
+    final data = BytesBuilder(copy: false);
+    final read = ff.stdout.forEach(data.add);
+    final errors = ff.stderr.transform(utf8.decoder).join();
+    ff.stdin.add(clip);
+    ff.stdin.add(Uint8List(rate * 2 ~/ 10));
+    await ff.stdin.close();
+    await read;
+    final status = await ff.exitCode;
+    final message = await errors;
+    if (status != 0 || data.isEmpty) throw FormatException('FFmpeg: $message');
+    final out = data.takeBytes();
+    final samples = Int16List.view(
+      out.buffer,
+      out.offsetInBytes,
+      out.length ~/ 2,
+    );
+    var end = samples.length;
+    while (end > frames && samples[end - 1].abs() <= 8) {
+      end--;
+    }
+    if (end <= frames) {
+      if (samples.length >= frames) {
+        return Uint8List.sublistView(out, 0, frames * 2);
+      }
+      return Uint8List(frames * 2)..setAll(0, out);
+    }
+    // Compensate window rounding, not a genuinely impossible time target.
+    if (end - frames > rate ~/ 20) break;
+    tempo *= (end + 48) / frames;
+  }
+  throw const FormatException(
+    'Audio exceeds target; adjust the cut or duration',
+  );
+}
+
+Future<Rendered> renderLine(Line line, {bool last = false}) async {
   final take = line.take!;
   final fx = line.effects;
   final timing = lineTiming(
@@ -169,39 +317,53 @@ Future<({Uint8List bytes, Alignment alignment, int gap})> renderLine(
     line.captions.length,
     last: last,
   );
-  final pitch = pow(2, setting(fx, 'pitch') / 12);
-  final speed = timing.speed / pitch;
+  final pitch = pow(2, setting(fx, 'pitch') / 12).toDouble();
   final raw = await pcm(
     take.path,
     filters: [
       'aresample=$rate',
-      if (pitch != 1) ...[
-        'asetrate=${(rate * pitch).round()}',
-        'aresample=$rate',
-      ],
-      if (speed != 1) 'atempo=$speed',
-      if (fx['normalize'] == true) 'loudnorm=I=-18:TP=-2:LRA=11',
-      if (pitch != 1 || speed != 1 || fx['normalize'] == true) ...[
+      if (fx['normalize'] == true) ...[
+        'loudnorm=I=-18:TP=-2:LRA=11',
         'aresample=$rate',
         'alimiter=limit=0.97:level=0:latency=1',
       ],
     ],
   );
-  final a = align(raw, line.captions, line.cuts, take.duration);
+  // Cuts live on the original clock. Change tempo between confirmed edges,
+  // not across them: stretching the whole file can move a phoneme into the next cue.
+  final original = align(raw, line.captions, line.cuts, take.duration);
+  final gap = (timing.pause * rate).round();
+  final sentence = (timing.sentence * rate).round();
   final target = setting(fx, 'target');
-  final gap = target > 0
-      ? (target * rate).round() -
-            raw.length ~/ 2 -
-            (line.captions.length - 1) *
-                (setting(fx, 'sentence') * rate).round()
-      : (timing.pause * rate).round();
-  return (bytes: raw, alignment: a, gap: max(0, gap));
+  final sourceFrames = raw.length ~/ 2;
+  final frames = target > 0
+      ? (target * rate).round() - gap - (line.captions.length - 1) * sentence
+      : (sourceFrames / timing.speed).round();
+  if (frames == sourceFrames && pitch == 1) {
+    return (bytes: raw, alignment: original, gap: gap, sentence: sentence);
+  }
+  final edges = [0];
+  final audio = BytesBuilder(copy: false);
+  for (var i = 1; i < original.edges.length; i++) {
+    final left = original.edges[i - 1], right = original.edges[i];
+    final end = (frames * right / sourceFrames).round();
+    final clip = Uint8List.sublistView(raw, 2 * left, 2 * right);
+    audio.add(await _stretch(clip, end - edges.last, pitch));
+    edges.add(end);
+  }
+  return (
+    bytes: audio.takeBytes(),
+    alignment: (edges: edges, uncertain: original.uncertain),
+    gap: gap,
+    sentence: sentence,
+  );
 }
 
 Future<List<({String path, double seconds})>> splitAudio(
   Line line,
-  Directory dir,
-) async {
+  Directory dir, {
+  int at = 1,
+}) async {
   final take = line.take!;
   final data = await pcm(take.path);
   final a = align(data, line.captions, line.cuts, take.duration);
@@ -210,7 +372,10 @@ Future<List<({String path, double seconds})>> splitAudio(
       'Set caption cuts before splitting an uncertain boundary.',
     );
   }
-  final cut = a.edges[1] * 2;
+  if (at <= 0 || at >= line.captions.length) {
+    throw RangeError.index(at, line.captions);
+  }
+  final cut = a.edges[at] * 2;
   final result = <({String path, double seconds})>[];
   for (final clip in [
     Uint8List.sublistView(data, 0, cut),
@@ -232,6 +397,7 @@ Future<({String path, List<int> review})> exportMix(
   List<Line> lines,
   Directory out, {
   bool parts = true,
+  bool includesEnd = true,
 }) async {
   if (lines.isEmpty) throw StateError('Empty script');
   for (final (i, line) in lines.indexed) {
@@ -239,6 +405,16 @@ Future<({String path, List<int> review})> exportMix(
         line.stale ||
         !File(line.take!.path).existsSync()) {
       throw StateError('#${i + 1}: missing or outdated recording');
+    }
+    try {
+      lineTiming(
+        line.take!.duration,
+        line.effects,
+        line.captions.length,
+        last: includesEnd && i == lines.length - 1,
+      );
+    } on RangeError catch (e) {
+      throw StateError('#${i + 1} · $e');
     }
   }
   await out.create(recursive: true);
@@ -251,7 +427,15 @@ Future<({String path, List<int> review})> exportMix(
   try {
     await stream.writeFrom(header(0));
     for (final (i, line) in lines.indexed) {
-      final rendered = await renderLine(line, last: i == lines.length - 1);
+      final Rendered rendered;
+      try {
+        rendered = await renderLine(
+          line,
+          last: includesEnd && i == lines.length - 1,
+        );
+      } on Object catch (error) {
+        throw StateError('#${i + 1} · $error');
+      }
       final edges = rendered.alignment.edges;
       if (rendered.alignment.uncertain) review.add(i + 1);
       final role = line.role.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1f]'), '_');
@@ -260,7 +444,7 @@ Future<({String path, List<int> review})> exportMix(
       final block = BytesBuilder(copy: false);
       for (final (j, text) in line.captions.indexed) {
         if (j > 0) {
-          final gap = (setting(line.effects, 'sentence') * rate).round();
+          final gap = rendered.sentence;
           block.add(Uint8List(gap * 2));
           cursor += gap;
         }

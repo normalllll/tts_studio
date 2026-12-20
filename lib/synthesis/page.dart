@@ -23,6 +23,7 @@ import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
 import 'package:tts_studio/synthesis/logic.dart';
+import 'package:tts_studio/synthesis/styles.dart';
 
 /// Loads a past result's engine, text and parameters into the form.
 void reuse(WidgetRef ref, HistoryEntry entry) {
@@ -525,7 +526,7 @@ class _ParamsSectionState extends ConsumerState<_ParamsSection> {
     if (description != null) {
       final assets = ref.watch(assetLibraryContentProvider).value?.assets;
       final values = withDefaults(description.params, params);
-      for (final key in params.keys) {
+      for (final key in engineValues(params).keys) {
         if (!description.params.any((s) => s.key == key)) issues.add(key);
       }
       if (widget.engineId == 'qwen3tts' &&
@@ -568,10 +569,7 @@ class _ParamsSectionState extends ConsumerState<_ParamsSection> {
                 size: FrostControlSize.compact,
                 onPressed: _refresh,
               ),
-              _PresetMenu(
-                engineId: widget.engineId,
-                params: requestParams(description.params, params),
-              ),
+              _PresetMenu(engineId: widget.engineId, params: params),
               FrostButton.icon(
                 icon: AppIcons.reset,
                 label: t.params.resetAll,
@@ -634,7 +632,10 @@ class _PresetMenu extends ConsumerWidget {
     final presets = settings.presets(engineId);
     final saved = await _save(
       ref,
-      settings.withPresets(engineId, [...presets]..remove(preset)),
+      settings.withPresets(
+        engineId,
+        presets.where((s) => s.name != preset.name).toList(),
+      ),
     );
     if (!saved) return;
     FrostToast.success(
@@ -650,25 +651,6 @@ class _PresetMenu extends ConsumerWidget {
     );
   }
 
-  Future<void> _saveAs(BuildContext context, WidgetRef ref) async {
-    final name = await askPresetName(context);
-    if (name == null) return;
-    final settings = ref.read(settingsProvider);
-    final presets = settings.presets(engineId);
-    final replaced = presets.any((p) => p.name == name);
-    final next = [
-      ...presets.where((p) => p.name != name),
-      Preset(name: name, params: params),
-    ];
-    if (await _save(ref, settings.withPresets(engineId, next))) {
-      FrostToast.success(
-        replaced
-            ? t.params.presetUpdated(name: name)
-            : t.params.presetSaved(name: name),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
@@ -681,18 +663,39 @@ class _PresetMenu extends ConsumerWidget {
             entries: [
               for (final preset in presets)
                 FrostMenuAction(
-                  preset.name,
-                  onSelected: () => replaceParamsWithUndo(
-                    ref,
-                    engineId,
-                    {...preset.params}
-                      ..remove('_mix')
-                      ..remove('_preview'),
-                    t.params.presetApplied(name: preset.name),
-                  ),
+                  styleLabel(preset),
+                  onSelected: () async {
+                    final style = await openStyle(ref, engineId, preset);
+                    if (style == null || !context.mounted) return;
+                    replaceParamsWithUndo(
+                      ref,
+                      engineId,
+                      style.params,
+                      t.params.presetApplied(name: preset.name),
+                    );
+                  },
                 ),
             ],
           ),
+          FrostMenuSubmenu(
+            t.production.relink,
+            entries: [
+              for (final preset in presets)
+                FrostMenuAction(
+                  styleLabel(preset),
+                  onSelected: () =>
+                      openStyle(ref, engineId, preset, edit: true),
+                ),
+            ],
+          ),
+          for (final preset in presets)
+            if (preset.params['_preview'] case final String clip
+                when File(clip).existsSync())
+              FrostMenuAction(
+                '▶ ${styleLabel(preset)}',
+                onSelected: () =>
+                    ref.read(playbackProvider.notifier).toggle(clip),
+              ),
           FrostMenuSubmenu(
             t.params.deletePreset,
             leading: FrostGlyph.icon(FrostIconSet.of(context).delete),
@@ -710,7 +713,12 @@ class _PresetMenu extends ConsumerWidget {
         FrostMenuAction(
           t.params.saveAsPreset,
           leading: FrostGlyph.icon(FrostIconSet.of(context).add),
-          onSelected: () => _saveAs(context, ref),
+          onSelected: () => openStyle(
+            ref,
+            engineId,
+            Preset(name: '', params: params),
+            create: true,
+          ),
         ),
       ],
       builder: (context, focus, toggle) => FrostButton.icon(
@@ -739,34 +747,6 @@ void replaceParamsWithUndo(
     actionLabel: t.common.undo,
     onAction: () => draft.replaceParams(engineId, before),
   );
-}
-
-/// Asks for a preset name; null when cancelled.
-Future<String?> askPresetName(BuildContext context) async {
-  final controller = TextEditingController();
-  try {
-    final saved = await showFrostFormDialog(
-      context: context,
-      title: t.params.savePreset,
-      submitLabel: t.common.save,
-      sections: [
-        FrostFormSection(
-          children: [
-            FrostTextField(
-              controller: controller,
-              label: t.params.presetName,
-              autofocus: true,
-            ),
-          ],
-        ),
-      ],
-      onSubmit: () => controller.text.trim().isNotEmpty,
-    );
-    final name = controller.text.trim();
-    return saved && name.isNotEmpty ? name : null;
-  } finally {
-    controller.dispose();
-  }
 }
 
 /// Why the parameter column has no fields; quiet, since it sits beside the

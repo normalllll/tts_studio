@@ -12,16 +12,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
-import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/params/param_form.dart';
-import 'package:tts_studio/production/audio.dart';
 import 'package:tts_studio/production/script.dart';
-import 'package:tts_studio/src/rust/api/assets.dart';
-import 'package:tts_studio/src/rust/api/engines.dart' as core;
-import 'package:tts_studio/synthesis/logic.dart';
+import 'package:tts_studio/synthesis/logic.dart' show errorText;
 
 /// One worker process per batch, so large optional models are unloaded before
-/// switching from analysis to Studio inference or training.
+/// switching from analysis to Studio inference.
 Future<Object?> runLab(String python, Json request) async {
   if (!File(python).existsSync()) {
     throw FormatException(t.production.workerFailed);
@@ -46,8 +42,182 @@ Future<Object?> runLab(String python, Json request) async {
   return jsonDecode(await stdout);
 }
 
+/// Recheck identity after the asynchronous scan. An undo can replace a
+/// line even if the new recording has the same path.
+bool applyReport(Script script, List<Take> scanned, List<Json> rows) {
+  if (rows.length != scanned.length) return false;
+  for (final (i, row) in rows.indexed) {
+    if (reviewLine(script, row)?.take != scanned[i]) return false;
+  }
+  for (final row in rows) {
+    final line = reviewLine(script, row)!;
+    final meta = line.take!.meta;
+    meta['review'] = row['issues'];
+    meta['heard'] = row['heard'];
+    meta['similarity'] = row['similarity'];
+    meta['report'] = {
+      for (final key in ['seconds', 'db', 'speed', 'span', 'f0', 'findings'])
+        if (row[key] != null) key: row[key],
+    };
+    if (!line.locked &&
+        !line.stale &&
+        line.cuts.isEmpty &&
+        row.containsKey('alignment')) {
+      meta['alignment'] = row['alignment'];
+    }
+  }
+  return true;
+}
+
+Line? reviewLine(Script? script, Json row) {
+  final n = row['number'];
+  if (script == null || n is! int || n <= 0 || n > script.lines.length) {
+    return null;
+  }
+  final line = script.lines[n - 1];
+  return line.take?.path == row['path'] ? line : null;
+}
+
+List<Json> reviewRows(Script? script) {
+  final rows = <Json>[];
+  if (script == null) return rows;
+  for (final (i, line) in script.lines.indexed) {
+    final take = line.take;
+    if (take == null) continue;
+    final meta = take.meta;
+    if (!meta.containsKey('review') &&
+        meta['accelerating'] != true &&
+        meta['warning'] == null &&
+        meta['bad'] == null &&
+        !meta.containsKey('alignment')) {
+      continue;
+    }
+    final plan = jsonObject(meta['alignment']);
+    final report = jsonObject(meta['report']);
+    final issues = [...jsonList(meta['review'])];
+    final extra = [
+      if (meta['accelerating'] == true && !issues.contains('accelerating'))
+        'accelerating',
+      if (meta['warning'] != null) meta['warning'].toString(),
+    ];
+    rows.add({
+      'seconds': take.duration,
+      ...report,
+      if (report['findings'] is List)
+        'findings': [
+          ...jsonList(report['findings']),
+          for (final kind in extra) {'kind': kind},
+        ],
+      'path': take.path,
+      'number': i + 1,
+      'text': take.text,
+      'role': meta['role'] ?? line.role,
+      'style': meta['style'],
+      'ignored': line.ignored,
+      'bad': meta['bad'],
+      'issues': [...issues, ...extra],
+      'heard': meta['heard'],
+      'similarity': meta['similarity'],
+      if (line.cuts.isEmpty &&
+          !line.stale &&
+          plan.isNotEmpty &&
+          jsonEncode(plan['captions']) == jsonEncode(line.captions))
+        'alignment': plan,
+    });
+  }
+  return rows;
+}
+
+bool suspect(Json row) =>
+    row['ignored'] != true &&
+    (row['bad'] == true ||
+        (row['bad'] != false && jsonList(row['issues']).isNotEmpty));
+
+void selectSuspects(Script script, Iterable<Json> rows) {
+  final selected = {
+    for (final row in rows.where(suspect)) reviewLine(script, row),
+  };
+  for (final line in script.lines) {
+    line.selected = !line.locked && selected.contains(line);
+  }
+}
+
+ReviewClip reviewClip(Json row, [Json? finding]) {
+  final path = row['path'] as String;
+  final start = finding?['start'] as num?;
+  final end = finding?['end'] as num? ?? start;
+  final seconds = row['seconds'] as num;
+  return (
+    path: path,
+    label: [
+      if (row['number'] != null) '#${row["number"]}' else p.basename(path),
+      if (finding != null) reason(finding),
+    ].join(' · '),
+    start: start == null
+        ? null
+        : Duration(milliseconds: max(0, (start * 1000).round() - 850)),
+    end: end == null
+        ? null
+        : Duration(milliseconds: (min(seconds, end + 1.4) * 1000).ceil()),
+  );
+}
+
+List<Json> findings(Json row) {
+  if (row['findings'] is List) {
+    return jsonList(row['findings']).map(jsonObject).toList();
+  }
+  return [
+    for (final item in jsonList(row['issues']).whereType<String>())
+      {
+        'kind': item,
+        if (RegExp(r'^(?:≈|silence |clip |tail )([0-9.]+)').firstMatch(item)
+            case final match?)
+          'start': double.tryParse(match[1]!),
+      },
+  ];
+}
+
+String reason(Json finding) {
+  final l = t.production;
+  final kind = finding['kind'];
+  final name = switch (kind) {
+    'silence' => l.silence,
+    'clip' => l.clip,
+    'tail' => l.tail,
+    'noise?' => l.noise,
+    'breath?' => l.breath,
+    'music / tonal bed?' => l.music,
+    'short/silent' => l.short,
+    'reverb?' => l.reverb,
+    'duplicate' => l.same,
+    'omission' => l.omission,
+    'repeat' => l.repeat,
+    'extra' => l.extra,
+    'substitution' => l.substitution,
+    'consecutive ASR mismatches' => l.asrRun,
+    'accelerating' => l.faster,
+    'voice drift?' => l.drift,
+    'speaker?' => l.different,
+    'level' => l.level,
+    'tempo' => l.tempo,
+    'pitch' => l.register,
+    'shout?' => l.loud,
+    'narrow pitch range' => l.narrow,
+    _ => kind.toString(),
+  };
+  return [name, if (finding['detail'] != null) finding['detail']].join(' · ');
+}
+
 class Lab extends ConsumerStatefulWidget {
-  const Lab({required this.script, required this.onReview, super.key});
+  const Lab({
+    required this.script,
+    required this.onReview,
+    required this.onSelect,
+    required this.disabled,
+    super.key,
+  });
+  final bool disabled;
+  final VoidCallback onSelect;
   final Script? script;
   final VoidCallback onReview;
   @override
@@ -55,20 +225,14 @@ class Lab extends ConsumerStatefulWidget {
 }
 
 class _LabState extends ConsumerState<Lab> {
-  final fields = <String, String>{
-    'name': 'speaker',
-    'epochs': '1',
-    'lr': '0.000002',
-    'language': 'Auto',
-    'goal': '0',
-    'texts': '今日はいい天気ですね。\n这两段声音，你能听出区别吗？\nToday we are testing a longer passage with numbers, names and pauses.',
-  };
-  List<Json> rows = [];
-  bool busy = false, speaker = false, onlyFlags = false;
-  String goal = 'full', status = '';
+  final fields = <String, String>{};
+  List<Json>? folderRows;
+  bool running = false;
+  bool get busy => running || widget.disabled;
+  bool speaker = false, onlyFlags = false;
+  String status = '';
   int page = 0;
   String value(String key) => fields[key]?.trim() ?? '';
-  String get uid => DateTime.now().microsecondsSinceEpoch.toString();
   @override
   void initState() {
     super.initState();
@@ -86,7 +250,7 @@ class _LabState extends ConsumerState<Lab> {
   Future<void> task(Future<void> Function() run) async {
     if (busy) return;
     setState(() {
-      busy = true;
+      running = true;
       status = t.frost.loading;
     });
     try {
@@ -97,7 +261,7 @@ class _LabState extends ConsumerState<Lab> {
     } finally {
       if (mounted) {
         setState(() {
-          busy = false;
+          running = false;
           if (status == t.frost.loading) status = '';
         });
       }
@@ -123,50 +287,41 @@ class _LabState extends ConsumerState<Lab> {
     }
   }
 
-  Future<Object?> call(String action, Json args) => runLab(value('python'), {
-    'action': action,
-    'root': value('root'),
-    ...args,
-  });
   @override
   void didUpdateWidget(Lab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.script != oldWidget.script &&
-        rows.any((r) => r['number'] != null)) {
-      rows = [];
+    if (widget.script != oldWidget.script) {
+      folderRows = null;
       page = 0;
       status = '';
     }
   }
 
   void annotate(Json row, bool bad) {
-    setState(() {
-      row['bad'] = row['bad'] == bad ? null : bad;
-      row['selected'] =
-          row['bad'] == false ||
-          (row['bad'] == null && jsonList(row['issues']).isEmpty);
-    });
-    final script = widget.script;
-    if (script == null || row['number'] == null) return;
-    for (final line in script.lines) {
-      if (line.take?.path != row['path']) continue;
-      line.take!.meta['bad'] = row['bad'];
+    final line = reviewLine(widget.script, row);
+    final value = row['bad'] == bad ? null : bad;
+    if (line != null) {
+      line.take!.meta['bad'] = value;
       line.ignored = false;
       widget.onReview();
-      break;
+    } else if (row['number'] == null) {
+      setState(() => row['bad'] = value);
     }
   }
 
   Future<void> analyze(bool project) async {
     final list = <Json>[];
     final script = widget.script;
+    final scanned = <Take>[];
     if (project) {
       for (final (i, line) in script!.lines.indexed) {
         final take = line.take;
         if (take != null) {
+          scanned.add(take);
           list.add({
             'path': take.path,
             'number': i + 1,
+            'continued': script.linked(i),
             'bad': take.meta['bad'],
             if (!line.stale &&
                 !line.locked &&
@@ -174,9 +329,14 @@ class _LabState extends ConsumerState<Lab> {
                 line.captions.length > 1)
               'captions': [...line.captions],
             'text': take.text,
-            'role': line.role,
-            'language': take.meta['language'] ?? line.params['language'],
-            'style': line.params['reference'],
+            'role': take.meta['role'] ?? line.role,
+            'language': take.meta['language'] ?? take.params['language'],
+            'style': jsonEncode([
+              take.meta['engine'] ?? line.engine,
+              take.meta['style'],
+              take.params['voice'],
+              take.params['reference'],
+            ]),
           });
         }
       }
@@ -199,36 +359,24 @@ class _LabState extends ConsumerState<Lab> {
       list.sort((a, b) => (a['path'] as String).compareTo(b['path'] as String));
     }
     final aliases = value('aliases');
-    final result = await call('analyze', {
+    final result = await runLab(value('python'), {
+      'action': 'analyze',
+      'root': value('root'),
       'rows': list,
       'asr': value('asr'),
       'speaker': speaker,
       'aliases': aliases.isEmpty ? {} : jsonDecode(aliases),
     });
-    if (!mounted || (project && script != widget.script)) return;
-    rows = jsonList(result).map(jsonObject).toList();
+    if (!mounted || script != widget.script) return;
+    final rows = jsonList(result).map(jsonObject).toList();
+    if (project && !applyReport(script!, scanned, rows)) {
+      status = t.production.changedTakes;
+      return;
+    }
+    folderRows = project ? null : rows;
     page = 0;
     onlyFlags = false;
-    final byPath = {
-      if (project)
-        for (final line in script!.lines)
-          if (line.take != null) line.take!.path: line,
-    };
-    for (final row in rows) {
-      row['selected'] =
-          row['bad'] == false ||
-          (row['bad'] == null && jsonList(row['issues']).isEmpty);
-      final line = byPath[row['path']];
-      if (line == null) continue;
-      final meta = line.take!.meta;
-      meta['review'] = row['issues'];
-      meta['heard'] = row['heard'];
-      meta['similarity'] = row['similarity'];
-      if (!line.locked && line.cuts.isEmpty && row.containsKey('alignment')) {
-        meta['alignment'] = row['alignment'];
-      }
-    }
-    if (project && script == widget.script && mounted) {
+    if (project) {
       widget.onReview();
       if (value('asr').isNotEmpty) {
         final eligible = script!.lines.where((line) => line.canAlign).length;
@@ -237,104 +385,8 @@ class _LabState extends ConsumerState<Lab> {
     }
   }
 
-  Future<void> listenAt(Json row, String time) async {
-    final start = max(0.0, double.parse(time) - .75);
-    final folder = await Directory.systemTemp.createTemp('studio-review-');
-    final path = p.join(folder.path, 'preview.wav');
-    await wave(
-      path,
-      await pcm(row['path'] as String, start: start, duration: 3),
-    );
-    if (mounted) await ref.read(playbackProvider.notifier).play(path);
-  }
-
-  void select() {
-    final target = double.parse(value('goal'));
-    var seconds = 0.0;
-    for (final row in rows) {
-      final duration = (row['seconds'] as num).toDouble();
-      row['selected'] =
-          (goal == 'full' || row['cluster'] == goal) &&
-          (row['bad'] == false ||
-              (row['bad'] == null && jsonList(row['issues']).isEmpty)) &&
-          (target == 0 || seconds + duration <= target);
-      if (row['selected'] == true) seconds += duration;
-    }
-  }
-
-  Future<void> export(String action) async {
-    final dir = await directory(switch (action) {
-      'train' => t.production.train,
-      'dataset' => t.production.dataset,
-      _ => t.production.store,
-    });
-    if (dir == null) return;
-    final out = p.join(dir, '$action-$uid');
-    final info = await call(action, {
-      'out': out,
-      'name': value('name'),
-      'epochs': value('epochs'),
-      'lr': value('lr'),
-      'language': value('language'),
-      'resume': value('resume'),
-      'data': value('data'),
-      'checkpoint': value('checkpoint'),
-      'texts': value('texts').split('\n'),
-      if (action == 'dataset') 'rows': rows,
-      if (value('aliases').isNotEmpty) 'aliases': jsonDecode(value('aliases')),
-    });
-    if (action == 'dataset') fields['data'] = out;
-    if (action == 'package') {
-      final entry = await ref
-          .read(assetLibraryContentProvider.notifier)
-          .importAsset(
-            AssetImport(
-              kind: 'qwen3_voice',
-              source: out,
-              name: value('name'),
-              text: '',
-              language: '',
-              model: '',
-            ),
-          );
-      status = entry.directory;
-    } else {
-      status = '$out · ${jsonEncode(info)}';
-    }
-  }
-
-  Future<void> audition() async {
-    final checkpoint = value('checkpoint');
-    final parent = await directory(t.production.audition);
-    if (parent == null) return;
-    final voice = p.join(parent, 'evaluation-$uid');
-    final name = '${value("name")} · ${p.basename(checkpoint)}';
-    await call('package', {
-      'out': voice,
-      'checkpoint': checkpoint,
-      'name': name,
-    });
-    for (final text in value(
-      'texts',
-    ).split('\n').where((s) => s.trim().isNotEmpty)) {
-      if (!mounted) return;
-      final outcome = await core.synthesize(
-        requestId: 'eval-$uid',
-        engineId: 'qwen3tts',
-        text: text,
-        paramsJson: jsonEncode({
-          'voice': voice,
-          'seed': 1234,
-          'temperature': .9,
-        }),
-      );
-      final entry = outcome.entry;
-      if (entry != null && mounted) {
-        ref.read(historyProvider.notifier).add(entry);
-      }
-    }
-    status = '${t.app.history} · $checkpoint';
-  }
+  Future<void> listen(List<ReviewClip> queue) =>
+      ref.read(playbackProvider.notifier).review(queue);
 
   Widget button(String title, Future<void> Function()? run) =>
       FrostButton.plain(
@@ -369,21 +421,20 @@ class _LabState extends ConsumerState<Lab> {
   @override
   Widget build(BuildContext context) {
     final l = t.production;
+    final rows = folderRows ?? reviewRows(widget.script);
     final shown = rows
         .where(
           (r) =>
               !onlyFlags ||
-              r['bad'] == true ||
-              jsonList(r['issues']).isNotEmpty ||
-              (r.containsKey('alignment') &&
+              suspect(r) ||
+              (r['ignored'] != true &&
+                  r['bad'] == null &&
+                  r.containsKey('alignment') &&
                   jsonObject(r['alignment'])['safe'] != true),
         )
         .toList();
-    final selection = rows.where((r) => r['selected'] == true);
-    final seconds = selection.fold<double>(
-      0,
-      (s, r) => s + (r['seconds'] as num),
-    );
+    final current = min(page, max(0, (shown.length - 1) ~/ 8));
+    final seconds = shown.fold<double>(0, (s, r) => s + (r['seconds'] as num));
     final labels = rows.where((r) => r['bad'] != null);
     final fp = labels
         .where((r) => r['bad'] == false && jsonList(r['issues']).isNotEmpty)
@@ -397,7 +448,7 @@ class _LabState extends ConsumerState<Lab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           path('python', l.python),
-          path('root', l.root),
+          if (speaker) path('root', l.root),
           path('asr', l.whisper),
           field('aliases', l.aliases),
           FrostText(l.libraryHint, role: FrostTextRole.footnote),
@@ -417,25 +468,19 @@ class _LabState extends ConsumerState<Lab> {
                 widget.script == null ? null : () => analyze(true),
               ),
               button(l.scan, () => analyze(false)),
+              if (folderRows != null && widget.script != null)
+                button(l.report, () async {
+                  folderRows = null;
+                  page = 0;
+                  onlyFlags = false;
+                }),
             ],
           ),
           if (status.isNotEmpty) FrostText(status, content: true),
           if (rows.isNotEmpty) ...[
+            FrostText(l.reviewHint, role: FrostTextRole.footnote),
             FrostWrap(
               children: [
-                for (final s in {
-                  'full': l.full,
-                  'narration': l.narration,
-                  'dialogue': l.dialogue,
-                  'expressive': l.expressive,
-                }.entries)
-                  FrostTag(
-                    label: s.value,
-                    selected: goal == s.key,
-                    onPressed: () => setState(() => goal = s.key),
-                  ),
-                SizedBox(width: 160, child: field('goal', l.goal)),
-                button(l.pick, () async => select()),
                 FrostTag(
                   label: l.review,
                   selected: onlyFlags,
@@ -444,12 +489,42 @@ class _LabState extends ConsumerState<Lab> {
                     onlyFlags = !onlyFlags;
                   }),
                 ),
+                if (shown.isNotEmpty)
+                  button(
+                    l.playBatch,
+                    () => listen([for (final r in shown) reviewClip(r)]),
+                  ),
+                if (folderRows == null &&
+                    widget.script != null &&
+                    shown.any(
+                      (r) =>
+                          suspect(r) &&
+                          reviewLine(widget.script, r)?.locked == false,
+                    ))
+                  button(l.redoFlags, () async {
+                    selectSuspects(widget.script!, shown);
+                    widget.onSelect();
+                  }),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final label = ref.watch(
+                      playbackProvider.select((s) => s.review),
+                    );
+                    return label == null
+                        ? const SizedBox.shrink()
+                        : FrostButton.plain(
+                            label: '${l.stopBatch} · $label',
+                            onPressed: () =>
+                                ref.read(playbackProvider.notifier).stop(),
+                          );
+                  },
+                ),
               ],
             ),
             FrostText(
-              '${selection.length} / ${rows.length} · ${seconds.toStringAsFixed(1)} s · ${l.annotation} ${labels.length} · FP $fp / FN $fn',
+              '${shown.length} / ${rows.length} · ${seconds.toStringAsFixed(1)} s · ${l.annotation} ${labels.length} · ${l.errors} $fp / $fn',
             ),
-            for (final r in shown.skip(page * 8).take(8))
+            for (final r in shown.skip(current * 8).take(8))
               Padding(
                 padding: const EdgeInsets.only(top: FrostGap.related),
                 child: Column(
@@ -460,20 +535,43 @@ class _LabState extends ConsumerState<Lab> {
                         if (r['number'] != null)
                           FrostBadge(label: '#${r["number"]}'),
                         AudioPreviewButton(path: r['path'] as String),
-                        FrostTag(
-                          label: p.basename(r['path'] as String),
-                          selected: r['selected'] == true,
-                          onPressed: () => setState(
-                            () => r['selected'] = r['selected'] != true,
-                          ),
+                        FrostText(
+                          [
+                            if (r['role'] != null) r['role'],
+                            if (r['style'] != null) r['style'],
+                            p.basename(r['path'] as String),
+                          ].join(' · '),
                         ),
                         FrostText(
-                          '${r["cluster"]} · ${r["f0"]} Hz · ${r["similarity"] ?? "–"} · ${jsonList(r["issues"]).join(" / ")}',
+                          [
+                            if (r['f0'] != null) '${r["f0"]} Hz',
+                            if (r['similarity'] != null)
+                              '${l.similarity} ${r["similarity"]}',
+                          ].join(' · '),
                         ),
-                        for (final match in RegExp(
-                          r'≈([0-9.]+)s',
-                        ).allMatches(jsonList(r['issues']).join(' ')))
-                          button(match[0]!, () => listenAt(r, match[1]!)),
+                        if (reviewLine(widget.script, r) case final line?) ...[
+                          FrostTag(
+                            label: l.ignore,
+                            selected: line.ignored,
+                            onPressed: busy
+                                ? null
+                                : () {
+                                    line.ignored = !line.ignored;
+                                    widget.onReview();
+                                  },
+                          ),
+                          if (!line.locked)
+                            FrostTag(
+                              label: l.redoOne,
+                              selected: line.selected,
+                              onPressed: busy
+                                  ? null
+                                  : () {
+                                      line.selected = !line.selected;
+                                      widget.onSelect();
+                                    },
+                            ),
+                        ],
                         for (final bad in [false, true])
                           FrostTag(
                             label: bad ? l.bad : l.ok,
@@ -482,6 +580,19 @@ class _LabState extends ConsumerState<Lab> {
                           ),
                       ],
                     ),
+                    for (final f in findings(r))
+                      Row(
+                        children: [
+                          button(
+                            f['start'] == null
+                                ? '▶ ${l.whole}'
+                                : '▶ ${f["start"]} s',
+                            () => listen([reviewClip(r, f)]),
+                          ),
+                          const SizedBox(width: FrostGap.related),
+                          Expanded(child: FrostText(reason(f), content: true)),
+                        ],
+                      ),
                     if (r['heard'] != null) FrostText('ASR · ${r["heard"]}'),
                     if (r.containsKey('alignment'))
                       FrostWrap(
@@ -495,67 +606,35 @@ class _LabState extends ConsumerState<Lab> {
                           for (final point in jsonList(
                             jsonObject(r['alignment'])['cuts'],
                           ))
-                            button('▶ $point s', () => listenAt(r, '$point')),
+                            button(
+                              '▶ $point s',
+                              () => listen([
+                                reviewClip(r, {'start': point}),
+                              ]),
+                            ),
                         ],
                       ),
-                    SyncedTextField(
-                      key: ValueKey(r['path']),
-                      label: l.reviewText,
-                      value: r['text'] as String,
-                      onChanged: (v) => r['text'] = v,
-                    ),
+                    if ((r['text'] as String).isNotEmpty)
+                      FrostText(
+                        '${l.reviewText} · ${r["text"]}',
+                        content: true,
+                      ),
                   ],
                 ),
               ),
             FrostWrap(
               children: [
-                if (page > 0)
+                if (current > 0)
                   button(l.previous, () async {
-                    page--;
+                    page = current - 1;
                   }),
-                if (shown.length > (page + 1) * 8)
+                if (shown.length > (current + 1) * 8)
                   button(l.next, () async {
-                    page++;
+                    page = current + 1;
                   }),
-                button(
-                  l.dataset,
-                  selection.length < 2 ? null : () => export('dataset'),
-                ),
               ],
             ),
           ],
-          FrostDisclosure(
-            title: l.trainTitle,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FrostText(
-                  l.trainingHint,
-                  role: FrostTextRole.footnote,
-                  tone: FrostTextTone.caution,
-                ),
-                field('name', l.speakerName),
-                field('language', t.library.language),
-                field('texts', l.evaluation, count: 5),
-                path('data', l.chooseData),
-                path('resume', l.resume),
-                FrostWrap(
-                  children: [
-                    SizedBox(width: 140, child: field('epochs', l.epochs)),
-                    SizedBox(width: 160, child: field('lr', 'LR')),
-                    button(l.train, () => export('train')),
-                  ],
-                ),
-                path('checkpoint', l.checkpoint),
-                FrostWrap(
-                  children: [
-                    button(l.audition, audition),
-                    button(l.store, () => export('package')),
-                  ],
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

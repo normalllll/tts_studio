@@ -1,4 +1,4 @@
-"""Local analysis and Qwen3 training worker. JSON request on stdin, result on stdout."""
+"""Local dubbing review worker. JSON request on stdin, result on stdout."""
 import contextlib
 import difflib
 import hashlib
@@ -6,8 +6,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
-import subprocess
 import sys
 import unicodedata
 from collections import defaultdict
@@ -66,7 +64,7 @@ def word_clock(decoded, seconds, aliases):
     return result
 
 
-def compare(script, transcript, seconds, aliases, clock=None):
+def compare(script, transcript, seconds, aliases, clock=None, findings=None):
     expected, heard = [normalized(s, aliases) for s in (script, transcript)]
     result = []
     for op, i, j, a, b in difflib.SequenceMatcher(None, expected, heard, autojunk=False).get_opcodes():
@@ -78,6 +76,20 @@ def compare(script, transcript, seconds, aliases, clock=None):
             where = clock[a-1][1]
         else:
             where = seconds * a / max(1, len(heard))
+        if findings is not None:
+            extra = heard[a:b]
+            if op == "delete":
+                kind = "omission"
+            elif op == "insert":
+                kind = "repeat" if heard[:a].endswith(extra) or heard[b:].startswith(extra) else "extra"
+            else:
+                kind = "substitution"
+            end = where
+            if b > a:
+                end = clock[b-1][1] if clock and b <= len(clock) and clock[b-1] else seconds*b/len(heard)
+            findings.append(dict(kind=kind, start=round(min(seconds, where), 3),
+                                 end=round(min(seconds, max(where, end)), 3),
+                                 detail=f"{expected[i:j] or '∅'} → {extra or '∅'}"))
         result.append(f"≈{min(seconds, where):.2f}s {expected[i:j] or '∅'} → {heard[a:b] or '∅'}")
     return result
 
@@ -205,15 +217,22 @@ def metrics(y):
     active = db > max(-52, np.max(db) - 35)
     changes = np.diff(np.r_[0, ~active, 0])
     starts, ends = np.where(changes == 1)[0], np.where(changes == -1)[0]
-    reasons = []
+    reasons, findings = [], []
+
+    def mark(kind, summary, start, end):
+        reasons.append(summary)
+        findings.append(dict(kind=kind, start=round(start, 3), end=round(min(end, len(y)/sr), 3)))
+
     for start, end in zip(starts, ends):
         if end - start >= 100:
-            reasons.append(f"silence {start/100:.2f}–{end/100:.2f}s")
+            mark("silence", f"silence {start/100:.2f}–{end/100:.2f}s", start/100, end/100)
     saturated = np.flatnonzero(np.abs(y) >= .999)
     if len(saturated) > 2:
-        reasons.append(f"clip {saturated[0]/sr:.2f}s")
+        # Listen around the densest cluster, not a lone earlier peak.
+        cluster = int(np.bincount(saturated // 2400).argmax())
+        mark("clip", f"clip {cluster/10:.2f}s", cluster/10, (cluster+1)/10)
     if np.mean(y[-240:] ** 2) > .0025:
-        reasons.append(f"tail {len(y)/sr:.2f}s")
+        mark("tail", f"tail {len(y)/sr:.2f}s", max(0, len(y)/sr-.01), len(y)/sr)
     # A close-miked or fast speaker may have very little silence. Require
     # spectral evidence before labelling a high energy floor as noise.
     if len(y) >= 2400:
@@ -254,7 +273,7 @@ def metrics(y):
         if np.percentile(decay, 95) < 6 and np.max(db) > -28:
             reasons.append("reverb?")
     return dict(seconds=len(y)/sr, db=float(10*np.log10(max(1e-12, np.mean(y*y)))),
-                f0=round(f0, 2), span=round(span, 2), issues=reasons,
+                f0=round(f0, 2), span=round(span, 2), issues=reasons, findings=findings, notes=[],
                 fingerprint=hashlib.sha256(y.tobytes()).hexdigest())
 
 
@@ -279,6 +298,34 @@ def make_speaker(root):
         v = model(mel.transpose(1, 2))[0].numpy().flatten()
         return v / max(1e-8, np.linalg.norm(v))
     return encode
+
+
+def check_continuity(rows, aliases):
+    # Compare only actual adjacent parent/child takes. A new scene, a gap
+    # or a different version must start a new baseline.
+    chain = []
+    errors = 0
+    for row in rows:
+        if not row.get("continued") or not chain or row.get("number") != chain[-1].get("number", -2) + 1:
+            chain = []
+            errors = 0
+        chain.append(row)
+        if "heard" in row:
+            expected, heard = [normalized(row[k], aliases) for k in ("text", "heard")]
+            ratio = difflib.SequenceMatcher(None, expected, heard, autojunk=False).ratio()
+            errors = errors + 1 if expected and ratio < .9 else 0
+            if errors >= 2:
+                row["issues"].append("consecutive ASR mismatches")
+        if len(chain) >= 4:
+            early, late = chain[:2], chain[-2:]
+            if all(r["seconds"] >= 1 and r["speed"] > 0 for r in early+late):
+                if min(r["speed"] for r in late) > 1.35 * np.mean([r["speed"] for r in early]):
+                    row["issues"].append("accelerating")
+            if all("vector" in r for r in early+late):
+                anchor = early[0]["vector"] + early[1]["vector"]
+                anchor /= max(np.linalg.norm(anchor), 1e-8)
+                if max(float(r["vector"] @ anchor) for r in late) < .65:
+                    row["issues"].append("voice drift?")
 
 
 def analyze(req):
@@ -311,7 +358,7 @@ def analyze(req):
             row["heard"] = decoded["text"].strip()
             if not row.get("text"):
                 row["text"] = row["heard"]
-            row["issues"].extend(compare(row["text"], row["heard"], row["seconds"], aliases, clock))
+            row["issues"].extend(compare(row["text"], row["heard"], row["seconds"], aliases, clock, row["findings"]))
             parts = row.get("captions", [])
             if len(parts) > 1:
                 forced = forced_cuts(asr, audio, parts) if can_time else []
@@ -320,6 +367,7 @@ def analyze(req):
             row["vector"] = encoder(y)
         row["speed"] = len(normalized(row.get("text", ""), aliases))/row["seconds"]
         groups[(row.get("role"), row.get("language"), row.get("style"))].append(row)
+    check_continuity(rows, aliases)
     for group in groups.values():
         med = {k: float(np.median([r[k] for r in group])) for k in ("f0", "span", "db", "speed")}
         vectors = [r["vector"] for r in group if "vector" in r]
@@ -334,139 +382,36 @@ def analyze(req):
             if len(group) >= 3:
                 if abs(r["db"]-med["db"]) > 7:
                     r["issues"].append("level")
-                if med["speed"] and abs(r["speed"]/med["speed"]-1) > .45:
+                if med["speed"] and r["speed"] and abs(r["speed"]/med["speed"]-1) > .45:
                     r["issues"].append("tempo")
                 if med["f0"] and r["f0"] and abs(np.log2(r["f0"]/med["f0"])) > .45:
-                    r["issues"].append("pitch")
-                if r["f0"] > 1.35*med["f0"] and r["db"] > med["db"]+4:
+                    r["notes"].append("pitch")
+                if med["f0"] and r["f0"] > 1.35*med["f0"] and r["db"] > med["db"]+4:
                     r["issues"].append("shout?")
-                if r["span"] < med["span"]*.45 and r["seconds"] >= 2:
-                    r["issues"].append("narrow pitch range")
-            # Compare pitch register, variation and tempo within this role.
-            # A high habitual pitch alone is not an expressive performance.
-            register = np.log2(max(1, r["f0"]) / max(1, med["f0"]))
-            variation = r["span"] / max(1, med["span"])
-            pace = r["speed"] / max(.1, med["speed"])
-            r["cluster"] = ("expressive" if variation > 1.2 or (variation > 1.05 and register > .2)
-                            else "dialogue" if pace > 1.05 or (register > .1 and pace > .9)
-                            else "narration")
+                if r["f0"] and r["span"] < med["span"]*.45 and r["seconds"] >= 2:
+                    r["notes"].append("narrow pitch range")
+            # Whole-take evidence is not a timestamp. Retain the original
+            # issue strings for projects and clients using the older format.
+            for kind in r["issues"] + r["notes"]:
+                if kind.startswith(("≈", "silence ", "clip ", "tail ")):
+                    continue
+                finding = dict(kind=kind, note=kind in r["notes"])
+                metric = {"level": "db", "tempo": "speed", "pitch": "f0", "narrow pitch range": "span"}.get(kind)
+                if metric:
+                    unit = {"db": "dB", "speed": "/s", "f0": "Hz", "span": "st"}[metric]
+                    finding["detail"] = f'{r[metric]:.1f} / {med[metric]:.1f} {unit}'
+                r["findings"].append(finding)
     return rows
 
 
-def near_duplicate(a, b):
-    if a == b:
-        return True
-    if 2 * min(len(a), len(b)) < .88 * (len(a) + len(b)):
-        return False
-    matcher = difflib.SequenceMatcher(None, a, b, autojunk=False)
-    return matcher.quick_ratio() >= .88 and matcher.ratio() >= .88
-
-
-def dataset(req, out):
-    rows = []
-    seen = set()
-    for row in sorted(req["rows"], key=lambda r: r["path"]):
-        if not row.get("selected") or not row.get("text", "").strip():
-            continue
-        key = normalized(row["text"], req.get("aliases", {}))
-        if not key or row["fingerprint"] in seen:
-            continue
-        # Exclude near-duplicates entirely, so transitive variants cannot leak
-        # through a random split. Keep different short replies distinct.
-        if any(near_duplicate(key, old["key"]) for old in rows):
-            continue
-        seen.add(row["fingerprint"])
-        rows.append(dict(row, key=key))
-    if len(rows) < 2:
-        raise ValueError("Select at least two distinct transcribed clips")
-    rows.sort(key=lambda r: r["fingerprint"])
-    split = max(1, len(rows)//10)
-    ref = rows[split]["path"]
-    for name, part in [("train", rows[split:]), ("val", rows[:split])]:
-        with (out / f"{name}.jsonl").open("x", encoding="utf8") as fp:
-            for r in part:
-                if hashlib.sha256(read_audio(r["path"]).tobytes()).hexdigest() != r["fingerprint"]:
-                    raise ValueError(f"Source changed: {r['path']}")
-                fp.write(json.dumps(dict(audio=r["path"], text=r["text"], ref_audio=ref,
-                                         language=req.get("language") or "Auto"), ensure_ascii=False)+"\n")
-    (out / "evaluation.json").write_text(json.dumps({
-        "seed": 1234, "temperature": .9, "texts": req["texts"],
-        "sources": [r["fingerprint"] for r in rows]}, ensure_ascii=False, indent=2), "utf8")
-    return {"train": len(rows)-split, "val": split, "seconds":sum(r["seconds"] for r in rows)}
-
-
-def train(req, root, out):
-    data = Path(req["data"])
-    scripts = root / "finetuning"
-    options = ["--init_model_path", str(root/"models/Qwen3-TTS-12Hz-1.7B-Base"),
-               "--output_model_path", str(out/"checkpoints"), "--speaker_name", req["name"],
-               "--num_epochs", str(int(req["epochs"])), "--attn_implementation", "sdpa",
-               "--batch_size", "1", "--lr", str(float(req["lr"]))]
-    if req.get("resume"):
-        options += ["--resume_adapter", req["resume"]]
-    for name in ("train", "val"):
-        coded = str(out / f"{name}.codes.jsonl")
-        options += [f"--{name}_jsonl", coded]
-        subprocess.run([sys.executable, str(scripts/"prepare_data.py"),
-                        "--tokenizer_model_path", str(root/"models/Qwen3-TTS-Tokenizer-12Hz"),
-                        "--input_jsonl", str(data/f"{name}.jsonl"), "--output_jsonl", coded],
-                       check=True, stdout=sys.stderr)
-    (out/"config.json").write_text(json.dumps(options, indent=2), "utf8")
-    loss = {}
-    with subprocess.Popen([sys.executable, "-u", str(scripts/"sft_12hz_lora.py"), *options],
-                          text=True, stdout=subprocess.PIPE) as process:
-        for line in process.stdout:
-            match = re.search(r"Epoch (\d+) \| Val Loss: ([\d.]+)", line)
-            if match:
-                loss[match[1]] = float(match[2])
-                (out/"validation.json").write_text(json.dumps(loss), "utf8")
-        if process.wait():
-            raise RuntimeError("LoRA training failed")
-    return loss
-
-
-def package(folder, out, name):
-    from safetensors.torch import load_file, save_file
-    config = json.loads((folder/"config.json").read_text("utf8"))
-    if config.get("tts_model_size") != "1b7" or len(config["talker_config"]["spk_id"]) != 1:
-        raise ValueError("Expected one trained 1.7B speaker")
-    files = {"adapter":"adapter_model.safetensors", "adapter_config":"adapter_config.json",
-             "speaker_embedding":"speaker_embedding.safetensors", "tts_config":"tts_config.json"}
-    for kind in ("adapter", "adapter_config"):
-        shutil.copyfile(folder/files[kind], out/files[kind])
-    speaker = load_file(folder/files["speaker_embedding"])["target_speaker_embedding"].float().flatten()
-    if speaker.numel() != config["talker_config"]["hidden_size"]:
-        raise ValueError("Incompatible speaker embedding")
-    save_file({"speaker_embedding": speaker}, out/files["speaker_embedding"])
-    shutil.copyfile(folder/"config.json", out/files["tts_config"])
-    manifest = dict(format=1, kind="qwen3_voice", name=name, family="qwen3_tts",
-                    model="qwen3-tts-12hz-1.7b-base", files=files, defaults={"lora_scale":1.})
-    (out/"asset.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), "utf8")
-    return manifest
-
-
 def run(req):
-    root = Path(req.get("root", "")).resolve()
-    if req.get("root") and (req.get("speaker") or req["action"] == "train"):
-        sys.path.insert(0, str(root))
-        os.environ["PYTHONPATH"] = str(root)
-    action = req["action"]
-    if action == "analyze":
-        return analyze(req)
-    if action == "train":
-        if not req.get("root") or not req.get("data") or not req["name"].strip():
-            raise ValueError("Specify Qwen3-TTS root, dataset and speaker")
-        if int(req["epochs"]) < 1 or not 0 < float(req["lr"]) < 1:
-            raise ValueError("Invalid epochs or learning rate")
-    out = Path(req["out"])
-    out.mkdir(parents=True, exist_ok=False)
-    if action == "dataset":
-        return dataset(req, out)
-    if action == "train":
-        return train(req, root, out)
-    if action == "package":
-        return package(Path(req["checkpoint"]), out, req["name"])
-    raise ValueError(action)
+    if req.get("action") != "analyze":
+        raise ValueError("Expected an audio review request")
+    if req.get("speaker"):
+        if not req.get("root"):
+            raise ValueError("Speaker comparison requires the Qwen3-TTS directory")
+        sys.path.insert(0, str(Path(req["root"]).resolve(strict=True)))
+    return analyze(req)
 
 
 if __name__ == "__main__":

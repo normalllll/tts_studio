@@ -131,7 +131,7 @@ class _ResultCardState extends ConsumerState<ResultCard> {
     final playback = ref.watch(playbackProvider);
     final active = playback.path == entry.audioPath;
     final playing = active && playback.playing;
-    final metadata = jsonObject(_decode(entry.metadataJson));
+    final metadata = jsonObject(_decode(entry.metadataJson))..remove('_codec');
     final seed = metadata['seed'];
     final summary = metadata['summary'];
     final warning = metadata['warning'];
