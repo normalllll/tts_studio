@@ -78,6 +78,21 @@ The programs are not code-signed. Windows SmartScreen may warn when you first st
 
 Setting it up without the window (models, settings, running it in the background, calling the API) is in [docs/headless.md](docs/headless.md).
 
+## Long-form dubbing
+
+1. Choose an engine and voice in Synthesis. For Qwen3-TTS, enable Semantic reference and supply a clip and its literal transcript. The star on a result card saves the entire recording or a range as an independent library asset, optionally with a Qwen style preset.
+2. In Dubbing, paste a script or use the synthesis draft. Preview independent sentences or grouped units: each row is one request, with slashes between captions. Choose a parent folder for the new project. Keep the entire generated folder and reopen `script.json`. Units snapshot the assigned settings; later changes in Synthesis do not modify them. Apply presets to multiple units at once.
+3. Generate pending units or regenerate selected, unlocked ones. Grouping by voice only reorders independent Qwen jobs, not the script. Compare takes and lock the good ones. Before splitting a recording, review the cuts; enter manual boundaries in original seconds if uncertain. Qwen continuation is confined to one request. Pure LoRA units can also explicitly borrow the previous clean take (up to 8 s, same role, voice, strength and language) as a one-off semantic reference. This does not chain or replace a fixed reference.
+4. Edit captions one per line. Sentence gaps are additional silence; a unit gap is added once, by default never after the last unit. Targets include pauses. Revise or regenerate if the tempo correction would be too large. Processed previews and exports require FFmpeg on PATH. Each export creates a new folder with a 48 kHz mono mix, numbered per-role unit and sentence WAVs and `mix.srt`. Without explicit cuts, boundaries use text weights and low-energy windows. Review them before delivery.
+
+**Align captions to speech:** choose a local Whisper model in Review and LoRA training and click Check project. Timestamp-capable models suggest cuts for unlocked multi-caption takes without existing cuts or pending text edits. For takes up to 28 seconds within the text window, the worker aligns the script to decoder attention using dynamic time warping (DTW). Longer takes use matched ASR word times. It checks text coverage, order and nearby quiet gaps. Click a time to listen. Only Use caption cuts or Apply all confident cuts changes the timeline; both support undo. Enter uncertain or missing cuts manually in original seconds. Each take keeps its own cuts.
+
+Issue times use word intervals if available and text proportions otherwise. Annotate a take as normal or abnormal; click again to clear. Labels are saved per project take. Select flagged units skips locked takes. Deselect anything you want to keep before regenerating.
+
+**Optional review and training:** expand Review and LoRA training in Dubbing. Choose a Python executable with NumPy, SciPy, SoundFile and librosa. Offline transcription also needs Transformers, PyTorch and a local Whisper model. Pronunciation aliases are JSON, e.g. `{"TTS":"tee tee ess"}`. Check project takes or a WAV directory with matching TXT transcripts. Review flags and correct text before exporting. Pitch, noise, reverb and ASR differences are indications only. Selection keeps whole clips and dataset files refer to absolute source paths.
+
+Speaker comparison and training use a local Qwen3-TTS checkout with its training dependencies (including PEFT, Accelerate and safetensors) and `models/Qwen3-TTS-12Hz-1.7B-Base`. Training also requires `models/Qwen3-TTS-Tokenizer-12Hz` and BF16-capable CUDA. Free inference memory first. Choose the folder with `train.jsonl` and `val.jsonl`. The worker uses `finetuning/prepare_data.py` and `finetuning/sft_12hz_lora.py`. Resume with an existing adapter; each run gets a new output directory. Compare `validation.json` with same-language and cross-language auditions in History before importing a checkpoint.
+
 ## What the application does
 
 - **Synthesis:** choose an engine, enter text, adjust parameters. Results are saved as WAV plus a JSON record with the engine, all parameters and the engine's metadata (such as the actual seed), and can be replayed, inspected and reused.

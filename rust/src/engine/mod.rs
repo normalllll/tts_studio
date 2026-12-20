@@ -91,6 +91,7 @@ pub struct Description {
 #[derive(Debug)]
 pub struct Synthesis {
     pub wav: Bytes,
+    pub original: Option<Bytes>,
     pub metadata: Value,
     pub params: Map<String, Value>,
     pub sample_rate: u32,
@@ -989,6 +990,7 @@ async fn exchange(
     drop(permit);
     drop(ticket);
     let _ = reply.send(result.and_then(|(wav, metadata)| {
+        let mut original = None;
         let wav = if settings::current().trim_silence {
             let trimmed = Bytes::from(crate::audio::trim_silence(&wav)?);
             let before = wav_info(&wav)?.1;
@@ -997,6 +999,9 @@ async fn exchange(
                 "studio",
                 format!("trimmed leading and trailing silence: {before:.2} s → {after:.2} s"),
             );
+            if trimmed != wav {
+                original = Some(wav);
+            }
             trimmed
         } else {
             wav
@@ -1004,6 +1009,7 @@ async fn exchange(
         let (sample_rate, duration_secs) = wav_info(&wav)?;
         Ok(Synthesis {
             wav,
+            original,
             metadata,
             params: request.params,
             sample_rate,

@@ -13,6 +13,7 @@ import 'package:tts_studio/jianying/page.dart';
 import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/library/page.dart';
 import 'package:tts_studio/logs/log_panel.dart';
+import 'package:tts_studio/production/page.dart';
 import 'package:tts_studio/settings/page.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/studio.dart' as core;
@@ -28,6 +29,7 @@ class StudioShell extends ConsumerWidget {
 
   static FrostIconData _icon(Destination destination) => switch (destination) {
     Destination.synthesis => AppIcons.synthesis,
+    Destination.production => studioIconSet.multiPage,
     Destination.engines => AppIcons.engines,
     Destination.library => AppIcons.library,
     Destination.jianying => AppIcons.jianying,
@@ -126,7 +128,8 @@ class StudioShell extends ConsumerWidget {
         ) {
           FrostToast.error(t.common.refreshFailed(error: errorText(error)));
         });
-      case Destination.synthesis ||
+      case Destination.production ||
+          Destination.synthesis ||
           Destination.jianying ||
           Destination.settings:
         break;
@@ -148,6 +151,7 @@ class DestinationPages extends ConsumerWidget {
       sizing: StackFit.expand,
       children: [
         SynthesisPage(onOpenEngines: () => go(Destination.engines)),
+        const ProductionPage(),
         const EnginesPage(),
         const LibraryPage(),
         // Jianying polls the injector and saves pending edits when it closes, so

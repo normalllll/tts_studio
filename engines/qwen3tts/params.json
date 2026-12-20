@@ -71,8 +71,8 @@
         "en": "Reference audio"
       },
       "comment": {
-        "zh": "建议 3–10 秒。搭配训练音色时只引导语气与节奏，必须提供真实转写。",
-        "en": "Use 3–10 s. With a trained voice, guides delivery and requires an accurate transcript."
+        "zh": "建议 3–10 秒。搭配训练音色时须提供真实转写。建议用同角色录音，跨角色参考可能影响口音。",
+        "en": "Use 3–10 s. With a trained voice, supply the actual transcript. A different speaker may influence accent."
       },
       "group": "voice",
       "visible_when": {

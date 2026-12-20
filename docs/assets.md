@@ -63,7 +63,7 @@ An engine derives the same identifier from the model file it has loaded and refu
 
 ## Parameter values
 
-The value of an `asset` parameter (see [engine protocol](engine-protocol.md#parameter-declarations)) is the absolute path of an asset folder. A parameter that accepts `reference` also accepts the absolute path of a WAV file, which the engine treats as reference audio without a transcript; the engine tells them apart by whether the path is a folder or a `.wav` file.
+The value of an `asset` parameter (see [engine protocol](engine-protocol.md#parameter-declarations)) is the absolute path of an asset folder. A parameter that accepts `reference` also accepts the absolute path of a WAV file, which has no built-in transcript (Qwen3 can take ref_text separately); the engine tells them apart by whether the path is a folder or a `.wav` file.
 
 ## Importing
 

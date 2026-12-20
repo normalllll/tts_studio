@@ -141,6 +141,7 @@ Studio 对每个引擎同一时间只发出一个合成请求，其余请求在 
 | `advanced` | 默认折叠 |
 | `nullable` | `null` 表示交给引擎决定，界面显示「自动」开关 |
 | `required` | 字段显示时不能为空 |
+| `omit_when_hidden` | 默认 false。为 true 时不校验或发送隐藏值。`visible_when` 支持 `{"voice":{"not":""}}` 和 `{"$or":[{"voice":""},{"semantic_reference":true}]}`。 |
 | `visible_when` | `{"mode": "clone"}` 或 `{"mode": ["clone", "auto"]}`：只有条件全部满足时才显示和校验 |
 
 各类型的附加字段：

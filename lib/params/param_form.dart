@@ -14,7 +14,7 @@ import 'package:tts_studio/library/logic.dart';
 
 /// Renders any engine's declared parameters, grouped, with defaults and
 /// comments. Values are the full set (defaults already applied).
-class ParamForm extends StatelessWidget {
+class ParamForm extends ConsumerWidget {
   const ParamForm({
     required this.specs,
     required this.groups,
@@ -51,8 +51,19 @@ class ParamForm extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final visible = specs.where((s) => s.isVisible(values)).toList();
+    if (values.containsKey('semantic_reference') && values['reference'] != '') {
+      final asset = ref
+          .watch(assetLibraryContentProvider)
+          .value
+          ?.assets
+          .where((a) => a.directory == values['reference'])
+          .firstOrNull;
+      if (asset?.text?.trim().isNotEmpty == true) {
+        visible.removeWhere((s) => s.key == 'ref_text');
+      }
+    }
     if (showAdvanced) return _sections(visible);
     final advanced = visible.where((s) => s.advanced).toList();
     final basic = _sections(visible.where((s) => !s.advanced).toList());

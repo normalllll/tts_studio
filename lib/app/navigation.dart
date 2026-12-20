@@ -4,6 +4,7 @@ import 'package:tts_studio/intl/translations.g.dart';
 /// The shell's destinations, in sidebar order.
 enum Destination {
   synthesis,
+  production,
   engines,
   library,
   jianying,
@@ -12,6 +13,7 @@ enum Destination {
 
   String get label => switch (this) {
     Destination.synthesis => t.app.synthesis,
+    Destination.production => t.production.title,
     Destination.engines => t.app.engines,
     Destination.library => t.app.library,
     Destination.jianying => t.app.jianying,

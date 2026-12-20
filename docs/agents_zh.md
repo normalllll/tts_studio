@@ -93,7 +93,9 @@ command = "D:\\TTS-Studio\\studio-mcp.exe"
 | `kinds`、`family` | 对 `asset`：接受的资产类型，以及资产必须属于的引擎家族。 |
 | `nullable` | `null` 是合法值，表示交给引擎决定。 |
 | `visible_when` | 只有列出的每个参数都取给定值之一时，该参数才适用，例如 `{"voice": ""}`。不适用时，该参数不是必填项，资产值也不做检查。 |
-| `required` | 参数必须有值。这只在 `visible_when` 满足时成立：Qwen3-TTS 的 `reference` 只在 `voice` 为空时必填。 |
+| `required` | 只在可见时要求有值。`omit_when_hidden` 为 true 时隐藏值不发送。 |
+
+Qwen3-TTS：没有 `voice` 时必须提供 `reference`。有训练音色时，只有显式设置 `"semantic_reference":true` 才使用参考，还必须有转写（优先使用资产转写，直接选 WAV 时传 `ref_text`）。不要填目标台词。`metadata.mode` 为 `clone`、`icl`、`lora` 或 `lora_icl`。
 
 ## 网关接口
 

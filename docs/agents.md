@@ -93,7 +93,9 @@ Each entry of `params` (MCP) or `describe.params` (gateway) declares one paramet
 | `kinds`, `family` | For an `asset`: the accepted asset kinds and the engine family they must belong to. |
 | `nullable` | `null` is a valid value and leaves the choice to the engine. |
 | `visible_when` | The parameter applies only while every listed parameter holds one of the given values, for example `{"voice": ""}`. While it does not apply, the parameter is not required and an asset value is not checked. |
-| `required` | The parameter must have a value. This holds only while `visible_when` is satisfied: the Qwen3-TTS `reference` is required only when `voice` is empty. |
+| `required` | Required only when visible. Hidden values are omitted if `omit_when_hidden` is true. |
+
+Qwen3-TTS requires `reference` without `voice`. With a trained voice, only explicit `"semantic_reference":true` uses a reference. This also requires its transcript (asset text takes priority; send `ref_text` with a WAV). Do not use the target line. `metadata.mode` is `clone`, `icl`, `lora` or `lora_icl`.
 
 ## Gateway API
 

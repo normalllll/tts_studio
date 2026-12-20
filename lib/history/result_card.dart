@@ -7,6 +7,7 @@ import 'package:tts_studio/app/explorer.dart';
 import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/history/logic.dart';
+import 'package:tts_studio/history/reference.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
 import 'package:tts_studio/synthesis/logic.dart' show errorText;
@@ -241,6 +242,12 @@ class _ResultCardState extends ConsumerState<ResultCard> {
                   selected: _expanded,
                   size: FrostControlSize.compact,
                   onPressed: () => setState(() => _expanded = !_expanded),
+                ),
+                FrostButton.icon(
+                  icon: AppIcons.presets,
+                  label: t.production.reference,
+                  size: FrostControlSize.compact,
+                  onPressed: () => saveReference(context, ref, entry),
                 ),
                 if (widget.onReuse case final onReuse?)
                   FrostButton.icon(

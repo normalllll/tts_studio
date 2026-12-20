@@ -90,6 +90,9 @@ class TranslationsZhCn extends Translations
   @override
   late final _Translations$settings$zh_CN settings =
       _Translations$settings$zh_CN._(_root);
+  @override
+  late final _Translations$production$zh_CN production =
+      _Translations$production$zh_CN._(_root);
 }
 
 // Path: common
@@ -1004,6 +1007,210 @@ class _Translations$settings$zh_CN extends Translations$settings$en {
   String get showSettingsFile => '打开设置文件位置';
 }
 
+// Path: production
+class _Translations$production$zh_CN extends Translations$production$en {
+  _Translations$production$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get alignHint =>
+      '指定 Whisper 后，检查项目录音会为未锁定且没有手动切点的多句段落建议字幕分界。点击秒数试听；仅主动采用后才改变导出。';
+  @override
+  String get readyCuts => '可采用的字幕对齐建议';
+  @override
+  String get verifyCuts => '低置信度，请试听并手动设置分界';
+  @override
+  String get activeCuts => '字幕分界：';
+  @override
+  String get cutHints => '建议分界：';
+  @override
+  String get acceptCuts => '采用字幕分界';
+  @override
+  String get acceptBatch => '采用全部高置信度分界';
+  @override
+  String get selectReview => '选中待复核段落';
+  @override
+  String get preview => '预览分段';
+  @override
+  String get batchVoices => '按音色排队（独立段落）';
+  @override
+  String get original => '未裁剪原音';
+  @override
+  String get title => '配音项目';
+  @override
+  String get script => '脚本与分段';
+  @override
+  String get placeholder => '粘贴脚本，留空使用合成页台词和参数';
+  @override
+  String get actor => '角色 / 风格（可选）';
+  @override
+  String get group => '连续组段';
+  @override
+  String get independent => '独立生成';
+  @override
+  String get lines => '保留换行';
+  @override
+  String get limit => '每段字数';
+  @override
+  String get newProject => '新建项目并分段';
+  @override
+  String get append => '追加台词';
+  @override
+  String get open => '打开项目';
+  @override
+  String get recent => '恢复上次项目';
+  @override
+  String get all => '全选 / 取消';
+  @override
+  String get assign => '分配当前合成参数';
+  @override
+  String get review => '待复核';
+  @override
+  String get queue => '生成未完成段落';
+  @override
+  String get batch => '重做所选';
+  @override
+  String get export => '导出 WAV 与 SRT';
+  @override
+  String get selected => '已选';
+  @override
+  String get select => '选择';
+  @override
+  String get lock => '锁定';
+  @override
+  String get locked => '已锁定';
+  @override
+  String get listen => '处理后试听';
+  @override
+  String get context => '连同前后段试听';
+  @override
+  String get edit => '编辑台词与时长';
+  @override
+  String get assisted => '借上一段语气生成一次（实验）';
+  @override
+  String get redo => '重做';
+  @override
+  String get merge => '向下合并';
+  @override
+  String get split => '拆出首句';
+  @override
+  String get ignore => '忽略提示';
+  @override
+  String get versions => '版本试听与选用';
+  @override
+  String get badRange => '时间范围无效，请检查起止位置和字幕边界';
+  @override
+  String get reference => '另存为参考音频';
+  @override
+  String get start => '起点（秒）';
+  @override
+  String get end => '终点（秒）';
+  @override
+  String get saveStyle => '同时保存为风格预设';
+  @override
+  String get duplicate => '名称已存在，请换一个名称';
+  @override
+  String get captions => '每行一条字幕';
+  @override
+  String get neighbors => '修改台词后需要重做本段。相邻段音频不变，请复听衔接。';
+  @override
+  String get cuts => '字幕分界（原音频秒数，逗号分隔）';
+  @override
+  String get estimated => '自动对齐为估计值，请复核字幕切点';
+  @override
+  String get post => '音频后处理（不改变模型语气）';
+  @override
+  String get speed => '保音高变速';
+  @override
+  String get pitch => '音高（半音）';
+  @override
+  String get sentence => '句间附加停顿（秒）';
+  @override
+  String get pause => '段间停顿（秒）';
+  @override
+  String get target => '目标秒数（0 关闭）';
+  @override
+  String get normalize => '统一响度与限峰';
+  @override
+  String get tooFar => '超出轻微变速范围，请改词或重做';
+  @override
+  String get stale => '台词已更改，请重新生成或回退';
+  @override
+  String get laboratory => '质检与 LoRA 训练（实验）';
+  @override
+  String get python => 'Python 环境中的 python.exe';
+  @override
+  String get root => '本地 Qwen3-TTS 源码与模型目录';
+  @override
+  String get whisper => 'Whisper 模型目录（选填，留空不转写）';
+  @override
+  String get speaker => '检查音色漂移';
+  @override
+  String get aliases => '读法映射（JSON，可选）';
+  @override
+  String get analyze => '检查项目录音';
+  @override
+  String get scan => '分析 WAV 文件夹';
+  @override
+  String get goal => '目标总秒数（0 不限）';
+  @override
+  String get pick => '按目标选材';
+  @override
+  String get full => '完整角色';
+  @override
+  String get narration => '自然旁白';
+  @override
+  String get dialogue => '日常交流';
+  @override
+  String get expressive => '高表现力';
+  @override
+  String get dataset => '导出训练 / 验证集';
+  @override
+  String get train => '启动训练';
+  @override
+  String get resume => '续训适配器目录（选填）';
+  @override
+  String get checkpoint => '选择检查点';
+  @override
+  String get audition => '固定台词试音';
+  @override
+  String get store => '导入音色包';
+  @override
+  String get speakerName => '说话人名称';
+  @override
+  String get evaluation => '固定试听文本（每行一句）';
+  @override
+  String get epochs => '训练轮数';
+  @override
+  String get libraryHint => '从本地 WAV 与同名 TXT 读取。质检只标记疑点；可逐条试听、校正并调整选择。';
+  @override
+  String get trainingHint => '使用本地 Qwen3-TTS 1.7B 和 12Hz 分词器。训练会占用显存，结果保存在新目录。';
+  @override
+  String get inspect => '素材筛选';
+  @override
+  String get trainTitle => '训练与检查点';
+  @override
+  String get chooseData => '选择数据集目录';
+  @override
+  String get workerFailed => '请指定可用的本地 Python 解释器';
+  @override
+  String get reviewText => '转写与校正';
+  @override
+  String get annotation => '人工标注';
+  @override
+  String get ok => '正常';
+  @override
+  String get bad => '异常';
+  @override
+  String get previous => '上一页';
+  @override
+  String get next => '下一页';
+}
+
 /// The flat map containing all translations for locale <zh-CN>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -1464,6 +1671,104 @@ extension on TranslationsZhCn {
       'settings.engineDirsHelp' => '扫描这些目录下含 engine.json 的子文件夹，多个目录用分号分隔。',
       'settings.settingsFile' => '设置文件',
       'settings.showSettingsFile' => '打开设置文件位置',
+      'production.alignHint' =>
+        '指定 Whisper 后，检查项目录音会为未锁定且没有手动切点的多句段落建议字幕分界。点击秒数试听；仅主动采用后才改变导出。',
+      'production.readyCuts' => '可采用的字幕对齐建议',
+      'production.verifyCuts' => '低置信度，请试听并手动设置分界',
+      'production.activeCuts' => '字幕分界：',
+      'production.cutHints' => '建议分界：',
+      'production.acceptCuts' => '采用字幕分界',
+      'production.acceptBatch' => '采用全部高置信度分界',
+      'production.selectReview' => '选中待复核段落',
+      'production.preview' => '预览分段',
+      'production.batchVoices' => '按音色排队（独立段落）',
+      'production.original' => '未裁剪原音',
+      'production.title' => '配音项目',
+      'production.script' => '脚本与分段',
+      'production.placeholder' => '粘贴脚本，留空使用合成页台词和参数',
+      'production.actor' => '角色 / 风格（可选）',
+      'production.group' => '连续组段',
+      'production.independent' => '独立生成',
+      'production.lines' => '保留换行',
+      'production.limit' => '每段字数',
+      'production.newProject' => '新建项目并分段',
+      'production.append' => '追加台词',
+      'production.open' => '打开项目',
+      'production.recent' => '恢复上次项目',
+      'production.all' => '全选 / 取消',
+      'production.assign' => '分配当前合成参数',
+      'production.review' => '待复核',
+      'production.queue' => '生成未完成段落',
+      'production.batch' => '重做所选',
+      'production.export' => '导出 WAV 与 SRT',
+      'production.selected' => '已选',
+      'production.select' => '选择',
+      'production.lock' => '锁定',
+      'production.locked' => '已锁定',
+      'production.listen' => '处理后试听',
+      'production.context' => '连同前后段试听',
+      'production.edit' => '编辑台词与时长',
+      'production.assisted' => '借上一段语气生成一次（实验）',
+      'production.redo' => '重做',
+      'production.merge' => '向下合并',
+      'production.split' => '拆出首句',
+      'production.ignore' => '忽略提示',
+      'production.versions' => '版本试听与选用',
+      'production.badRange' => '时间范围无效，请检查起止位置和字幕边界',
+      'production.reference' => '另存为参考音频',
+      'production.start' => '起点（秒）',
+      'production.end' => '终点（秒）',
+      'production.saveStyle' => '同时保存为风格预设',
+      'production.duplicate' => '名称已存在，请换一个名称',
+      'production.captions' => '每行一条字幕',
+      'production.neighbors' => '修改台词后需要重做本段。相邻段音频不变，请复听衔接。',
+      'production.cuts' => '字幕分界（原音频秒数，逗号分隔）',
+      'production.estimated' => '自动对齐为估计值，请复核字幕切点',
+      'production.post' => '音频后处理（不改变模型语气）',
+      'production.speed' => '保音高变速',
+      'production.pitch' => '音高（半音）',
+      'production.sentence' => '句间附加停顿（秒）',
+      'production.pause' => '段间停顿（秒）',
+      'production.target' => '目标秒数（0 关闭）',
+      'production.normalize' => '统一响度与限峰',
+      'production.tooFar' => '超出轻微变速范围，请改词或重做',
+      'production.stale' => '台词已更改，请重新生成或回退',
+      'production.laboratory' => '质检与 LoRA 训练（实验）',
+      'production.python' => 'Python 环境中的 python.exe',
+      'production.root' => '本地 Qwen3-TTS 源码与模型目录',
+      'production.whisper' => 'Whisper 模型目录（选填，留空不转写）',
+      'production.speaker' => '检查音色漂移',
+      'production.aliases' => '读法映射（JSON，可选）',
+      'production.analyze' => '检查项目录音',
+      'production.scan' => '分析 WAV 文件夹',
+      'production.goal' => '目标总秒数（0 不限）',
+      'production.pick' => '按目标选材',
+      'production.full' => '完整角色',
+      'production.narration' => '自然旁白',
+      'production.dialogue' => '日常交流',
+      'production.expressive' => '高表现力',
+      'production.dataset' => '导出训练 / 验证集',
+      'production.train' => '启动训练',
+      'production.resume' => '续训适配器目录（选填）',
+      'production.checkpoint' => '选择检查点',
+      'production.audition' => '固定台词试音',
+      'production.store' => '导入音色包',
+      'production.speakerName' => '说话人名称',
+      'production.evaluation' => '固定试听文本（每行一句）',
+      'production.epochs' => '训练轮数',
+      'production.libraryHint' => '从本地 WAV 与同名 TXT 读取。质检只标记疑点；可逐条试听、校正并调整选择。',
+      'production.trainingHint' =>
+        '使用本地 Qwen3-TTS 1.7B 和 12Hz 分词器。训练会占用显存，结果保存在新目录。',
+      'production.inspect' => '素材筛选',
+      'production.trainTitle' => '训练与检查点',
+      'production.chooseData' => '选择数据集目录',
+      'production.workerFailed' => '请指定可用的本地 Python 解释器',
+      'production.reviewText' => '转写与校正',
+      'production.annotation' => '人工标注',
+      'production.ok' => '正常',
+      'production.bad' => '异常',
+      'production.previous' => '上一页',
+      'production.next' => '下一页',
       _ => null,
     };
   }

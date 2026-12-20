@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/widgets.dart';
@@ -17,6 +18,7 @@ import 'package:tts_studio/intl/locale_preferences.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/import_dialog.dart';
 import 'package:tts_studio/library/page.dart';
+import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/jianying.dart';
@@ -40,6 +42,54 @@ void main() {
     RustLib.initMock(api: api);
   });
   tearDown(RustLib.dispose);
+
+  testWidgets('dubbing restores the active take, locks and timing editor', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('studio-script');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final project = Script(dir);
+    final line = Line(['Hello.', ' Again!'], 'test', 'Narrator', {'seed': 42});
+    line.takes.add(
+      Take('one.wav', line.text, 3, {}, {
+        'alignment': {
+          'safe': true,
+          'captions': [...line.captions],
+          'cuts': [1.75],
+        },
+      }),
+    );
+    line.choose(0);
+    project.lines.add(line);
+    project.save();
+    SharedPreferences.setMockInitialValues({
+      'production.last': project.file.path,
+    });
+    await _openStudio(tester, const Size(1360, 1000));
+    await _navigate(tester, Destination.production);
+    await tester.tap(find.text(t.production.recent));
+    await tester.pumpAndSettle();
+    expect(find.text('Hello. Again!'), findsOneWidget);
+    await tester.tap(find.text(t.production.acceptBatch));
+    await tester.pumpAndSettle();
+    expect(Script.open(project.file).lines.first.cuts, [1.75]);
+    await tester.tap(find.text(t.common.undo));
+    await tester.pumpAndSettle();
+    expect(Script.open(project.file).lines.first.cuts, isEmpty);
+    await tester.tap(find.text(t.production.lock));
+    await tester.pumpAndSettle();
+    expect(Script.open(project.file).lines.first.locked, isTrue);
+    expect(find.text(t.production.edit), findsNothing);
+    expect(find.text(t.production.acceptBatch), findsNothing);
+    await tester.tap(find.text(t.production.locked));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.production.edit));
+    await tester.pumpAndSettle();
+    expect(find.text(t.production.post), findsOneWidget);
+    await tester.tap(find.text(t.common.cancel));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Jianying opens with gateway and injector errors', (
     tester,

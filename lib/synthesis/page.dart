@@ -685,7 +685,9 @@ class _PresetMenu extends ConsumerWidget {
                   onSelected: () => replaceParamsWithUndo(
                     ref,
                     engineId,
-                    preset.params,
+                    {...preset.params}
+                      ..remove('_mix')
+                      ..remove('_preview'),
                     t.params.presetApplied(name: preset.name),
                   ),
                 ),

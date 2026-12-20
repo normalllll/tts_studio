@@ -72,6 +72,9 @@ pub fn save(
         duration_secs: synthesis.duration_secs,
         elapsed_secs: synthesis.elapsed_secs,
     };
+    if let Some(original) = &synthesis.original {
+        std::fs::write(directory.join(format!("{id}.original.wav")), original)?;
+    }
     std::fs::write(directory.join(format!("{id}.wav")), &synthesis.wav)?;
     std::fs::write(
         directory.join(format!("{id}.json")),
@@ -151,7 +154,7 @@ fn age_key(path: &std::path::Path) -> i64 {
 pub fn delete(id: &str) -> Result<()> {
     ensure!(valid_id(id), "invalid history id");
     let directory = directory();
-    for extension in ["wav", "json"] {
+    for extension in ["wav", "original.wav", "json"] {
         let path = directory.join(format!("{id}.{extension}"));
         if path.exists() {
             std::fs::remove_file(&path)

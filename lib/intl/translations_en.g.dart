@@ -80,6 +80,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
       Translations$jianying$en.internal(_root);
   late final Translations$settings$en settings =
       Translations$settings$en.internal(_root);
+  late final Translations$production$en production =
+      Translations$production$en.internal(_root);
 }
 
 // Path: common
@@ -1384,6 +1386,308 @@ class Translations$settings$en {
   String get showSettingsFile => 'Show settings file';
 }
 
+// Path: production
+class Translations$production$en {
+  Translations$production$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'With Whisper, checking the project suggests cuts for unlocked, unedited multi-caption takes. Click a time to listen. Only accepted cuts affect exports.'
+  String get alignHint =>
+      'With Whisper, checking the project suggests cuts for unlocked, unedited multi-caption takes. Click a time to listen. Only accepted cuts affect exports.';
+
+  /// en: 'Ready to align'
+  String get readyCuts => 'Ready to align';
+
+  /// en: 'Uncertain — listen and set cuts manually'
+  String get verifyCuts => 'Uncertain — listen and set cuts manually';
+
+  /// en: 'Caption cuts:'
+  String get activeCuts => 'Caption cuts:';
+
+  /// en: 'Suggested cuts:'
+  String get cutHints => 'Suggested cuts:';
+
+  /// en: 'Use caption cuts'
+  String get acceptCuts => 'Use caption cuts';
+
+  /// en: 'Apply all confident cuts'
+  String get acceptBatch => 'Apply all confident cuts';
+
+  /// en: 'Select flagged units'
+  String get selectReview => 'Select flagged units';
+
+  /// en: 'Preview groups'
+  String get preview => 'Preview groups';
+
+  /// en: 'Group independent voices'
+  String get batchVoices => 'Group independent voices';
+
+  /// en: 'Untrimmed original'
+  String get original => 'Untrimmed original';
+
+  /// en: 'Dubbing'
+  String get title => 'Dubbing';
+
+  /// en: 'Script and segmentation'
+  String get script => 'Script and segmentation';
+
+  /// en: 'Paste a script or leave blank to use the synthesis draft'
+  String get placeholder =>
+      'Paste a script or leave blank to use the synthesis draft';
+
+  /// en: 'Character / style'
+  String get actor => 'Character / style';
+
+  /// en: 'Group sentences'
+  String get group => 'Group sentences';
+
+  /// en: 'Independent'
+  String get independent => 'Independent';
+
+  /// en: 'Keep line breaks'
+  String get lines => 'Keep line breaks';
+
+  /// en: 'Unit length'
+  String get limit => 'Unit length';
+
+  /// en: 'New project'
+  String get newProject => 'New project';
+
+  /// en: 'Append'
+  String get append => 'Append';
+
+  /// en: 'Open project'
+  String get open => 'Open project';
+
+  /// en: 'Resume'
+  String get recent => 'Resume';
+
+  /// en: 'Toggle all'
+  String get all => 'Toggle all';
+
+  /// en: 'Assign synthesis settings'
+  String get assign => 'Assign synthesis settings';
+
+  /// en: 'Review'
+  String get review => 'Review';
+
+  /// en: 'Generate pending'
+  String get queue => 'Generate pending';
+
+  /// en: 'Regenerate selected'
+  String get batch => 'Regenerate selected';
+
+  /// en: 'Export WAV and SRT'
+  String get export => 'Export WAV and SRT';
+
+  /// en: 'Selected'
+  String get selected => 'Selected';
+
+  /// en: 'Select'
+  String get select => 'Select';
+
+  /// en: 'Lock'
+  String get lock => 'Lock';
+
+  /// en: 'Locked'
+  String get locked => 'Locked';
+
+  /// en: 'Processed'
+  String get listen => 'Processed';
+
+  /// en: 'With neighbors'
+  String get context => 'With neighbors';
+
+  /// en: 'Edit text and timing'
+  String get edit => 'Edit text and timing';
+
+  /// en: 'Generate using previous take once (experimental)'
+  String get assisted => 'Generate using previous take once (experimental)';
+
+  /// en: 'Regenerate'
+  String get redo => 'Regenerate';
+
+  /// en: 'Merge down'
+  String get merge => 'Merge down';
+
+  /// en: 'Split first'
+  String get split => 'Split first';
+
+  /// en: 'Dismiss'
+  String get ignore => 'Dismiss';
+
+  /// en: 'Compare and select'
+  String get versions => 'Compare and select';
+
+  /// en: 'Check the time range and subtitle boundaries'
+  String get badRange => 'Check the time range and subtitle boundaries';
+
+  /// en: 'Save as reference'
+  String get reference => 'Save as reference';
+
+  /// en: 'Start (s)'
+  String get start => 'Start (s)';
+
+  /// en: 'End (s)'
+  String get end => 'End (s)';
+
+  /// en: 'Also save a style preset'
+  String get saveStyle => 'Also save a style preset';
+
+  /// en: 'Name already in use'
+  String get duplicate => 'Name already in use';
+
+  /// en: 'One caption per line'
+  String get captions => 'One caption per line';
+
+  /// en: 'Regenerate after text changes. Check the transition to unchanged neighbors.'
+  String get neighbors =>
+      'Regenerate after text changes. Check the transition to unchanged neighbors.';
+
+  /// en: 'Caption cuts (original seconds, comma separated)'
+  String get cuts => 'Caption cuts (original seconds, comma separated)';
+
+  /// en: 'Estimated alignment — review caption boundaries'
+  String get estimated => 'Estimated alignment — review caption boundaries';
+
+  /// en: 'Post-processing, not model delivery'
+  String get post => 'Post-processing, not model delivery';
+
+  /// en: 'Tempo'
+  String get speed => 'Tempo';
+
+  /// en: 'Pitch (semitones)'
+  String get pitch => 'Pitch (semitones)';
+
+  /// en: 'Sentence gap (s)'
+  String get sentence => 'Sentence gap (s)';
+
+  /// en: 'Unit gap (s)'
+  String get pause => 'Unit gap (s)';
+
+  /// en: 'Target seconds (0 off)'
+  String get target => 'Target seconds (0 off)';
+
+  /// en: 'Normalize and limit'
+  String get normalize => 'Normalize and limit';
+
+  /// en: 'Outside ±12% — revise or regenerate'
+  String get tooFar => 'Outside ±12% — revise or regenerate';
+
+  /// en: 'Text changed — regenerate or revert'
+  String get stale => 'Text changed — regenerate or revert';
+
+  /// en: 'Review and LoRA training (experimental)'
+  String get laboratory => 'Review and LoRA training (experimental)';
+
+  /// en: 'Python interpreter'
+  String get python => 'Python interpreter';
+
+  /// en: 'Local Qwen3-TTS checkout with models'
+  String get root => 'Local Qwen3-TTS checkout with models';
+
+  /// en: 'Whisper model folder (optional)'
+  String get whisper => 'Whisper model folder (optional)';
+
+  /// en: 'Check voice drift'
+  String get speaker => 'Check voice drift';
+
+  /// en: 'Pronunciations (optional JSON)'
+  String get aliases => 'Pronunciations (optional JSON)';
+
+  /// en: 'Check project'
+  String get analyze => 'Check project';
+
+  /// en: 'Analyze WAV folder'
+  String get scan => 'Analyze WAV folder';
+
+  /// en: 'Target seconds (0 unlimited)'
+  String get goal => 'Target seconds (0 unlimited)';
+
+  /// en: 'Select by goal'
+  String get pick => 'Select by goal';
+
+  /// en: 'Full voice'
+  String get full => 'Full voice';
+
+  /// en: 'Narration'
+  String get narration => 'Narration';
+
+  /// en: 'Conversation'
+  String get dialogue => 'Conversation';
+
+  /// en: 'Expressive'
+  String get expressive => 'Expressive';
+
+  /// en: 'Export dataset'
+  String get dataset => 'Export dataset';
+
+  /// en: 'Start training'
+  String get train => 'Start training';
+
+  /// en: 'Resume adapter (optional)'
+  String get resume => 'Resume adapter (optional)';
+
+  /// en: 'Select checkpoint'
+  String get checkpoint => 'Select checkpoint';
+
+  /// en: 'Audition'
+  String get audition => 'Audition';
+
+  /// en: 'Import voice'
+  String get store => 'Import voice';
+
+  /// en: 'Speaker name'
+  String get speakerName => 'Speaker name';
+
+  /// en: 'Evaluation lines'
+  String get evaluation => 'Evaluation lines';
+
+  /// en: 'Epochs'
+  String get epochs => 'Epochs';
+
+  /// en: 'Reads WAV and matching TXT files. Review flags, audition, correct and select clips.'
+  String get libraryHint =>
+      'Reads WAV and matching TXT files. Review flags, audition, correct and select clips.';
+
+  /// en: 'Uses local 1.7B Base and 12Hz tokenizer. Training uses GPU memory and creates a new run directory.'
+  String get trainingHint =>
+      'Uses local 1.7B Base and 12Hz tokenizer. Training uses GPU memory and creates a new run directory.';
+
+  /// en: 'Clip selection'
+  String get inspect => 'Clip selection';
+
+  /// en: 'Training and checkpoints'
+  String get trainTitle => 'Training and checkpoints';
+
+  /// en: 'Choose dataset'
+  String get chooseData => 'Choose dataset';
+
+  /// en: 'Choose a local Python executable'
+  String get workerFailed => 'Choose a local Python executable';
+
+  /// en: 'Transcript'
+  String get reviewText => 'Transcript';
+
+  /// en: 'Human label'
+  String get annotation => 'Human label';
+
+  /// en: 'Acceptable'
+  String get ok => 'Acceptable';
+
+  /// en: 'Problem'
+  String get bad => 'Problem';
+
+  /// en: 'Previous'
+  String get previous => 'Previous';
+
+  /// en: 'Next'
+  String get next => 'Next';
+}
+
 /// The flat map containing all translations for locale <en>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -1880,6 +2184,105 @@ extension on Translations {
       'settings.engineDirsHelp' => 'Subfolders containing engine.json are picked up. Separate several folders with semicolons.',
       'settings.settingsFile' => 'Settings file',
       'settings.showSettingsFile' => 'Show settings file',
+      'production.alignHint' => 'With Whisper, checking the project suggests cuts for unlocked, unedited multi-caption takes. Click a time to listen. Only accepted cuts affect exports.',
+      'production.readyCuts' => 'Ready to align',
+      'production.verifyCuts' => 'Uncertain — listen and set cuts manually',
+      'production.activeCuts' => 'Caption cuts:',
+      'production.cutHints' => 'Suggested cuts:',
+      'production.acceptCuts' => 'Use caption cuts',
+      'production.acceptBatch' => 'Apply all confident cuts',
+      'production.selectReview' => 'Select flagged units',
+      'production.preview' => 'Preview groups',
+      'production.batchVoices' => 'Group independent voices',
+      'production.original' => 'Untrimmed original',
+      'production.title' => 'Dubbing',
+      'production.script' => 'Script and segmentation',
+      'production.placeholder' =>
+        'Paste a script or leave blank to use the synthesis draft',
+      'production.actor' => 'Character / style',
+      'production.group' => 'Group sentences',
+      'production.independent' => 'Independent',
+      'production.lines' => 'Keep line breaks',
+      'production.limit' => 'Unit length',
+      'production.newProject' => 'New project',
+      'production.append' => 'Append',
+      'production.open' => 'Open project',
+      'production.recent' => 'Resume',
+      'production.all' => 'Toggle all',
+      'production.assign' => 'Assign synthesis settings',
+      'production.review' => 'Review',
+      'production.queue' => 'Generate pending',
+      'production.batch' => 'Regenerate selected',
+      'production.export' => 'Export WAV and SRT',
+      'production.selected' => 'Selected',
+      'production.select' => 'Select',
+      'production.lock' => 'Lock',
+      'production.locked' => 'Locked',
+      'production.listen' => 'Processed',
+      'production.context' => 'With neighbors',
+      'production.edit' => 'Edit text and timing',
+      'production.assisted' =>
+        'Generate using previous take once (experimental)',
+      'production.redo' => 'Regenerate',
+      'production.merge' => 'Merge down',
+      'production.split' => 'Split first',
+      'production.ignore' => 'Dismiss',
+      'production.versions' => 'Compare and select',
+      'production.badRange' => 'Check the time range and subtitle boundaries',
+      'production.reference' => 'Save as reference',
+      'production.start' => 'Start (s)',
+      'production.end' => 'End (s)',
+      'production.saveStyle' => 'Also save a style preset',
+      'production.duplicate' => 'Name already in use',
+      'production.captions' => 'One caption per line',
+      'production.neighbors' => 'Regenerate after text changes. Check the transition to unchanged neighbors.',
+      'production.cuts' => 'Caption cuts (original seconds, comma separated)',
+      'production.estimated' =>
+        'Estimated alignment — review caption boundaries',
+      'production.post' => 'Post-processing, not model delivery',
+      'production.speed' => 'Tempo',
+      'production.pitch' => 'Pitch (semitones)',
+      'production.sentence' => 'Sentence gap (s)',
+      'production.pause' => 'Unit gap (s)',
+      'production.target' => 'Target seconds (0 off)',
+      'production.normalize' => 'Normalize and limit',
+      'production.tooFar' => 'Outside ±12% — revise or regenerate',
+      'production.stale' => 'Text changed — regenerate or revert',
+      'production.laboratory' => 'Review and LoRA training (experimental)',
+      'production.python' => 'Python interpreter',
+      'production.root' => 'Local Qwen3-TTS checkout with models',
+      'production.whisper' => 'Whisper model folder (optional)',
+      'production.speaker' => 'Check voice drift',
+      'production.aliases' => 'Pronunciations (optional JSON)',
+      'production.analyze' => 'Check project',
+      'production.scan' => 'Analyze WAV folder',
+      'production.goal' => 'Target seconds (0 unlimited)',
+      'production.pick' => 'Select by goal',
+      'production.full' => 'Full voice',
+      'production.narration' => 'Narration',
+      'production.dialogue' => 'Conversation',
+      'production.expressive' => 'Expressive',
+      'production.dataset' => 'Export dataset',
+      'production.train' => 'Start training',
+      'production.resume' => 'Resume adapter (optional)',
+      'production.checkpoint' => 'Select checkpoint',
+      'production.audition' => 'Audition',
+      'production.store' => 'Import voice',
+      'production.speakerName' => 'Speaker name',
+      'production.evaluation' => 'Evaluation lines',
+      'production.epochs' => 'Epochs',
+      'production.libraryHint' => 'Reads WAV and matching TXT files. Review flags, audition, correct and select clips.',
+      'production.trainingHint' => 'Uses local 1.7B Base and 12Hz tokenizer. Training uses GPU memory and creates a new run directory.',
+      'production.inspect' => 'Clip selection',
+      'production.trainTitle' => 'Training and checkpoints',
+      'production.chooseData' => 'Choose dataset',
+      'production.workerFailed' => 'Choose a local Python executable',
+      'production.reviewText' => 'Transcript',
+      'production.annotation' => 'Human label',
+      'production.ok' => 'Acceptable',
+      'production.bad' => 'Problem',
+      'production.previous' => 'Previous',
+      'production.next' => 'Next',
       _ => null,
     };
   }

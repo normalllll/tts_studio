@@ -141,6 +141,7 @@ Launch settings and synthesis parameters use the same format:
 | `advanced` | Collapsed by default |
 | `nullable` | `null` leaves the choice to the engine; the interface shows an "Auto" switch |
 | `required` | The field cannot be empty while it is shown |
+| `omit_when_hidden` | Default false. If true, hidden values are neither validated nor sent. `visible_when` supports `{"voice":{"not":""}}` and `{"$or":[{"voice":""},{"semantic_reference":true}]}`. |
 | `visible_when` | `{"mode": "clone"}` or `{"mode": ["clone", "auto"]}`: shown and validated only when all conditions hold |
 
 Additional fields per type:
