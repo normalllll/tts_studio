@@ -44,6 +44,7 @@ private:
 
     Json parameters_;
     std::string model_;
+    std::string model_revision_;
     std::shared_ptr<const qwen::Qwen3TTSAssets> assets_;
     runtime::SessionOptions options_;
     std::unique_ptr<qwen::Qwen3TTSSession> session_;

@@ -94,8 +94,16 @@ pub async fn generate(
     record: bool,
     cancel: &tokio_util::sync::CancellationToken,
 ) -> Result<(Synthesis, Option<Record>)> {
-    let synthesis = crate::engine::synthesize(engine_id, text, params, cancel).await?;
-    let saved = if record {
+    // Only the desktop project can pass a previous take. Never persist its
+    // path or codes as reusable engine settings, or broadcast codes to history.
+    let project = if source == "studio" && engine_id == "qwen3tts" {
+        params.get("_project_context")
+    } else {
+        None
+    };
+    let mut synthesis = crate::engine::synthesize(engine_id, text, params, project, cancel).await?;
+    let codes = project.and_then(|_| synthesis.metadata.as_object_mut()?.remove("_codec"));
+    let mut saved = if record {
         let name = crate::engine::installed()
             .into_iter()
             .find(|engine| engine.manifest.id == engine_id)
@@ -114,6 +122,9 @@ pub async fn generate(
     } else {
         None
     };
+    if let (Some(record), Some(codes)) = (&mut saved, codes) {
+        record.metadata["_codec"] = codes;
+    }
     Ok((synthesis, saved))
 }
 

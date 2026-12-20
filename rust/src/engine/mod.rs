@@ -871,6 +871,7 @@ pub async fn synthesize(
     id: &str,
     text: &str,
     params: &Map<String, Value>,
+    project: Option<&Value>,
     cancel: &CancellationToken,
 ) -> Result<Synthesis> {
     let text = text.trim().to_owned();
@@ -936,6 +937,7 @@ pub async fn synthesize(
             id: format!("{:032x}", rand::random::<u128>()),
             text,
             params,
+            project: project.cloned(),
         },
         permit,
         ticket,
@@ -959,6 +961,7 @@ struct Request {
     id: String,
     text: String,
     params: Map<String, Value>,
+    project: Option<Value>,
 }
 
 /// Runs one request against the engine while holding its queue slot. When
@@ -1020,9 +1023,14 @@ async fn exchange(
 }
 
 async fn call_engine(request: &Request) -> Result<(Bytes, Value)> {
+    let mut body =
+        json!({"text": request.text, "params": request.params, "request_id": request.id});
+    if let Some(project) = &request.project {
+        body["project"] = project.clone();
+    }
     let mut response = http()
         .post(format!("{}/synthesize", request.url))
-        .json(&json!({"text": request.text, "params": request.params, "request_id": request.id}))
+        .json(&body)
         .timeout(SYNTHESIS_TIMEOUT)
         .send()
         .await
@@ -1050,6 +1058,10 @@ async fn call_engine(request: &Request) -> Result<(Bytes, Value)> {
         .and_then(|value| value.to_str().ok())
         .and_then(|value| serde_json::from_str(value).ok())
         .unwrap_or_else(|| json!({}));
+    ensure!(
+        request.project.is_none() || metadata["context_scope"].is_string(),
+        "update the Qwen3-TTS engine to enable project continuation"
+    );
     ensure!(
         response
             .content_length()
@@ -1226,7 +1238,7 @@ mod tests {
         cancel: &CancellationToken,
     ) -> tokio::task::JoinHandle<Result<Synthesis>> {
         let (id, cancel) = (id.to_owned(), cancel.clone());
-        tokio::spawn(async move { synthesize(&id, "text", &Map::new(), &cancel).await })
+        tokio::spawn(async move { synthesize(&id, "text", &Map::new(), None, &cancel).await })
     }
 
     #[tokio::test(flavor = "multi_thread")]

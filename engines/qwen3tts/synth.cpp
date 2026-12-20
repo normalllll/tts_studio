@@ -117,6 +117,46 @@ Json choice(const std::string &key, const std::string &label) {
     return Json::make_object({{"value", Json::make_string(key)}, {"label", Json::make_string(label)}});
 }
 
+// A change detector for the actual loaded assets, separate from the fixed prompt cache.
+struct Scope {
+    uint64_t value = 14695981039346656037ULL;
+    void add(std::string_view data) {
+        for (unsigned char byte : data) value = (value ^ byte) * 1099511628211ULL;
+        value = (value ^ data.size()) * 1099511628211ULL;
+    }
+};
+
+// Two printable characters per 12-bit code keep a full 8 s take under 3.2 KiB.
+constexpr std::string_view digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+std::string pack(const qwen::Qwen3SpeechCodes &codes) {
+    std::string result;
+    for (auto id : codes.codes) {
+        if (id < 0 || id >= 4096) return {};
+        result += digits[id >> 6];
+        result += digits[id & 63];
+    }
+    return result;
+}
+
+qwen::Qwen3SpeechCodes unpack(const std::string &data, const qwen::Qwen3TTSConfig &config) {
+    qwen::Qwen3SpeechCodes codes;
+    const auto groups = config.talker.num_code_groups;
+    if (groups <= 0 || data.empty() || data.size() % (2 * groups) || data.size() > 200ULL * groups)
+        throw std::invalid_argument("invalid previous code shape");
+    codes.code_groups = groups;
+    codes.frames = data.size() / (2 * groups);
+    for (std::size_t i = 0; i < data.size(); i += 2) {
+        const auto hi = digits.find(data[i]), lo = digits.find(data[i + 1]);
+        if (hi == digits.npos || lo == digits.npos) throw std::invalid_argument("invalid previous code");
+        const auto id = static_cast<int32_t>(hi * 64 + lo);
+        const auto &codec = config.speech_tokenizer;
+        if (id >= (codes.codes.size() % groups ? codec.codebook_size : codec.semantic_codebook_size))
+            throw std::invalid_argument("previous code out of range");
+        codes.codes.push_back(id);
+    }
+    return codes;
+}
+
 void append_le(std::string &bytes, uint32_t value, unsigned count) {
     for (unsigned i = 0; i < count; ++i) {
         bytes.push_back(static_cast<char>(value & 0xffU));
@@ -132,6 +172,8 @@ Synthesizer::Synthesizer(const Json &settings, Json parameters)
     if (assets_->config.variant != qwen::Qwen3TTSVariant::Base) {
         throw std::invalid_argument("a Qwen3-TTS 12Hz Base model is required");
     }
+    const auto base = fs::canonical(fs::u8path(json::require_string(settings, "base_model")));
+    model_revision_ = base.u8string() + ":" + std::to_string(fs::last_write_time(base).time_since_epoch().count());
     const auto &size = assets_->config.tts_model_size;
     model_ = "qwen3-tts-12hz-" + (size == "1b7" ? std::string("1.7b") : size == "0b6" ? std::string("0.6b") : size) +
         "-base";
@@ -345,11 +387,57 @@ Synthesis Synthesizer::synthesize(
     auto &session = activate(voice, voice ? scale : 1.0F);
     qwen::Qwen3TTSGenerationControl control(static_cast<uint32_t>(seed));
     const auto ready = std::chrono::steady_clock::now();
+    const auto *project = request.find("project");
+    if (project) {
+        const auto mode = json::require_string(*project, "mode");
+        if (mode != "codes" && mode != "audio") throw std::invalid_argument("invalid project continuation");
+        Scope scope;
+        scope.add(model_revision_);
+        scope.add(language);
+        if (voice) {
+            scope.add(fs::canonical(voice->directory).u8string());
+            scope.add(json::stringify_number(scale));
+            for (auto stamp : voice->stamp) scope.add(std::to_string(stamp.time_since_epoch().count()));
+        }
+        if (input.voice) {
+            const auto &wav = *input.voice->speaker->audio;
+            scope.add(input.options.at("reference_text"));
+            scope.add(std::to_string(wav.sample_rate));
+            scope.add(std::to_string(wav.channels));
+            scope.add({reinterpret_cast<const char *>(wav.samples.data()), wav.samples.size() * sizeof(float)});
+        }
+        const auto revision = std::to_string(scope.value);
+        metadata.emplace("context_scope", Json::make_string(revision));
+        std::string used = "none";
+        if (const auto *previous = project->find("previous")) {
+            used = "reset";
+            if (revision == json::require_string(*previous, "scope") &&
+                (voice || !input.options.at("reference_text").empty())) {
+                control.previous_text = strip_utf8(json::require_string(*previous, "text"));
+                if (control.previous_text.empty() || codepoints(control.previous_text).size() > max_text)
+                    throw std::invalid_argument("invalid previous text");
+                if (mode == "codes") {
+                    control.previous_codes = unpack(json::require_string(*previous, "codes"), assets_->config);
+                } else {
+                    const auto path = fs::u8path(json::require_string(*previous, "audio"));
+                    if (fs::file_size(path) > 2 * 1024 * 1024) throw std::invalid_argument("previous WAV too large");
+                    auto wav = engine::audio::read_wav_f32(path);
+                    if (wav.sample_rate != sample_rate || wav.channels != 1 || wav.samples.empty() ||
+                        wav.samples.size() > sample_rate * 8 ||
+                        !std::all_of(wav.samples.begin(), wav.samples.end(), [](float s) { return std::isfinite(s); }))
+                        throw std::invalid_argument("expected up to 8 seconds of 24 kHz mono previous audio");
+                    control.previous_audio = runtime::AudioBuffer{sample_rate, 1, std::move(wav.samples)};
+                }
+                used = mode;
+            }
+        }
+        metadata.emplace("context_used", Json::make_string(used));
+    }
     metadata.emplace("activate_ms", Json::make_number(std::chrono::duration<double, std::milli>(ready - start).count()));
     qwen::Qwen3SpeechCodes generated;
     control.on_frame = [&](const auto &frame) {
         checkpoint();
-        if (continuation == "codes" && generated.frames <= 100) {
+        if ((project || continuation == "codes") && generated.frames <= 100) {
             generated.code_groups = static_cast<int64_t>(frame.size());
             generated.codes.insert(generated.codes.end(), frame.begin(), frame.end());
             ++generated.frames;
@@ -397,6 +485,11 @@ Synthesis Synthesizer::synthesize(
         }
     }
     checkpoint();
+    if (project && chunks.size() == 1 && capped.empty() && generated.frames > 0 &&
+        generated.frames <= 100 && result.samples.size() <= sample_rate * 8) {
+        const auto data = pack(generated);
+        if (!data.empty()) metadata.emplace("_codec", Json::make_string(data));
+    }
     if (chunks.size() > 1) metadata.emplace("chunks", Json::make_number(static_cast<double>(chunks.size())));
     if (!capped.empty()) metadata.emplace("warning", Json::make_string("chunk " + capped + " reached the length limit and may be cut off"));
     return {std::move(result), Json::make_object(std::move(metadata))};
