@@ -92,7 +92,7 @@ final class EngineStatesProvider
   }
 }
 
-String _$engineStatesHash() => r'5f36c43356ebef3e775b56438035729745ed5bde';
+String _$engineStatesHash() => r'41a6ab42d1b83195facbf490a25c6be52c3b7f2a';
 
 abstract class _$EngineStates
     extends $Notifier<Map<String, core.EngineSnapshot>> {

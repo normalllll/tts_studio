@@ -1028,6 +1028,9 @@ class Translations$models$en {
   /// en: 'Cancel installation'
   String get cancel => 'Cancel installation';
 
+  /// en: 'Keep installing'
+  String get keepInstalling => 'Keep installing';
+
   /// en: 'Cancel the installation?'
   String get cancelTitle => 'Cancel the installation?';
 
@@ -1043,6 +1046,9 @@ class Translations$models$en {
 
   /// en: 'In use'
   String get inUse => 'In use';
+
+  /// en: 'Installed'
+  String get ready => 'Installed';
 
   /// en: 'Now using $name'
   String used({required Object name}) => 'Now using ${name}';
@@ -1132,9 +1138,9 @@ class Translations$problem$en {
   /// en: 'Cancelled.'
   String get cancelled => 'Cancelled.';
 
-  /// en: 'File or folder not found: $detail'
+  /// en: 'File or folder not found: $detail. It may have been moved or deleted; choose it again.'
   String notFound({required Object detail}) =>
-      'File or folder not found: ${detail}';
+      'File or folder not found: ${detail}. It may have been moved or deleted; choose it again.';
 
   /// en: 'Windows denied access: $detail. Choose another place, or check the folder's permissions.'
   String permissionDenied({required Object detail}) =>
@@ -1148,9 +1154,9 @@ class Translations$problem$en {
   String get diskFullPlain =>
       'Not enough disk space. Free some space and try again.';
 
-  /// en: 'No download source can be reached. Check your connection, then choose Resume; what was downloaded is kept. You can also pick another source at the top right.'
+  /// en: 'No download source can be reached. Check your connection, then choose Resume; what was downloaded is kept. You can also pick another source on the Models page.'
   String get network =>
-      'No download source can be reached. Check your connection, then choose Resume; what was downloaded is kept. You can also pick another source at the top right.';
+      'No download source can be reached. Check your connection, then choose Resume; what was downloaded is kept. You can also pick another source on the Models page.';
 
   /// en: '$detail was changed or removed at the download source. Pick another source, or update TTS Studio.'
   String sourceChanged({required Object detail}) =>
@@ -1172,9 +1178,9 @@ class Translations$problem$en {
   String conversionFailed({required Object detail}) =>
       'The model could not be converted: ${detail}. Try again; if it keeps failing, cancel the installation and download again.';
 
-  /// en: '$detail is not a GGUF model file.'
+  /// en: '$detail is not a GGUF model file. Choose a .gguf model, or download one on the Models page.'
   String notAModel({required Object detail}) =>
-      '${detail} is not a GGUF model file.';
+      '${detail} is not a GGUF model file. Choose a .gguf model, or download one on the Models page.';
 
   /// en: '$detail was made for another program and does not work here. Choose a model downloaded by TTS Studio.'
   String foreignModel({required Object detail}) =>
@@ -1188,17 +1194,17 @@ class Translations$problem$en {
   String wrongEngine({required Object detail}) =>
       'This model belongs to another engine: ${detail}. Choose it under that engine.';
 
-  /// en: 'This version of the model is not supported: $detail.'
+  /// en: 'This version of the model is not supported: $detail. Install one that the Models page lists.'
   String unusableVariant({required Object detail}) =>
-      'This version of the model is not supported: ${detail}.';
+      'This version of the model is not supported: ${detail}. Install one that the Models page lists.';
 
   /// en: '$detail is missing. Choose the complete folder the training software saved.'
   String missingFile({required Object detail}) =>
       '${detail} is missing. Choose the complete folder the training software saved.';
 
-  /// en: '$detail is missing. It holds the speaker's voice, which the LoRA alone cannot restore.'
+  /// en: '$detail is missing. It holds the speaker's voice, which the LoRA alone cannot restore. The training project's environment can extract it again.'
   String missingSpeakerEmbedding({required Object detail}) =>
-      '${detail} is missing. It holds the speaker\'s voice, which the LoRA alone cannot restore.';
+      '${detail} is missing. It holds the speaker\'s voice, which the LoRA alone cannot restore. The training project\'s environment can extract it again.';
 
   /// en: '$detail is damaged or incomplete. Use another checkpoint, or copy it again.'
   String damagedFile({required Object detail}) =>
@@ -1216,29 +1222,29 @@ class Translations$problem$en {
   String get baseModelFolder =>
       'This is an original base model, not a training result. Choose the folder your training was saved in.';
 
-  /// en: 'It was trained on $detail, which TTS Studio does not support.'
+  /// en: 'It was trained on $detail, which TTS Studio does not support. Train on a supported model instead.'
   String unsupportedVersion({required Object detail}) =>
-      'It was trained on ${detail}, which TTS Studio does not support.';
+      'It was trained on ${detail}, which TTS Studio does not support. Train on a supported model instead.';
 
-  /// en: '$detail is not a voice LoRA that TTS Studio supports.'
+  /// en: '$detail is not a voice LoRA that TTS Studio supports. Choose a training result of Qwen3-TTS, IndexTTS or Irodori-TTS.'
   String unknownLora({required Object detail}) =>
-      '${detail} is not a voice LoRA that TTS Studio supports.';
+      '${detail} is not a voice LoRA that TTS Studio supports. Choose a training result of Qwen3-TTS, IndexTTS or Irodori-TTS.';
 
-  /// en: 'No training result was recognized here: $detail'
+  /// en: 'No training result was recognized here: $detail. Choose the folder your training software saves to, or the one above it.'
   String notTrainingResult({required Object detail}) =>
-      'No training result was recognized here: ${detail}';
+      'No training result was recognized here: ${detail}. Choose the folder your training software saves to, or the one above it.';
 
-  /// en: 'The base model does not match: by its files, this belongs to $detail.'
+  /// en: 'The base model does not match: by its files, this belongs to $detail. Choose that model.'
   String baseMismatch({required Object detail}) =>
-      'The base model does not match: by its files, this belongs to ${detail}.';
+      'The base model does not match: by its files, this belongs to ${detail}. Choose that model.';
 
   /// en: 'The files do not have the structure of $detail. Choose the model that was used for training.'
   String structureMismatch({required Object detail}) =>
       'The files do not have the structure of ${detail}. Choose the model that was used for training.';
 
-  /// en: 'The configuration has a problem: $detail'
+  /// en: 'The configuration has a problem: $detail. Use another checkpoint, or copy the whole folder again.'
   String invalidConfig({required Object detail}) =>
-      'The configuration has a problem: ${detail}';
+      'The configuration has a problem: ${detail}. Use another checkpoint, or copy the whole folder again.';
 
   /// en: 'The LoRA strength must be between 0 and $detail.'
   String invalidScale({required Object detail}) =>
@@ -1260,21 +1266,21 @@ class Translations$problem$en {
   String modulesMissing({required Object detail}) =>
       'This environment lacks ${detail}. Choose the one used for training; TTS Studio does not install anything into it.';
 
-  /// en: '$detail holds more than weights, so it was not opened for safety.'
+  /// en: '$detail holds more than weights, so it was not opened for safety. Save it as safetensors in the training software, or use another checkpoint.'
   String unsafePytorchFile({required Object detail}) =>
-      '${detail} holds more than weights, so it was not opened for safety.';
+      '${detail} holds more than weights, so it was not opened for safety. Save it as safetensors in the training software, or use another checkpoint.';
 
-  /// en: 'This folder is not the original Qwen3-TTS Base model: $detail'
+  /// en: 'This folder is not the original Qwen3-TTS Base model: $detail. Choose the Base model folder used for training.'
   String baseFolderUnusable({required Object detail}) =>
-      'This folder is not the original Qwen3-TTS Base model: ${detail}';
+      'This folder is not the original Qwen3-TTS Base model: ${detail}. Choose the Base model folder used for training.';
 
-  /// en: 'This audio cannot be used: $detail'
+  /// en: 'This audio cannot be used: $detail. Choose the WAV recording used for training.'
   String audioUnusable({required Object detail}) =>
-      'This audio cannot be used: ${detail}';
+      'This audio cannot be used: ${detail}. Choose the WAV recording used for training.';
 
-  /// en: 'The export failed: $detail. Details are in the user/logs folder.'
+  /// en: 'The export failed: $detail. Try another Python environment; details are in the user/logs folder.'
   String exportFailed({required Object detail}) =>
-      'The export failed: ${detail}. Details are in the user/logs folder.';
+      'The export failed: ${detail}. Try another Python environment; details are in the user/logs folder.';
 }
 
 // Path: training
@@ -1538,6 +1544,9 @@ class Translations$guide$en {
   /// en: 'Recommended'
   String get recommended => 'Recommended';
 
+  /// en: 'Separate control of the emotion'
+  String get emotion => 'Separate control of the emotion';
+
   /// en: '$name cannot be downloaded here yet. Choose a GGUF file you have.'
   String noDownload({required Object name}) =>
       '${name} cannot be downloaded here yet. Choose a GGUF file you have.';
@@ -1591,8 +1600,9 @@ class Translations$guide$en {
   /// en: 'Generating'
   String get generating => 'Generating';
 
-  /// en: 'It works! From now on, type any text here to hear it.'
-  String get success => 'It works! From now on, type any text here to hear it.';
+  /// en: 'It works! From now on, type any text on the Synthesis page to hear it.'
+  String get success =>
+      'It works! From now on, type any text on the Synthesis page to hear it.';
 
   /// en: 'Play again'
   String get again => 'Play again';
@@ -2871,6 +2881,7 @@ extension on Translations {
           'models.resume' => 'Resume',
           'models.pause' => 'Pause',
           'models.cancel' => 'Cancel installation',
+          'models.keepInstalling' => 'Keep installing',
           'models.cancelTitle' => 'Cancel the installation?',
           'models.cancelMessage' => ({
             required Object size,
@@ -2878,6 +2889,7 @@ extension on Translations {
           'models.retry' => 'Retry',
           'models.use' => 'Use',
           'models.inUse' => 'In use',
+          'models.ready' => 'Installed',
           'models.used' => ({required Object name}) => 'Now using ${name}',
           'models.usedRestart' => ({
             required Object name,
@@ -2924,7 +2936,7 @@ extension on Translations {
           'problem.cancelled' => 'Cancelled.',
           'problem.notFound' => ({
             required Object detail,
-          }) => 'File or folder not found: ${detail}',
+          }) => 'File or folder not found: ${detail}. It may have been moved or deleted; choose it again.',
           'problem.permissionDenied' => ({
             required Object detail,
           }) => 'Windows denied access: ${detail}. Choose another place, or check the folder\'s permissions.',
@@ -2934,7 +2946,7 @@ extension on Translations {
           }) => 'Not enough disk space: ${needed} needed, ${available} free. Free some space, then choose Resume.',
           'problem.diskFullPlain' =>
             'Not enough disk space. Free some space and try again.',
-          'problem.network' => 'No download source can be reached. Check your connection, then choose Resume; what was downloaded is kept. You can also pick another source at the top right.',
+          'problem.network' => 'No download source can be reached. Check your connection, then choose Resume; what was downloaded is kept. You can also pick another source on the Models page.',
           'problem.sourceChanged' => ({
             required Object detail,
           }) => '${detail} was changed or removed at the download source. Pick another source, or update TTS Studio.',
@@ -2952,7 +2964,7 @@ extension on Translations {
           }) => 'The model could not be converted: ${detail}. Try again; if it keeps failing, cancel the installation and download again.',
           'problem.notAModel' => ({
             required Object detail,
-          }) => '${detail} is not a GGUF model file.',
+          }) => '${detail} is not a GGUF model file. Choose a .gguf model, or download one on the Models page.',
           'problem.foreignModel' => ({
             required Object detail,
           }) => '${detail} was made for another program and does not work here. Choose a model downloaded by TTS Studio.',
@@ -2964,13 +2976,13 @@ extension on Translations {
           }) => 'This model belongs to another engine: ${detail}. Choose it under that engine.',
           'problem.unusableVariant' => ({
             required Object detail,
-          }) => 'This version of the model is not supported: ${detail}.',
+          }) => 'This version of the model is not supported: ${detail}. Install one that the Models page lists.',
           'problem.missingFile' => ({
             required Object detail,
           }) => '${detail} is missing. Choose the complete folder the training software saved.',
           'problem.missingSpeakerEmbedding' => ({
             required Object detail,
-          }) => '${detail} is missing. It holds the speaker\'s voice, which the LoRA alone cannot restore.',
+          }) => '${detail} is missing. It holds the speaker\'s voice, which the LoRA alone cannot restore. The training project\'s environment can extract it again.',
           'problem.damagedFile' => ({
             required Object detail,
           }) => '${detail} is damaged or incomplete. Use another checkpoint, or copy it again.',
@@ -2981,22 +2993,22 @@ extension on Translations {
           'problem.baseModelFolder' => 'This is an original base model, not a training result. Choose the folder your training was saved in.',
           'problem.unsupportedVersion' => ({
             required Object detail,
-          }) => 'It was trained on ${detail}, which TTS Studio does not support.',
+          }) => 'It was trained on ${detail}, which TTS Studio does not support. Train on a supported model instead.',
           'problem.unknownLora' => ({
             required Object detail,
-          }) => '${detail} is not a voice LoRA that TTS Studio supports.',
+          }) => '${detail} is not a voice LoRA that TTS Studio supports. Choose a training result of Qwen3-TTS, IndexTTS or Irodori-TTS.',
           'problem.notTrainingResult' => ({
             required Object detail,
-          }) => 'No training result was recognized here: ${detail}',
+          }) => 'No training result was recognized here: ${detail}. Choose the folder your training software saves to, or the one above it.',
           'problem.baseMismatch' => ({
             required Object detail,
-          }) => 'The base model does not match: by its files, this belongs to ${detail}.',
+          }) => 'The base model does not match: by its files, this belongs to ${detail}. Choose that model.',
           'problem.structureMismatch' => ({
             required Object detail,
           }) => 'The files do not have the structure of ${detail}. Choose the model that was used for training.',
           'problem.invalidConfig' => ({
             required Object detail,
-          }) => 'The configuration has a problem: ${detail}',
+          }) => 'The configuration has a problem: ${detail}. Use another checkpoint, or copy the whole folder again.',
           'problem.invalidScale' => ({
             required Object detail,
           }) => 'The LoRA strength must be between 0 and ${detail}.',
@@ -3014,16 +3026,16 @@ extension on Translations {
           }) => 'This environment lacks ${detail}. Choose the one used for training; TTS Studio does not install anything into it.',
           'problem.unsafePytorchFile' => ({
             required Object detail,
-          }) => '${detail} holds more than weights, so it was not opened for safety.',
+          }) => '${detail} holds more than weights, so it was not opened for safety. Save it as safetensors in the training software, or use another checkpoint.',
           'problem.baseFolderUnusable' => ({
             required Object detail,
-          }) => 'This folder is not the original Qwen3-TTS Base model: ${detail}',
+          }) => 'This folder is not the original Qwen3-TTS Base model: ${detail}. Choose the Base model folder used for training.',
           'problem.audioUnusable' => ({
             required Object detail,
-          }) => 'This audio cannot be used: ${detail}',
+          }) => 'This audio cannot be used: ${detail}. Choose the WAV recording used for training.',
           'problem.exportFailed' => ({
             required Object detail,
-          }) => 'The export failed: ${detail}. Details are in the user/logs folder.',
+          }) => 'The export failed: ${detail}. Try another Python environment; details are in the user/logs folder.',
           'training.fromProject' => 'From a training project…',
           'training.fromFile' => 'From a file (.zip, .safetensors)…',
           'training.chooseProject' =>
@@ -3116,6 +3128,7 @@ extension on Translations {
           'guide.modelUnknown' => 'Not sure? Choose the training folder first; TTS Studio reads it from the files where it can.',
           'guide.identify' => 'Read it from the training folder',
           'guide.recommended' => 'Recommended',
+          'guide.emotion' => 'Separate control of the emotion',
           'guide.noDownload' => ({
             required Object name,
           }) => '${name} cannot be downloaded here yet. Choose a GGUF file you have.',
@@ -3136,8 +3149,7 @@ extension on Translations {
             'The first start reads the whole model, which takes a moment.',
           'guide.starting' => 'Starting the engine',
           'guide.generating' => 'Generating',
-          'guide.success' =>
-            'It works! From now on, type any text here to hear it.',
+          'guide.success' => 'It works! From now on, type any text on the Synthesis page to hear it.',
           'guide.again' => 'Play again',
           'guide.finish' => 'Start using it',
           'guide.needModel' => 'Finish step 1 first: prepare a model',
@@ -3253,12 +3265,12 @@ extension on Translations {
           'settings.tooLight' => 'This color is too light to use in light mode',
           'settings.tooDark' => 'This color is too dark to use in dark mode',
           'settings.customLight' => 'Custom light accent',
-          'settings.customDark' => 'Custom dark accent',
-          'settings.useDefault' => 'Use default',
-          'settings.applyAnyway' => 'Apply anyway',
           _ => null,
         } ??
         switch (path) {
+          'settings.customDark' => 'Custom dark accent',
+          'settings.useDefault' => 'Use default',
+          'settings.applyAnyway' => 'Apply anyway',
           'settings.preview' => 'Preview',
           'settings.buttonPreview' => 'Button preview',
           'settings.hue' => 'Hue',

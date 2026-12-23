@@ -13,6 +13,8 @@ import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/engines/selection.dart';
 import 'package:tts_studio/engines/start.dart';
 import 'package:tts_studio/engines/status.dart';
+import 'package:tts_studio/guide/logic.dart';
+import 'package:tts_studio/guide/view.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/history/result_card.dart';
 import 'package:tts_studio/intl/translations.g.dart';
@@ -71,6 +73,7 @@ class SynthesisPage extends ConsumerWidget {
         ),
       );
     }
+    if (ref.watch(guideProvider).active) return const GuideView();
     final engineId = engines.any((e) => e.id == draft.engineId)
         ? draft.engineId!
         : engines.first.id;

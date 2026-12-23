@@ -59,6 +59,7 @@ class ModelTile extends ConsumerWidget {
           ),
         ),
         confirmLabel: t.models.cancel,
+        cancelLabel: t.models.keepInstalling,
       );
       if (!confirmed) return;
     }
@@ -159,7 +160,9 @@ class ModelTile extends ConsumerWidget {
           children: [
             FrostText(model.name, role: FrostTextRole.rowTitle),
             if (inUse)
-              FrostBadge(label: t.models.inUse, tone: FrostBadgeTone.positive),
+              FrostBadge(label: t.models.inUse, tone: FrostBadgeTone.positive)
+            else if (installed)
+              FrostBadge(label: t.models.ready),
           ],
         ),
         const SizedBox(height: FrostGap.inline),

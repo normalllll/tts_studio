@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/src/rust/api/assets.dart' as core;
+import 'package:tts_studio/training/voice.dart' show baseModelName;
 
 part 'logic.g.dart';
 
@@ -90,7 +91,7 @@ String assetSummary(core.AssetEntry asset, {bool kind = true}) => [
     assetFamilies[family] ?? family
   else
     t.common.shared,
-  ?asset.model,
+  if (asset.model case final model?) baseModelName(model),
   if (asset.language case final language?) assetLanguages[language] ?? language,
 ].join(' · ');
 

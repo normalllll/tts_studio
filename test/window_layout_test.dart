@@ -563,6 +563,87 @@ void main() {
     expect(find.text(t.models.converting), findsOneWidget);
   });
 
+  testWidgets('without a usable model the guide leads to a voice', (
+    tester,
+  ) async {
+    const missing = EngineModel(
+      engineId: 'test',
+      setting: 'model',
+      path: 'C:/other.gguf',
+      problem: Problem(code: ProblemCode.notFound, detail: 'C:/other.gguf'),
+    );
+    api
+      ..models = [_model()]
+      ..engineModels = [missing];
+    await _openStudio(tester, const Size(1360, 1600));
+    expect(find.text(t.guide.title), findsWidgets);
+    await tester.tap(find.text(t.guide.trained));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Irodori-TTS v5 Small'));
+    await tester.pumpAndSettle();
+    expect(find.text(t.guide.needModel), findsOneWidget);
+    await tester.tap(find.text(t.models.install));
+    expect(api.modelActions, ['install irodori-v5-small']);
+
+    // The engine without a usable model takes the installed one.
+    api.modelEvents.add(_model(phase: ModelPhase.installed));
+    await tester.pumpAndSettle();
+    expect(jsonDecode(api.savedSettings.last)['engines']['test']['settings'], {
+      'model': 'C:/Studio/models/irodori-tts-v5-small.gguf',
+    });
+    expect(find.text(t.guide.needVoice), findsOneWidget);
+
+    await tester.tap(find.text(t.guide.skip).last);
+    await tester.pumpAndSettle();
+    expect(find.text(t.synthesis.recent), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(jsonDecode(prefs.getString('guide')!)['done'], isTrue);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('the guide speaks with a recording and shows the outcome', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'guide': jsonEncode({
+        'active': true,
+        'purpose': 'recording',
+        'base': 'irodori-v5-small',
+        'reference': 'reference',
+      }),
+    });
+    api
+      ..models = [_model(phase: ModelPhase.installed)]
+      ..engineModels = const [
+        EngineModel(
+          engineId: 'test',
+          setting: 'model',
+          path: 'C:/Studio/models/irodori-tts-v5-small.gguf',
+          baseModel: 'irodori-v5-small',
+        ),
+      ];
+    await _openStudio(tester, const Size(1280, 860));
+    final listen = find.text(t.guide.listen);
+    await tester.ensureVisible(listen);
+    await tester.pumpAndSettle();
+    await tester.tap(listen);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(api.requestParams.last['clip'], _assetPath);
+    api.response.completeError('engine failed');
+    await tester.pumpAndSettle();
+    expect(find.text('engine failed').hitTestable(), findsWidgets);
+
+    await tester.tap(listen);
+    await tester.pump(const Duration(milliseconds: 200));
+    api.response.complete(const SynthesisOutcome(entry: _spoken));
+    await tester.pumpAndSettle();
+    expect(find.text(t.guide.success).hitTestable(), findsOneWidget);
+    await tester.tap(find.text(t.guide.finish));
+    await tester.pumpAndSettle();
+    expect(find.text(t.synthesis.recent), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   testWidgets('an empty library says how to add assets', (tester) async {
     api.assets = const [];
     api.assetProblems = const [];
@@ -640,6 +721,21 @@ void main() {
     );
   });
 }
+
+const _spoken = HistoryEntry(
+  id: 'spoken',
+  createdMs: 0,
+  source: 'studio',
+  engineId: 'test',
+  engineName: 'Test',
+  text: 'こんにちは。',
+  paramsJson: '{}',
+  metadataJson: '{}',
+  audioPath: 'C:/Studio/user/outputs/spoken.wav',
+  sampleRate: 24000,
+  durationSecs: 2,
+  elapsedSecs: 1,
+);
 
 ModelEntry _model({
   String id = 'irodori-v5-small',
@@ -774,6 +870,10 @@ Future<void> _navigate(WidgetTester tester, Destination destination) async {
 
 class _SilentPlayback extends Playback {
   static List<ReviewClip> last = const [];
+
+  @override
+  Future<void> play(String path) async {}
+
   @override
   Future<void> review(List<ReviewClip> clips) async {
     last = clips;
@@ -792,6 +892,7 @@ class _StudioApi implements RustLibApi {
       '"output_dir":"$_longPath","engine_dirs":["$_longPath"]}';
 
   final words = <String>[];
+  final requestParams = <Map<String, Object?>>[];
   late Completer<SynthesisOutcome> response;
   @override
   Future<SynthesisOutcome> crateApiEnginesSynthesize({
@@ -801,6 +902,7 @@ class _StudioApi implements RustLibApi {
     required String paramsJson,
   }) {
     words.add(text);
+    requestParams.add(jsonDecode(paramsJson) as Map<String, Object?>);
     response = Completer<SynthesisOutcome>();
     return response.future;
   }

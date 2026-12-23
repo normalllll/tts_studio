@@ -76,7 +76,8 @@ class ModelsPage extends ConsumerWidget {
       controls: [
         FrostToolbarItem.menu(
           label: t.models.source,
-          valueLabel: source.isEmpty ? t.models.sourceAuto : sourceName(source),
+          valueLabel:
+              '${t.models.source} · ${source.isEmpty ? t.models.sourceAuto : sourceName(source)}',
           priority: FrostToolbarPriority.high,
           entries: [
             FrostMenuAction(

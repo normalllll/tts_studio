@@ -9,6 +9,8 @@ import 'package:frost_ui/frost_ui.dart';
 import 'package:tts_studio/app/explorer.dart';
 import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/app/logic.dart';
+import 'package:tts_studio/app/navigation.dart';
+import 'package:tts_studio/guide/logic.dart';
 import 'package:tts_studio/intl/locale_preferences.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/params/param_form.dart';
@@ -227,6 +229,24 @@ class _Appearance extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        FrostGroupedSection(
+          children: [
+            FrostListRow(
+              title: t.guide.reopen,
+              subtitle: FrostRowSubtitle(t.guide.reopenHint),
+              trailing: FrostButton.outlined(
+                label: t.guide.open,
+                onPressed: () {
+                  ref.read(guideProvider.notifier).open();
+                  ref
+                      .read(destinationProvider.notifier)
+                      .go(Destination.synthesis);
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: FrostGap.section),
         FrostGroupedSection(
           children: [
             _OptionsRow(

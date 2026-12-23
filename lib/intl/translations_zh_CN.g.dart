@@ -773,6 +773,8 @@ class _Translations$models$zh_CN extends Translations$models$en {
   @override
   String get cancel => '取消安装';
   @override
+  String get keepInstalling => '继续安装';
+  @override
   String get cancelTitle => '取消安装？';
   @override
   String cancelMessage({required Object size}) =>
@@ -784,6 +786,8 @@ class _Translations$models$zh_CN extends Translations$models$en {
   @override
   String get inUse => '正在使用';
   @override
+  String get ready => '已安装';
+  @override
   String used({required Object name}) => '已改用 ${name}';
   @override
   String usedRestart({required Object name}) => '已改用 ${name}，重新启动引擎后生效';
@@ -793,10 +797,10 @@ class _Translations$models$zh_CN extends Translations$models$en {
   String get queued => '排队中，等前一个模型装好';
   @override
   String downloading({
-    required Object source,
     required Object done,
     required Object total,
-  }) => '正在从${source}下载 ${done} / ${total}';
+    required Object source,
+  }) => '正在下载 ${done} / ${total}（${source}）';
   @override
   String get connecting => '正在连接下载源';
   @override
@@ -848,7 +852,8 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   @override
   String get cancelled => '已取消。';
   @override
-  String notFound({required Object detail}) => '找不到文件或文件夹：${detail}';
+  String notFound({required Object detail}) =>
+      '找不到文件或文件夹：${detail}。它可能已被移动或删除，请重新选择。';
   @override
   String permissionDenied({required Object detail}) =>
       'Windows 不允许访问：${detail}。请换一个位置，或检查文件夹权限。';
@@ -858,7 +863,7 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   @override
   String get diskFullPlain => '磁盘空间不足。请清理磁盘后重试。';
   @override
-  String get network => '连不上下载源。请检查网络后点「继续」，已下载的部分会保留；也可以在右上角换一个下载源。';
+  String get network => '连不上下载源。请检查网络后点「继续」，已下载的部分会保留；也可以在「模型」页换一个下载源。';
   @override
   String sourceChanged({required Object detail}) =>
       '下载源上的 ${detail} 已被改动或移除。请换一个下载源，或更新 TTS Studio。';
@@ -875,7 +880,8 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   String conversionFailed({required Object detail}) =>
       '模型转换失败：${detail}。请重试；仍然失败时取消安装后重新下载。';
   @override
-  String notAModel({required Object detail}) => '${detail} 不是 GGUF 模型文件。';
+  String notAModel({required Object detail}) =>
+      '${detail} 不是 GGUF 模型文件。请选择扩展名为 .gguf 的模型，或在「模型」页下载。';
   @override
   String foreignModel({required Object detail}) =>
       '${detail} 是为别的程序制作的模型，这里用不了。请选择本软件下载的模型。';
@@ -886,13 +892,14 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   String wrongEngine({required Object detail}) =>
       '这个模型属于另一个引擎：${detail}。请到对应的引擎下选择。';
   @override
-  String unusableVariant({required Object detail}) => '不支持这个版本的模型：${detail}。';
+  String unusableVariant({required Object detail}) =>
+      '不支持这个版本的模型：${detail}。请在「模型」页安装列出的版本。';
   @override
   String missingFile({required Object detail}) =>
       '缺少文件 ${detail}。请选择训练软件保存的完整文件夹。';
   @override
   String missingSpeakerEmbedding({required Object detail}) =>
-      '缺少 ${detail}。这个文件记录了说话人的音色，只有 LoRA 无法还原声音。';
+      '缺少 ${detail}。这个文件记录了说话人的音色，只有 LoRA 无法还原声音。可以用训练项目的环境重新提取。';
   @override
   String damagedFile({required Object detail}) =>
       '${detail} 已损坏或不完整。请换一个检查点，或重新复制。';
@@ -905,19 +912,22 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   String get baseModelFolder => '这是原版底模，不是训练结果。请选择保存训练结果的文件夹。';
   @override
   String unsupportedVersion({required Object detail}) =>
-      '它是用 ${detail} 训练的，本软件不支持这个版本。';
+      '它是用 ${detail} 训练的，本软件不支持这个版本。请在支持的模型上重新训练。';
   @override
-  String unknownLora({required Object detail}) => '${detail} 不是本软件支持的语音 LoRA。';
+  String unknownLora({required Object detail}) =>
+      '${detail} 不是本软件支持的语音 LoRA。请确认选的是 Qwen3-TTS、IndexTTS 或 Irodori-TTS 的训练结果。';
   @override
   String notTrainingResult({required Object detail}) =>
-      '这里没有能识别的训练结果：${detail}';
+      '这里没有能识别的训练结果：${detail}。请选择训练软件保存结果的文件夹，或它的上级文件夹。';
   @override
-  String baseMismatch({required Object detail}) => '底模对不上：从文件看，它属于 ${detail}。';
+  String baseMismatch({required Object detail}) =>
+      '底模对不上：从文件看，它属于 ${detail}。请改选这个模型。';
   @override
   String structureMismatch({required Object detail}) =>
       '文件结构与 ${detail} 不符，请选择训练时实际使用的模型。';
   @override
-  String invalidConfig({required Object detail}) => '配置内容有问题：${detail}';
+  String invalidConfig({required Object detail}) =>
+      '配置内容有问题：${detail}。请换一个检查点，或重新复制整个文件夹。';
   @override
   String invalidScale({required Object detail}) =>
       'LoRA 强度要在 0 到 ${detail} 之间。';
@@ -935,15 +945,16 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
       '这个环境缺少 ${detail}。请选择训练时使用的环境；本软件不会往里面安装任何东西。';
   @override
   String unsafePytorchFile({required Object detail}) =>
-      '${detail} 里除了权重还有别的内容，为安全起见没有打开。';
+      '${detail} 里除了权重还有别的内容，为安全起见没有打开。请在训练软件里改存为 safetensors 格式，或换一个检查点。';
   @override
   String baseFolderUnusable({required Object detail}) =>
-      '这个文件夹不是 Qwen3-TTS 的原版 Base 模型：${detail}';
+      '这个文件夹不是 Qwen3-TTS 的原版 Base 模型：${detail}。请选择训练时用的 Base 模型文件夹。';
   @override
-  String audioUnusable({required Object detail}) => '这段音频无法使用：${detail}';
+  String audioUnusable({required Object detail}) =>
+      '这段音频无法使用：${detail}。请选择训练时用的 WAV 录音。';
   @override
   String exportFailed({required Object detail}) =>
-      '导出失败：${detail}。完整信息在 user/logs 文件夹中。';
+      '导出失败：${detail}。请换一个 Python 环境重试；完整信息在 user/logs 文件夹中。';
 }
 
 // Path: training
@@ -1125,6 +1136,8 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get recommended => '推荐';
   @override
+  String get emotion => '可以单独控制情感';
+  @override
   String noDownload({required Object name}) =>
       '软件内暂时不能下载 ${name}，请选择你已有的 GGUF 文件。';
   @override
@@ -1158,7 +1171,7 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get generating => '正在生成';
   @override
-  String get success => '成功了！以后在这里输入文字就能生成。';
+  String get success => '成功了！以后在「合成」页输入文字就能生成。';
   @override
   String get again => '再听一次';
   @override
@@ -2094,6 +2107,7 @@ extension on TranslationsZhCn {
           'models.resume' => '继续',
           'models.pause' => '暂停',
           'models.cancel' => '取消安装',
+          'models.keepInstalling' => '继续安装',
           'models.cancelTitle' => '取消安装？',
           'models.cancelMessage' => ({
             required Object size,
@@ -2101,6 +2115,7 @@ extension on TranslationsZhCn {
           'models.retry' => '重试',
           'models.use' => '使用',
           'models.inUse' => '正在使用',
+          'models.ready' => '已安装',
           'models.used' => ({required Object name}) => '已改用 ${name}',
           'models.usedRestart' => ({
             required Object name,
@@ -2108,10 +2123,10 @@ extension on TranslationsZhCn {
           'models.installed' => ({required Object name}) => '${name} 已安装',
           'models.queued' => '排队中，等前一个模型装好',
           'models.downloading' => ({
-            required Object source,
             required Object done,
             required Object total,
-          }) => '正在从${source}下载 ${done} / ${total}',
+            required Object source,
+          }) => '正在下载 ${done} / ${total}（${source}）',
           'models.connecting' => '正在连接下载源',
           'models.speed' => ({required Object speed}) => '${speed}/s',
           'models.minutesLeft' =>
@@ -2137,7 +2152,7 @@ extension on TranslationsZhCn {
           'problem.cancelled' => '已取消。',
           'problem.notFound' => ({
             required Object detail,
-          }) => '找不到文件或文件夹：${detail}',
+          }) => '找不到文件或文件夹：${detail}。它可能已被移动或删除，请重新选择。',
           'problem.permissionDenied' => ({
             required Object detail,
           }) => 'Windows 不允许访问：${detail}。请换一个位置，或检查文件夹权限。',
@@ -2146,7 +2161,7 @@ extension on TranslationsZhCn {
             required Object available,
           }) => '磁盘空间不足：需要 ${needed}，只剩 ${available}。请清理磁盘后点「继续」。',
           'problem.diskFullPlain' => '磁盘空间不足。请清理磁盘后重试。',
-          'problem.network' => '连不上下载源。请检查网络后点「继续」，已下载的部分会保留；也可以在右上角换一个下载源。',
+          'problem.network' => '连不上下载源。请检查网络后点「继续」，已下载的部分会保留；也可以在「模型」页换一个下载源。',
           'problem.sourceChanged' => ({
             required Object detail,
           }) => '下载源上的 ${detail} 已被改动或移除。请换一个下载源，或更新 TTS Studio。',
@@ -2164,7 +2179,7 @@ extension on TranslationsZhCn {
           }) => '模型转换失败：${detail}。请重试；仍然失败时取消安装后重新下载。',
           'problem.notAModel' => ({
             required Object detail,
-          }) => '${detail} 不是 GGUF 模型文件。',
+          }) => '${detail} 不是 GGUF 模型文件。请选择扩展名为 .gguf 的模型，或在「模型」页下载。',
           'problem.foreignModel' => ({
             required Object detail,
           }) => '${detail} 是为别的程序制作的模型，这里用不了。请选择本软件下载的模型。',
@@ -2176,13 +2191,13 @@ extension on TranslationsZhCn {
           }) => '这个模型属于另一个引擎：${detail}。请到对应的引擎下选择。',
           'problem.unusableVariant' => ({
             required Object detail,
-          }) => '不支持这个版本的模型：${detail}。',
+          }) => '不支持这个版本的模型：${detail}。请在「模型」页安装列出的版本。',
           'problem.missingFile' => ({
             required Object detail,
           }) => '缺少文件 ${detail}。请选择训练软件保存的完整文件夹。',
           'problem.missingSpeakerEmbedding' => ({
             required Object detail,
-          }) => '缺少 ${detail}。这个文件记录了说话人的音色，只有 LoRA 无法还原声音。',
+          }) => '缺少 ${detail}。这个文件记录了说话人的音色，只有 LoRA 无法还原声音。可以用训练项目的环境重新提取。',
           'problem.damagedFile' => ({
             required Object detail,
           }) => '${detail} 已损坏或不完整。请换一个检查点，或重新复制。',
@@ -2193,22 +2208,22 @@ extension on TranslationsZhCn {
           'problem.baseModelFolder' => '这是原版底模，不是训练结果。请选择保存训练结果的文件夹。',
           'problem.unsupportedVersion' => ({
             required Object detail,
-          }) => '它是用 ${detail} 训练的，本软件不支持这个版本。',
+          }) => '它是用 ${detail} 训练的，本软件不支持这个版本。请在支持的模型上重新训练。',
           'problem.unknownLora' => ({
             required Object detail,
-          }) => '${detail} 不是本软件支持的语音 LoRA。',
+          }) => '${detail} 不是本软件支持的语音 LoRA。请确认选的是 Qwen3-TTS、IndexTTS 或 Irodori-TTS 的训练结果。',
           'problem.notTrainingResult' => ({
             required Object detail,
-          }) => '这里没有能识别的训练结果：${detail}',
+          }) => '这里没有能识别的训练结果：${detail}。请选择训练软件保存结果的文件夹，或它的上级文件夹。',
           'problem.baseMismatch' => ({
             required Object detail,
-          }) => '底模对不上：从文件看，它属于 ${detail}。',
+          }) => '底模对不上：从文件看，它属于 ${detail}。请改选这个模型。',
           'problem.structureMismatch' => ({
             required Object detail,
           }) => '文件结构与 ${detail} 不符，请选择训练时实际使用的模型。',
           'problem.invalidConfig' => ({
             required Object detail,
-          }) => '配置内容有问题：${detail}',
+          }) => '配置内容有问题：${detail}。请换一个检查点，或重新复制整个文件夹。',
           'problem.invalidScale' => ({
             required Object detail,
           }) => 'LoRA 强度要在 0 到 ${detail} 之间。',
@@ -2226,16 +2241,16 @@ extension on TranslationsZhCn {
           }) => '这个环境缺少 ${detail}。请选择训练时使用的环境；本软件不会往里面安装任何东西。',
           'problem.unsafePytorchFile' => ({
             required Object detail,
-          }) => '${detail} 里除了权重还有别的内容，为安全起见没有打开。',
+          }) => '${detail} 里除了权重还有别的内容，为安全起见没有打开。请在训练软件里改存为 safetensors 格式，或换一个检查点。',
           'problem.baseFolderUnusable' => ({
             required Object detail,
-          }) => '这个文件夹不是 Qwen3-TTS 的原版 Base 模型：${detail}',
+          }) => '这个文件夹不是 Qwen3-TTS 的原版 Base 模型：${detail}。请选择训练时用的 Base 模型文件夹。',
           'problem.audioUnusable' => ({
             required Object detail,
-          }) => '这段音频无法使用：${detail}',
+          }) => '这段音频无法使用：${detail}。请选择训练时用的 WAV 录音。',
           'problem.exportFailed' => ({
             required Object detail,
-          }) => '导出失败：${detail}。完整信息在 user/logs 文件夹中。',
+          }) => '导出失败：${detail}。请换一个 Python 环境重试；完整信息在 user/logs 文件夹中。',
           'training.fromProject' => '从训练项目导入…',
           'training.fromFile' => '从文件导入（.zip、.safetensors）…',
           'training.chooseProject' => '选择训练项目或输出文件夹',
@@ -2322,6 +2337,7 @@ extension on TranslationsZhCn {
           'guide.modelUnknown' => '不确定？先选择训练文件夹，软件会尽量从文件里读出来。',
           'guide.identify' => '从训练文件夹识别',
           'guide.recommended' => '推荐',
+          'guide.emotion' => '可以单独控制情感',
           'guide.noDownload' => ({
             required Object name,
           }) => '软件内暂时不能下载 ${name}，请选择你已有的 GGUF 文件。',
@@ -2340,7 +2356,7 @@ extension on TranslationsZhCn {
           'guide.listenHint' => '第一次启动引擎要读取整个模型，请稍等。',
           'guide.starting' => '正在启动引擎',
           'guide.generating' => '正在生成',
-          'guide.success' => '成功了！以后在这里输入文字就能生成。',
+          'guide.success' => '成功了！以后在「合成」页输入文字就能生成。',
           'guide.again' => '再听一次',
           'guide.finish' => '开始使用',
           'guide.needModel' => '先完成第 1 步：准备好模型',
@@ -2450,12 +2466,12 @@ extension on TranslationsZhCn {
           'settings.tooLight' => '这个颜色在浅色模式下太浅，无法使用',
           'settings.tooDark' => '这个颜色在深色模式下太深，无法使用',
           'settings.customLight' => '自定义浅色强调色',
-          'settings.customDark' => '自定义深色强调色',
-          'settings.useDefault' => '使用默认',
-          'settings.applyAnyway' => '仍然应用',
           _ => null,
         } ??
         switch (path) {
+          'settings.customDark' => '自定义深色强调色',
+          'settings.useDefault' => '使用默认',
+          'settings.applyAnyway' => '仍然应用',
           'settings.preview' => '预览',
           'settings.buttonPreview' => '按钮预览',
           'settings.hue' => '色相',
