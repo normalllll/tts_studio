@@ -52,11 +52,14 @@ fn substitute(
     Ok(output)
 }
 
+/// Starts an engine. Its output goes to the log, and line by line to
+/// `observe`.
 pub fn spawn(
     engine: &InstalledEngine,
     launch: &Launch,
     port: u16,
     values: &Map<String, Value>,
+    observe: impl Fn(&str) + Clone + Send + 'static,
 ) -> Result<Child> {
     let render = |text: &str| substitute(text, engine, port, values);
     let mut command = Command::new(render(&launch.command)?);
@@ -100,10 +103,10 @@ pub fn spawn(
     let mut child =
         spawn_hidden(command, &id).with_context(|| format!("cannot start {}", launch.command))?;
     if let Some(stdout) = child.stdout.take() {
-        tokio::spawn(forward(id.clone(), stdout));
+        tokio::spawn(forward(id.clone(), stdout, observe.clone()));
     }
     if let Some(stderr) = child.stderr.take() {
-        tokio::spawn(forward(id, stderr));
+        tokio::spawn(forward(id, stderr, observe));
     }
     Ok(child)
 }
@@ -124,7 +127,7 @@ pub fn spawn_hidden(mut command: Command, source: &str) -> std::io::Result<Child
     Ok(child)
 }
 
-async fn forward(source: String, stream: impl AsyncRead + Unpin) {
+async fn forward(source: String, stream: impl AsyncRead + Unpin, observe: impl Fn(&str)) {
     let mut reader = BufReader::new(stream);
     let mut buffer = Vec::new();
     loop {
@@ -141,6 +144,7 @@ async fn forward(source: String, stream: impl AsyncRead + Unpin) {
                     .unwrap_or_default()
                     .trim_end();
                 if !text.is_empty() {
+                    observe(text);
                     logs::push(&source, logs::LogLevel::Output, text);
                 }
             }

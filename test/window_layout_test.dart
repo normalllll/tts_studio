@@ -24,7 +24,9 @@ import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/import_dialog.dart';
 import 'package:tts_studio/library/page.dart';
 import 'package:tts_studio/production/script.dart';
+import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
+import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/jianying.dart';
@@ -256,6 +258,174 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  /// The buttons under each engine problem, in both languages.
+  for (final locale in AppLocale.values) {
+    for (final (code, detail, labels) in [
+      (
+        ProblemCode.modelNotInstalled,
+        'C:/models/absent.gguf',
+        () => [t.engines.problem.download, t.engines.problem.chooseFile],
+      ),
+      (
+        ProblemCode.outOfMemory,
+        'CUDA error: out of memory',
+        () => [
+          t.engines.problem.smallerPrecision,
+          t.engines.problem.startAgain,
+        ],
+      ),
+      (
+        ProblemCode.driverOutdated,
+        'CUDA driver version is insufficient for CUDA runtime version',
+        () => [t.engines.problem.openDrivers, t.engines.problem.startAgain],
+      ),
+      (
+        ProblemCode.gpuUnavailable,
+        'cannot read CUDA device information',
+        () => [t.engines.problem.autoDevice, t.engines.problem.startAgain],
+      ),
+      (
+        ProblemCode.precisionUnsupported,
+        'This GPU does not support BF16',
+        () => [t.engines.problem.defaultPrecision],
+      ),
+      (
+        ProblemCode.voiceMismatch,
+        'Qwen3-TTS 0.6B',
+        () => [t.engines.problem.openModels],
+      ),
+      (
+        ProblemCode.portInUse,
+        '127.0.0.1:50000',
+        () => [t.engines.problem.startAgain],
+      ),
+    ]) {
+      testWidgets('${code.name} offers a next step in ${locale.name}', (
+        tester,
+      ) async {
+        LocaleSettings.setLocaleSync(locale);
+        api
+          ..engines = _precisionEngine
+          ..engineModels = const [
+            EngineModel(
+              engineId: 'test',
+              setting: 'model',
+              path: 'C:/models/absent.gguf',
+              problem: Problem(
+                code: ProblemCode.notFound,
+                detail: 'C:/models/absent.gguf',
+              ),
+            ),
+          ]
+          ..snapshots = [_failedSnapshot(code, detail)];
+        await _openStudio(tester, const Size(1360, 900));
+        await _showEngine(tester, 'test');
+        for (final label in labels()) {
+          expect(find.text(label), findsOneWidget, reason: label);
+        }
+        expect(
+          find.text(problemText(Problem(code: code, detail: detail))),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('a way out changes the settings and starts the engine', (
+    tester,
+  ) async {
+    api
+      ..engines = _precisionEngine
+      ..snapshots = [
+        _failedSnapshot(
+          ProblemCode.precisionUnsupported,
+          'This GPU does not support BF16',
+        ),
+      ];
+    await _openStudio(tester, const Size(1360, 900));
+    await _showEngine(tester, 'test');
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(StudioShell)),
+    );
+    await container
+        .read(settingsProvider.notifier)
+        .update(
+          (settings) => settings.withEngine(
+            'test',
+            settings
+                .engine('test')
+                .copyWith(
+                  settings: {'device': 'cuda:0', 'weight_precision': 'bf16'},
+                ),
+          ),
+        );
+    await tester.tap(find.text(t.engines.problem.defaultPrecision));
+    await tester.pumpAndSettle();
+    Object? launchSettings() =>
+        jsonDecode(api.savedSettings.last)['engines']['test']['settings'];
+    expect(launchSettings(), {'device': 'cuda:0'});
+    expect(api.started, ['test']);
+  });
+
+  testWidgets('a missing model is downloaded from the engine', (tester) async {
+    final model = _models.firstWhere(
+      (model) => model.phase == ModelPhase.paused,
+    );
+    api
+      ..engines = _precisionEngine.replaceFirst('"test"', '"${model.engineId}"')
+      ..engineModels = [
+        EngineModel(
+          engineId: model.engineId,
+          setting: 'model',
+          path: model.path,
+          problem: Problem(code: ProblemCode.notFound, detail: model.path),
+        ),
+      ]
+      ..snapshots = [
+        _failedSnapshot(
+          ProblemCode.modelNotInstalled,
+          model.path,
+          id: model.engineId,
+        ),
+      ];
+    await _openStudio(tester, const Size(1360, 900));
+    await _showEngine(tester, model.engineId);
+    await tester.tap(find.text(t.engines.problem.download));
+    await tester.pumpAndSettle();
+    expect(api.modelActions, ['install ${model.id}']);
+    expect(find.text(t.models.subtitle), findsOneWidget);
+  });
+
+  testWidgets('a taken gateway port can be changed on the spot', (
+    tester,
+  ) async {
+    api.gateway = const GatewayStatus(
+      phase: GatewayPhase.failed,
+      error: 'cannot listen on 127.0.0.1:9880',
+      problem: Problem(code: ProblemCode.portInUse, detail: '127.0.0.1:9880'),
+    );
+    await _openStudio(tester, const Size(1360, 900));
+    await _navigate(tester, Destination.jianying);
+    expect(
+      find.text(t.problem.portInUse(detail: '127.0.0.1:9880')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text(t.settings.otherPort));
+    // Looking for a free port needs real time, and the frames its results.
+    for (var i = 0; i < 100 && api.gatewayStarts == 0; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(
+      jsonDecode(api.savedSettings.last)['gateway']['port'],
+      greaterThan(9880),
+    );
+  });
 
   testWidgets('Jianying opens with gateway and injector errors', (
     tester,
@@ -856,6 +1026,41 @@ Future<void> _openStudio(
   await tester.pumpAndSettle();
 }
 
+Future<void> _showEngine(WidgetTester tester, String id) async {
+  await _navigate(tester, Destination.engines);
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(StudioShell)),
+  );
+  await container.read(engineSelectionProvider.notifier).select(id);
+  await tester.pumpAndSettle();
+}
+
+const _precisionEngine = '''
+  [{"directory":"C:/engines/test","manifest":{
+    "id":"test","name":"Test engine","version":"1.0","launch":{},
+    "settings":[
+      {"key":"device","type":"enum","label":"Device","default":"cuda:0","options":[
+        {"value":"auto","label":"Auto"},{"value":"cuda:0","label":"CUDA 0"}]},
+      {"key":"weight_precision","type":"enum","label":"Precision","default":"auto",
+       "options":[{"value":"auto","label":"Auto"},{"value":"bf16","label":"BF16"},
+                  {"value":"q8_0","label":"Q8_0"}]}
+    ]
+  }}]
+''';
+
+EngineSnapshot _failedSnapshot(
+  ProblemCode code,
+  String detail, {
+  String id = 'test',
+}) => EngineSnapshot(
+  id: id,
+  phase: EnginePhase.failed,
+  message: detail,
+  problem: Problem(code: code, detail: detail),
+  busy: false,
+  waiting: 0,
+);
+
 /// A ref for dialogs opened directly by a test.
 WidgetRef _ref(WidgetTester tester) =>
     tester.state<ConsumerState>(find.byType(LibraryPage)).ref;
@@ -941,6 +1146,37 @@ class _StudioApi implements RustLibApi {
       name: '另一个引擎的嵌入',
       family: 'irodori_tts',
       model: 'irodori-v4.1-small',
+    ),
+  ];
+  var gateway = const GatewayStatus(
+    phase: GatewayPhase.failed,
+    error: '测试网关错误',
+  );
+  final started = <String>[];
+  var gatewayStarts = 0;
+  var snapshots = const [
+    EngineSnapshot(
+      id: 'test',
+      phase: EnginePhase.ready,
+      busy: false,
+      waiting: 12,
+      baseUrl: 'http://127.0.0.1:51234',
+      processId: 4242,
+      descriptionJson: '''
+        {"params":[
+          {"key":"speed","type":"float","label":"语速","min":0.5,"max":2,"default":1},
+          {"key":"voice","type":"enum","label":"音色","default":"a","options":[
+            {"value":"a","label":"默认参考音色用于合成"},
+            {"value":"b","label":"另一种参考音色"}
+          ]},
+          {"key":"style","type":"string","label":"风格","suggestions":[
+            {"value":"温柔"},{"value":"活泼"},{"value":"沉稳而缓慢的叙述语气"}
+          ]},
+          {"key":"seed","type":"int","label":"种子","nullable":true},
+          {"key":"clip","type":"asset","label":"参考音频","default":"",
+           "kinds":["reference","speaker_embedding"],"family":"qwen3_tts"}
+        ]}
+        ''',
     ),
   ];
   var shutdowns = 0;
@@ -1111,8 +1347,22 @@ class _StudioApi implements RustLibApi {
   }
 
   @override
-  Future<GatewayStatus> crateApiStudioGatewayStatus() async =>
-      const GatewayStatus(phase: GatewayPhase.failed, error: '测试网关错误');
+  Future<GatewayStatus> crateApiStudioGatewayStatus() async => gateway;
+
+  @override
+  Future<GatewayStatus> crateApiStudioStartGateway() async {
+    gatewayStarts++;
+    return gateway;
+  }
+
+  @override
+  Future<List<EngineConflict>> crateApiEnginesStartConflicts({
+    required String id,
+  }) async => const [];
+
+  @override
+  Future<void> crateApiEnginesStartEngine({required String id}) async =>
+      started.add(id);
 
   @override
   Future<InjectorStatus> crateApiJianyingInjectorStatus() async =>
@@ -1128,31 +1378,8 @@ class _StudioApi implements RustLibApi {
   Future<String> crateApiEnginesInstalledEnginesJson() async => engines;
 
   @override
-  Future<List<EngineSnapshot>> crateApiEnginesEngineSnapshots() async => [
-    const EngineSnapshot(
-      id: 'test',
-      phase: EnginePhase.ready,
-      busy: false,
-      waiting: 12,
-      baseUrl: 'http://127.0.0.1:51234',
-      processId: 4242,
-      descriptionJson: '''
-        {"params":[
-          {"key":"speed","type":"float","label":"语速","min":0.5,"max":2,"default":1},
-          {"key":"voice","type":"enum","label":"音色","default":"a","options":[
-            {"value":"a","label":"默认参考音色用于合成"},
-            {"value":"b","label":"另一种参考音色"}
-          ]},
-          {"key":"style","type":"string","label":"风格","suggestions":[
-            {"value":"温柔"},{"value":"活泼"},{"value":"沉稳而缓慢的叙述语气"}
-          ]},
-          {"key":"seed","type":"int","label":"种子","nullable":true},
-          {"key":"clip","type":"asset","label":"参考音频","default":"",
-           "kinds":["reference","speaker_embedding"],"family":"qwen3_tts"}
-        ]}
-        ''',
-    ),
-  ];
+  Future<List<EngineSnapshot>> crateApiEnginesEngineSnapshots() async =>
+      snapshots;
 
   @override
   Future<List<HistoryEntry>> crateApiStudioListHistory({

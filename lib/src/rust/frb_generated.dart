@@ -1300,7 +1300,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
+          decodeErrorData: sse_decode_problem,
         ),
         constMeta: kCrateApiEnginesStartEngineConstMeta,
         argValues: [id],
@@ -1327,7 +1327,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_gateway_status,
-          decodeErrorData: sse_decode_AnyhowException,
+          decodeErrorData: sse_decode_problem,
         ),
         constMeta: kCrateApiStudioStartGatewayConstMeta,
         argValues: [],
@@ -1445,7 +1445,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_synthesis_outcome,
-          decodeErrorData: sse_decode_AnyhowException,
+          decodeErrorData: sse_decode_problem,
         ),
         constMeta: kCrateApiEnginesSynthesizeConstMeta,
         argValues: [requestId, engineId, text, paramsJson],
@@ -1844,17 +1844,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EngineSnapshot dco_decode_engine_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = dcoDecodeList(raw);
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return EngineSnapshot(
       id: dco_decode_String(arr[0]),
       phase: dco_decode_engine_phase(arr[1]),
       message: dco_decode_opt_String(arr[2]),
-      baseUrl: dco_decode_opt_String(arr[3]),
-      processId: dco_decode_opt_box_autoadd_u_32(arr[4]),
-      busy: dco_decode_bool(arr[5]),
-      waiting: dco_decode_u_32(arr[6]),
-      descriptionJson: dco_decode_opt_String(arr[7]),
+      problem: dco_decode_opt_box_autoadd_problem(arr[3]),
+      baseUrl: dco_decode_opt_String(arr[4]),
+      processId: dco_decode_opt_box_autoadd_u_32(arr[5]),
+      busy: dco_decode_bool(arr[6]),
+      waiting: dco_decode_u_32(arr[7]),
+      descriptionJson: dco_decode_opt_String(arr[8]),
     );
   }
 
@@ -1892,13 +1893,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   GatewayStatus dco_decode_gateway_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = dcoDecodeList(raw);
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return GatewayStatus(
       phase: dco_decode_gateway_phase(arr[0]),
       url: dco_decode_opt_String(arr[1]),
       port: dco_decode_opt_box_autoadd_u_16(arr[2]),
       error: dco_decode_opt_String(arr[3]),
+      problem: dco_decode_opt_box_autoadd_problem(arr[4]),
     );
   }
 
@@ -2516,6 +2518,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_id = sse_decode_String(deserializer);
     var var_phase = sse_decode_engine_phase(deserializer);
     var var_message = sse_decode_opt_String(deserializer);
+    var var_problem = sse_decode_opt_box_autoadd_problem(deserializer);
     var var_baseUrl = sse_decode_opt_String(deserializer);
     var var_processId = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_busy = sse_decode_bool(deserializer);
@@ -2525,6 +2528,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       id: var_id,
       phase: var_phase,
       message: var_message,
+      problem: var_problem,
       baseUrl: var_baseUrl,
       processId: var_processId,
       busy: var_busy,
@@ -2568,11 +2572,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_url = sse_decode_opt_String(deserializer);
     var var_port = sse_decode_opt_box_autoadd_u_16(deserializer);
     var var_error = sse_decode_opt_String(deserializer);
+    var var_problem = sse_decode_opt_box_autoadd_problem(deserializer);
     return GatewayStatus(
       phase: var_phase,
       url: var_url,
       port: var_port,
       error: var_error,
+      problem: var_problem,
     );
   }
 
@@ -3388,6 +3394,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.id, serializer);
     sse_encode_engine_phase(self.phase, serializer);
     sse_encode_opt_String(self.message, serializer);
+    sse_encode_opt_box_autoadd_problem(self.problem, serializer);
     sse_encode_opt_String(self.baseUrl, serializer);
     sse_encode_opt_box_autoadd_u_32(self.processId, serializer);
     sse_encode_bool(self.busy, serializer);
@@ -3430,6 +3437,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.url, serializer);
     sse_encode_opt_box_autoadd_u_16(self.port, serializer);
     sse_encode_opt_String(self.error, serializer);
+    sse_encode_opt_box_autoadd_problem(self.problem, serializer);
   }
 
   @protected

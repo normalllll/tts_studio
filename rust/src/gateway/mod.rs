@@ -6,6 +6,7 @@ pub mod jianying;
 use crate::{
     api::{
         engines::EnginePhase,
+        problem::{Problem, ProblemCode},
         studio::{GatewayPhase, GatewayStatus},
     },
     assets::{self, AssetKind},
@@ -47,6 +48,7 @@ fn gateway() -> &'static Mutex<Gateway> {
                 url: None,
                 port: None,
                 error: None,
+                problem: None,
             },
             running: None,
         })
@@ -75,8 +77,17 @@ pub async fn start() -> anyhow::Result<GatewayStatus> {
     let listener = match tokio::net::TcpListener::bind(address).await {
         Ok(listener) => listener,
         Err(error) => {
-            let message = format!("cannot listen on {address}: {error}");
-            logs::error("studio", message.clone());
+            logs::error("studio", format!("cannot listen on {address}: {error}"));
+            // Windows denies access to ports it has reserved.
+            let problem = matches!(
+                error.kind(),
+                std::io::ErrorKind::AddrInUse | std::io::ErrorKind::PermissionDenied
+            )
+            .then(|| Problem::new(ProblemCode::PortInUse, address.to_string()));
+            let error = match &problem {
+                Some(problem) => anyhow::Error::from(problem.clone()),
+                None => anyhow::anyhow!("cannot listen on {address}: {error}"),
+            };
             let mut state = gateway().lock().unwrap();
             set_status(
                 &mut state,
@@ -84,10 +95,11 @@ pub async fn start() -> anyhow::Result<GatewayStatus> {
                     phase: GatewayPhase::Failed,
                     url: None,
                     port: None,
-                    error: Some(message.clone()),
+                    error: Some(error.to_string()),
+                    problem,
                 },
             );
-            anyhow::bail!(message);
+            return Err(error);
         }
     };
     let bound = listener.local_addr()?;
@@ -131,6 +143,7 @@ pub async fn start() -> anyhow::Result<GatewayStatus> {
                     url: None,
                     port: None,
                     error: Some(error.to_string()),
+                    problem: None,
                 },
             );
         }
@@ -141,6 +154,7 @@ pub async fn start() -> anyhow::Result<GatewayStatus> {
         url: Some(url),
         port: Some(bound.port()),
         error: None,
+        problem: None,
     };
     let mut state = gateway().lock().unwrap();
     state.running = Some(Running { shutdown, task });
@@ -163,6 +177,7 @@ pub async fn stop() {
             url: None,
             port: None,
             error: None,
+            problem: None,
         },
     );
 }
@@ -290,7 +305,11 @@ async fn start_engine(Path(id): Path<String>) -> Response {
             }})),
         )
             .into_response(),
-        Err(StartError::Failed(message)) => failure(StatusCode::UNPROCESSABLE_ENTITY, message),
+        Err(StartError::Failed(problem)) => coded(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            &problem,
+            problem.code.id(),
+        ),
     }
 }
 
@@ -311,11 +330,16 @@ async fn stop_engine(Path(id): Path<String>) -> Response {
 }
 
 fn failure(status: StatusCode, message: impl std::fmt::Display) -> Response {
-    (
-        status,
-        Json(json!({"error":{"message": message.to_string()}})),
-    )
-        .into_response()
+    coded(status, message, None)
+}
+
+/// An error answer; `code` tells programs which known problem it is.
+fn coded(status: StatusCode, message: impl std::fmt::Display, code: Option<String>) -> Response {
+    let mut error = json!({"message": message.to_string()});
+    if let Some(code) = code {
+        error["code"] = code.into();
+    }
+    (status, Json(json!({"error": error}))).into_response()
 }
 
 /// `POST /tts {"engine": id, "text": ..., "params": {...}, "record": bool}` → WAV.
@@ -354,7 +378,11 @@ async fn tts(body: Bytes) -> Response {
             }
             response
         }
-        Err(error) => failure(StatusCode::UNPROCESSABLE_ENTITY, format!("{error:#}")),
+        Err(error) => coded(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            format!("{error:#}"),
+            Problem::of(&error).and_then(|problem| problem.code.id()),
+        ),
     }
 }
 

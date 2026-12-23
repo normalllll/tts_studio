@@ -46,7 +46,7 @@ With these files in place no settings are needed: `user/settings.json` may be mi
 
 The Studio folder is decided once per process: `--studio-dir`, else the `TTS_STUDIO_DIR` environment variable, else the folder of `studio-server.exe` if it contains `engines/`, else the current directory. It holds `engines/`, `bin/`, `models/`, `library/` and `user/`; relative paths in the settings resolve against it. The server prints the folder and the settings file it uses when it starts.
 
-- The gateway starts on the configured host and port (default `127.0.0.1:9880`). If the settings file cannot be parsed, the server prints the error and exits instead of running on defaults. If the port is taken the server exits as well.
+- The gateway starts on the configured host and port (default `127.0.0.1:9880`). If the settings file cannot be parsed, the server prints the error and exits instead of running on defaults. If the port is taken or reserved by Windows, the server names the address and exits as well; choose another `gateway.port`.
 - Engines marked `auto_start` start with the server; the others start when you call `POST /engines/{id}/start`, or on a request when `start_on_demand` is set.
 - Run it either with the window or headless, never both: they use the same port and the same settings file.
 - Press Ctrl+C in its console, or close the console, to stop. The server then stops the engines and the gateway. A forced kill (`taskkill /F`, Task Manager) also ends the engines, because they run in a job object that closes with the server, but it skips the orderly shutdown.

@@ -22,6 +22,9 @@ Future<void> revealInExplorer(String file) {
   return Process.run('explorer.exe', [_existing(p.windows.dirname(path))]);
 }
 
+/// Opens a web page in the user's browser.
+Future<void> openInBrowser(String url) => Process.run('explorer.exe', [url]);
+
 String _existing(String directory) {
   var current = directory;
   while (!Directory(current).existsSync()) {

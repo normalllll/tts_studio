@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:tts_studio/engines/logic.dart';
+import 'package:tts_studio/engines/problem.dart';
 import 'package:tts_studio/engines/start.dart';
 import 'package:tts_studio/engines/status.dart';
 import 'package:tts_studio/guide/logic.dart';
@@ -18,6 +19,7 @@ import 'package:tts_studio/shared/section_card.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/models.dart';
+import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/training.dart' show baseModels;
 import 'package:tts_studio/synthesis/logic.dart';
 import 'package:tts_studio/training/import_dialog.dart';
@@ -406,6 +408,9 @@ class _ListenStepState extends ConsumerState<_ListenStep> {
   late String _filled = _text.text;
   var _working = false;
   String? _error;
+
+  /// The failure when it is a known one, which offers ways out.
+  Problem? _problem;
   String? _result;
 
   @override
@@ -419,6 +424,7 @@ class _ListenStepState extends ConsumerState<_ListenStep> {
         old.guide.voice != widget.guide.voice ||
         old.guide.reference != widget.guide.reference) {
       _error = null;
+      _problem = null;
       _result = null;
     }
   }
@@ -451,6 +457,7 @@ class _ListenStepState extends ConsumerState<_ListenStep> {
     setState(() {
       _working = true;
       _error = null;
+      _problem = null;
       _result = null;
     });
     try {
@@ -473,9 +480,10 @@ class _ListenStepState extends ConsumerState<_ListenStep> {
       if (!mounted) return;
       final description = ref.read(engineDescriptionProvider(id));
       if (snapshot?.phase != EnginePhase.ready || description == null) {
-        setState(
-          () => _error = snapshot?.message ?? t.synthesis.engineNotReady,
-        );
+        setState(() {
+          _error = snapshot?.message ?? t.synthesis.engineNotReady;
+          _problem = snapshot?.problem;
+        });
         return;
       }
       final draft = ref.read(draftProvider.notifier);
@@ -496,8 +504,10 @@ class _ListenStepState extends ConsumerState<_ListenStep> {
         _result = entry?.audioPath;
         if (ref.read(generationProvider) case GenerationFailed(
           :final message,
+          :final problem,
         )) {
           _error = message;
+          _problem = problem;
         }
       });
     } catch (error) {
@@ -565,7 +575,14 @@ class _ListenStepState extends ConsumerState<_ListenStep> {
               ),
             ],
           ),
-          if (_error case final error?) ...[
+          if (_problem case final problem?) ...[
+            const SizedBox(height: FrostGap.group),
+            EngineProblemBanner(
+              engineId: progress.model!.engine.engineId,
+              problem: problem,
+              onRetry: _working ? null : _listen,
+            ),
+          ] else if (_error case final error?) ...[
             const SizedBox(height: FrostGap.group),
             FrostInlineBanner(tone: FrostBannerTone.negative, message: error),
           ],

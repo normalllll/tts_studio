@@ -61,7 +61,7 @@ Details of `synthesize`:
 - `output_path` is a WAV file path, absolute or relative. A relative path resolves against the Studio folder and missing folders are created. By default the file is `user/outputs/mcp/<timestamp>.wav` in the Studio folder.
 - `record: true` also stores the result in the Studio history.
 
-Tool errors are returned as tool results with a message that names the fix: an unknown engine lists the installed ones, an engine that is not running points to `start_engine`, and an invalid parameter names the allowed range.
+Tool errors are returned as tool results with a message that names the fix: an unknown engine lists the installed ones, an engine that is not running points to `start_engine`, and an invalid parameter names the allowed range. A known problem also carries `structuredContent` `{"error": {"code": "...", "message": "..."}}` with a [code](#error-codes) from the gateway.
 
 ## Voices
 
@@ -157,3 +157,23 @@ Errors have a non-2xx status and a JSON body. Messages are in English. When `POS
 | 409 | The request conflicts with the state: starting would exceed the limit on running engines, or `GET /assets` filtered by an engine that is not running. |
 | 422 | The engine failed to start, or the synthesis failed: invalid parameters, the engine is not running and cannot be started on request, or the engine reported an error. The message says why. |
 | 500 | An engine could not be stopped. |
+
+#### Error codes
+
+For a known problem `error` has a `code`, so a program need not read the message. A failure without a code is explained only by its message.
+
+| Code | Meaning |
+|---|---|
+| `engine_limit_reached` | Starting the engine would exceed the limit on running engines. |
+| `model_not_installed` | The model file the engine is set to does not exist. The engine process was not started. |
+| `not_a_model`, `foreign_model`, `incomplete_model`, `wrong_engine`, `unusable_variant` | The model file exists, but the engine cannot load it. |
+| `out_of_memory` | The GPU ran out of memory. |
+| `driver_outdated` | The NVIDIA driver is older than the engine needs. With the device set to `auto` the engine starts on the CPU instead. |
+| `gpu_unavailable` | The CUDA device chosen in the settings cannot be used. |
+| `precision_unsupported` | The GPU does not support the chosen precision. |
+| `voice_mismatch` | A voice or LoRA was trained on another base model than the loaded one. |
+| `port_in_use` | The engine's local port was taken; start it again. |
+
+```json
+{"error": {"message": "the model is not installed: ...", "code": "model_not_installed"}}
+```

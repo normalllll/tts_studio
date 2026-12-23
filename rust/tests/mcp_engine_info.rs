@@ -13,6 +13,7 @@ use tokio::{
 
 const A: &str = "mcp-a";
 const B: &str = "mcp-b";
+const ABSENT: &str = "mcp-absent";
 
 struct Mcp {
     _child: Child,
@@ -108,6 +109,11 @@ fn engine_listing_and_error_texts() {
                     fail: None,
                     start_on_demand: false,
                 },
+                EngineDef {
+                    id: ABSENT,
+                    fail: None,
+                    start_on_demand: false,
+                },
             ],
             1,
             free_port(),
@@ -119,14 +125,44 @@ fn engine_listing_and_error_texts() {
                         model: Some("fake-model"),
                         languages: Some(&["ja"]),
                         reject_synthesis: true,
+                        ..Default::default()
                     },
                 ),
                 (B, FakeOptions::default()),
+                (
+                    ABSENT,
+                    FakeOptions {
+                        missing_model: true,
+                        ..Default::default()
+                    },
+                ),
             ],
         )
         .await;
         let mcp = std::sync::Arc::new(tokio::sync::Mutex::new(Mcp::launch(&studio.root).await));
         let mut cases = Cases::default();
+
+        let m = mcp.clone();
+        cases
+            .run(
+                "a_known_failure_carries_its_code",
+                &studio,
+                |_| async move {
+                    let result = m
+                        .lock()
+                        .await
+                        .request(
+                            "tools/call",
+                            json!({"name": "start_engine", "arguments": {"engine": ABSENT}}),
+                        )
+                        .await;
+                    assert_eq!(result["isError"], json!(true), "{result}");
+                    let error = &result["structuredContent"]["error"];
+                    assert_eq!(error["code"], "model_not_installed", "{result}");
+                    assert_eq!(error["message"], result["content"][0]["text"]);
+                },
+            )
+            .await;
 
         let m = mcp.clone();
         cases

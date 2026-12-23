@@ -1376,7 +1376,7 @@ fn wire__crate__api__engines__start_engine_impl(
             let api_id = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                transform_result_sse::<_, crate::api::problem::Problem>(
                     (move || async move {
                         let output_ok = crate::api::engines::start_engine(api_id).await?;
                         std::result::Result::Ok(output_ok)
@@ -1411,7 +1411,7 @@ fn wire__crate__api__studio__start_gateway_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             deserializer.end();
             move |context| async move {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                transform_result_sse::<_, crate::api::problem::Problem>(
                     (move || async move {
                         let output_ok = crate::api::studio::start_gateway().await?;
                         std::result::Result::Ok(output_ok)
@@ -1556,7 +1556,7 @@ fn wire__crate__api__engines__synthesize_impl(
             let api_params_json = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                transform_result_sse::<_, crate::api::problem::Problem>(
                     (move || async move {
                         let output_ok = crate::api::engines::synthesize(
                             api_request_id,
@@ -1991,6 +1991,7 @@ impl SseDecode for crate::api::engines::EngineSnapshot {
         let mut var_id = <String>::sse_decode(deserializer);
         let mut var_phase = <crate::api::engines::EnginePhase>::sse_decode(deserializer);
         let mut var_message = <Option<String>>::sse_decode(deserializer);
+        let mut var_problem = <Option<crate::api::problem::Problem>>::sse_decode(deserializer);
         let mut var_baseUrl = <Option<String>>::sse_decode(deserializer);
         let mut var_processId = <Option<u32>>::sse_decode(deserializer);
         let mut var_busy = <bool>::sse_decode(deserializer);
@@ -2000,6 +2001,7 @@ impl SseDecode for crate::api::engines::EngineSnapshot {
             id: var_id,
             phase: var_phase,
             message: var_message,
+            problem: var_problem,
             base_url: var_baseUrl,
             process_id: var_processId,
             busy: var_busy,
@@ -2060,11 +2062,13 @@ impl SseDecode for crate::api::studio::GatewayStatus {
         let mut var_url = <Option<String>>::sse_decode(deserializer);
         let mut var_port = <Option<u16>>::sse_decode(deserializer);
         let mut var_error = <Option<String>>::sse_decode(deserializer);
+        let mut var_problem = <Option<crate::api::problem::Problem>>::sse_decode(deserializer);
         return crate::api::studio::GatewayStatus {
             phase: var_phase,
             url: var_url,
             port: var_port,
             error: var_error,
+            problem: var_problem,
         };
     }
 }
@@ -2550,6 +2554,13 @@ impl SseDecode for crate::api::problem::ProblemCode {
             34 => crate::api::problem::ProblemCode::BaseFolderUnusable,
             35 => crate::api::problem::ProblemCode::AudioUnusable,
             36 => crate::api::problem::ProblemCode::ExportFailed,
+            37 => crate::api::problem::ProblemCode::ModelNotInstalled,
+            38 => crate::api::problem::ProblemCode::OutOfMemory,
+            39 => crate::api::problem::ProblemCode::DriverOutdated,
+            40 => crate::api::problem::ProblemCode::GpuUnavailable,
+            41 => crate::api::problem::ProblemCode::PrecisionUnsupported,
+            42 => crate::api::problem::ProblemCode::VoiceMismatch,
+            43 => crate::api::problem::ProblemCode::PortInUse,
             _ => unreachable!("Invalid variant for ProblemCode: {}", inner),
         };
     }
@@ -3013,6 +3024,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::engines::EngineSnapshot {
             self.id.into_into_dart().into_dart(),
             self.phase.into_into_dart().into_dart(),
             self.message.into_into_dart().into_dart(),
+            self.problem.into_into_dart().into_dart(),
             self.base_url.into_into_dart().into_dart(),
             self.process_id.into_into_dart().into_dart(),
             self.busy.into_into_dart().into_dart(),
@@ -3105,6 +3117,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::studio::GatewayStatus {
             self.url.into_into_dart().into_dart(),
             self.port.into_into_dart().into_dart(),
             self.error.into_into_dart().into_dart(),
+            self.problem.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3365,6 +3378,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::problem::ProblemCode {
             Self::BaseFolderUnusable => 34.into_dart(),
             Self::AudioUnusable => 35.into_dart(),
             Self::ExportFailed => 36.into_dart(),
+            Self::ModelNotInstalled => 37.into_dart(),
+            Self::OutOfMemory => 38.into_dart(),
+            Self::DriverOutdated => 39.into_dart(),
+            Self::GpuUnavailable => 40.into_dart(),
+            Self::PrecisionUnsupported => 41.into_dart(),
+            Self::VoiceMismatch => 42.into_dart(),
+            Self::PortInUse => 43.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -3735,6 +3755,7 @@ impl SseEncode for crate::api::engines::EngineSnapshot {
         <String>::sse_encode(self.id, serializer);
         <crate::api::engines::EnginePhase>::sse_encode(self.phase, serializer);
         <Option<String>>::sse_encode(self.message, serializer);
+        <Option<crate::api::problem::Problem>>::sse_encode(self.problem, serializer);
         <Option<String>>::sse_encode(self.base_url, serializer);
         <Option<u32>>::sse_encode(self.process_id, serializer);
         <bool>::sse_encode(self.busy, serializer);
@@ -3798,6 +3819,7 @@ impl SseEncode for crate::api::studio::GatewayStatus {
         <Option<String>>::sse_encode(self.url, serializer);
         <Option<u16>>::sse_encode(self.port, serializer);
         <Option<String>>::sse_encode(self.error, serializer);
+        <Option<crate::api::problem::Problem>>::sse_encode(self.problem, serializer);
     }
 }
 
@@ -4200,6 +4222,13 @@ impl SseEncode for crate::api::problem::ProblemCode {
                 crate::api::problem::ProblemCode::BaseFolderUnusable => 34,
                 crate::api::problem::ProblemCode::AudioUnusable => 35,
                 crate::api::problem::ProblemCode::ExportFailed => 36,
+                crate::api::problem::ProblemCode::ModelNotInstalled => 37,
+                crate::api::problem::ProblemCode::OutOfMemory => 38,
+                crate::api::problem::ProblemCode::DriverOutdated => 39,
+                crate::api::problem::ProblemCode::GpuUnavailable => 40,
+                crate::api::problem::ProblemCode::PrecisionUnsupported => 41,
+                crate::api::problem::ProblemCode::VoiceMismatch => 42,
+                crate::api::problem::ProblemCode::PortInUse => 43,
                 _ => {
                     unimplemented!("");
                 }

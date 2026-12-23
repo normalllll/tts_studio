@@ -104,6 +104,8 @@ pub struct Fake {
     pub model: Option<String>,
     /// `/synthesize` answers 400 with a message.
     pub reject_synthesis: bool,
+    /// `/synthesize` answers 500 with this message.
+    pub fail_synthesis: Option<&'static str>,
     /// When set, `/health` reports `failed` with this message.
     fail: Option<String>,
 }
@@ -152,6 +154,11 @@ pub struct FakeOptions {
     /// Written to the manifest as `languages`.
     pub languages: Option<&'static [&'static str]>,
     pub reject_synthesis: bool,
+    /// `/synthesize` answers 500 with this message.
+    pub fail_synthesis: Option<&'static str>,
+    /// The engine is a process Studio starts, set to a model file that does
+    /// not exist. The process would create the file `started` in its folder.
+    pub missing_model: bool,
 }
 
 pub async fn spawn_fake(fail: Option<&str>) -> Arc<Fake> {
@@ -168,6 +175,7 @@ pub async fn spawn_fake_with(fail: Option<&str>, options: &FakeOptions) -> Arc<F
         last_params: Mutex::new(Value::Null),
         model: options.model.map(str::to_owned),
         reject_synthesis: options.reject_synthesis,
+        fail_synthesis: options.fail_synthesis,
         fail: fail.map(str::to_owned),
     });
     let router = Router::new()
@@ -201,6 +209,16 @@ pub async fn spawn_fake_with(fail: Option<&str>, options: &FakeOptions) -> Arc<F
                             StatusCode::BAD_REQUEST,
                             [("content-type", "application/json")],
                             json!({"error": {"code": "invalid_request", "message": "the text has no speakable content"}})
+                                .to_string()
+                                .into_bytes(),
+                        )
+                            .into_response();
+                    }
+                    if let Some(message) = fake.fail_synthesis {
+                        return (
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            [("content-type", "application/json")],
+                            json!({"error": {"code": "synthesis_failed", "message": message}})
                                 .to_string()
                                 .into_bytes(),
                         )
@@ -422,13 +440,23 @@ pub async fn setup_with(
         if let Some(languages) = extra.languages {
             manifest["languages"] = json!(languages);
         }
+        if extra.missing_model {
+            manifest["settings"] = json!([{"key": "model", "type": "file",
+                "extensions": ["gguf"], "default": "models/absent.gguf"}]);
+            manifest["launch"] = json!({"command": "cmd.exe", "args": ["/c", "echo 1> started"]});
+        }
         write(
             &root.join("engines").join(def.id).join("engine.json"),
             manifest.to_string(),
         );
+        let mode = if extra.missing_model {
+            "managed"
+        } else {
+            "external"
+        };
         engines.insert(
             def.id.to_owned(),
-            json!({"mode": "external", "url": fake.url, "start_on_demand": def.start_on_demand}),
+            json!({"mode": mode, "url": fake.url, "start_on_demand": def.start_on_demand}),
         );
         fakes.insert(def.id.to_owned(), fake);
     }

@@ -639,6 +639,9 @@ class _Translations$engines$zh_CN extends Translations$engines$en {
       '引擎未运行时，剪映或网关的请求会启动它并等待就绪。已达到同时运行上限时请求失败，不会停止其他引擎。';
   @override
   String get log => '引擎日志';
+  @override
+  late final _Translations$engines$problem$zh_CN problem =
+      _Translations$engines$problem$zh_CN._(_root);
 }
 
 // Path: library
@@ -955,6 +958,29 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   @override
   String exportFailed({required Object detail}) =>
       '导出失败：${detail}。请换一个 Python 环境重试；完整信息在 user/logs 文件夹中。';
+  @override
+  String modelNotInstalled({required Object detail}) =>
+      '还没有安装这个模型，找不到文件：${detail}。请下载它，或选择电脑里已有的模型文件。';
+  @override
+  String get outOfMemory => '显存不足。请关闭正在使用显卡的其他程序后重试，或改用更省显存的设置。';
+  @override
+  String get driverOutdated =>
+      '显卡驱动版本太旧，引擎用不了显卡，只能用 CPU 或无法启动。请更新 NVIDIA 驱动，然后重新启动引擎。';
+  @override
+  String get gpuUnavailable =>
+      '引擎用不了设置里选择的显卡。请把设备改为「自动」；没有可用的 NVIDIA 显卡时会用 CPU，速度较慢。';
+  @override
+  String get precisionUnsupported =>
+      '这张显卡不支持所选的精度（BF16 和 TF32 需要 RTX 30 系及以后的显卡）。可以恢复默认精度后再启动。';
+  @override
+  String voiceMismatch({required Object detail}) =>
+      '声音和底模不匹配：这个声音是用 ${detail} 训练的。请在「模型」页把引擎换成这个底模，或改选别的声音。';
+  @override
+  String get voiceMismatchPlain =>
+      '声音和底模不匹配：这个声音是用另一种底模训练的。请在「模型」页换成对应的底模，或改选别的声音。';
+  @override
+  String portInUse({required Object detail}) =>
+      '端口被占用：${detail} 正被其他程序使用，或被 Windows 保留。请换一个端口，或关闭那个程序后重试。';
 }
 
 // Path: training
@@ -1466,6 +1492,11 @@ class _Translations$settings$zh_CN extends Translations$settings$en {
   String get settingsFile => '设置文件';
   @override
   String get showSettingsFile => '打开设置文件位置';
+  @override
+  String get otherPort => '换一个端口';
+  @override
+  String portChanged({required Object port}) =>
+      '网关改用端口 ${port}。填过旧地址的程序需要改成新地址。';
 }
 
 // Path: production
@@ -1773,6 +1804,40 @@ class _Translations$production$zh_CN extends Translations$production$en {
   String get next => '下一页';
 }
 
+// Path: engines.problem
+class _Translations$engines$problem$zh_CN
+    extends Translations$engines$problem$en {
+  _Translations$engines$problem$zh_CN._(TranslationsZhCn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => '引擎无法启动';
+  @override
+  String get download => '下载';
+  @override
+  String get chooseFile => '选择已有文件';
+  @override
+  String get modelReady => '模型已经装好，可以启动引擎了。';
+  @override
+  String get openModels => '打开「模型」页';
+  @override
+  String get smallerPrecision => '改用省显存的 Q8_0 精度';
+  @override
+  String get useCpu => '改用 CPU';
+  @override
+  String get openDrivers => '打开驱动下载页';
+  @override
+  String get autoDevice => '设备改为「自动」';
+  @override
+  String get defaultPrecision => '恢复默认精度并启动';
+  @override
+  String get startAgain => '重新启动引擎';
+}
+
 /// The flat map containing all translations for locale <zh-CN>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -2044,6 +2109,17 @@ extension on TranslationsZhCn {
           'engines.onDemandHint' =>
             '引擎未运行时，剪映或网关的请求会启动它并等待就绪。已达到同时运行上限时请求失败，不会停止其他引擎。',
           'engines.log' => '引擎日志',
+          'engines.problem.title' => '引擎无法启动',
+          'engines.problem.download' => '下载',
+          'engines.problem.chooseFile' => '选择已有文件',
+          'engines.problem.modelReady' => '模型已经装好，可以启动引擎了。',
+          'engines.problem.openModels' => '打开「模型」页',
+          'engines.problem.smallerPrecision' => '改用省显存的 Q8_0 精度',
+          'engines.problem.useCpu' => '改用 CPU',
+          'engines.problem.openDrivers' => '打开驱动下载页',
+          'engines.problem.autoDevice' => '设备改为「自动」',
+          'engines.problem.defaultPrecision' => '恢复默认精度并启动',
+          'engines.problem.startAgain' => '重新启动引擎',
           'library.kindReference' => '参考音频',
           'library.kindQwen3Voice' => 'Qwen3 音色',
           'library.kindIrodoriLora' => 'Irodori LoRA',
@@ -2251,6 +2327,24 @@ extension on TranslationsZhCn {
           'problem.exportFailed' => ({
             required Object detail,
           }) => '导出失败：${detail}。请换一个 Python 环境重试；完整信息在 user/logs 文件夹中。',
+          'problem.modelNotInstalled' => ({
+            required Object detail,
+          }) => '还没有安装这个模型，找不到文件：${detail}。请下载它，或选择电脑里已有的模型文件。',
+          'problem.outOfMemory' => '显存不足。请关闭正在使用显卡的其他程序后重试，或改用更省显存的设置。',
+          'problem.driverOutdated' =>
+            '显卡驱动版本太旧，引擎用不了显卡，只能用 CPU 或无法启动。请更新 NVIDIA 驱动，然后重新启动引擎。',
+          'problem.gpuUnavailable' =>
+            '引擎用不了设置里选择的显卡。请把设备改为「自动」；没有可用的 NVIDIA 显卡时会用 CPU，速度较慢。',
+          'problem.precisionUnsupported' =>
+            '这张显卡不支持所选的精度（BF16 和 TF32 需要 RTX 30 系及以后的显卡）。可以恢复默认精度后再启动。',
+          'problem.voiceMismatch' => ({
+            required Object detail,
+          }) => '声音和底模不匹配：这个声音是用 ${detail} 训练的。请在「模型」页把引擎换成这个底模，或改选别的声音。',
+          'problem.voiceMismatchPlain' =>
+            '声音和底模不匹配：这个声音是用另一种底模训练的。请在「模型」页换成对应的底模，或改选别的声音。',
+          'problem.portInUse' => ({
+            required Object detail,
+          }) => '端口被占用：${detail} 正被其他程序使用，或被 Windows 保留。请换一个端口，或关闭那个程序后重试。',
           'training.fromProject' => '从训练项目导入…',
           'training.fromFile' => '从文件导入（.zip、.safetensors）…',
           'training.chooseProject' => '选择训练项目或输出文件夹',
@@ -2447,6 +2541,9 @@ extension on TranslationsZhCn {
           'settings.cool' => '冷色',
           'settings.warm' => '暖色',
           'settings.followSystemLight' => '跟随系统时使用中性色调；正在编辑浅色模式的强调色。',
+          _ => null,
+        } ??
+        switch (path) {
           'settings.followSystemDark' => '跟随系统时使用中性色调；正在编辑深色模式的强调色。',
           'settings.lightAccent' => '浅色强调色',
           'settings.darkAccent' => '深色强调色',
@@ -2466,9 +2563,6 @@ extension on TranslationsZhCn {
           'settings.tooLight' => '这个颜色在浅色模式下太浅，无法使用',
           'settings.tooDark' => '这个颜色在深色模式下太深，无法使用',
           'settings.customLight' => '自定义浅色强调色',
-          _ => null,
-        } ??
-        switch (path) {
           'settings.customDark' => '自定义深色强调色',
           'settings.useDefault' => '使用默认',
           'settings.applyAnyway' => '仍然应用',
@@ -2507,6 +2601,10 @@ extension on TranslationsZhCn {
           'settings.engineDirsHelp' => '扫描这些目录下含 engine.json 的子文件夹，多个目录用分号分隔。',
           'settings.settingsFile' => '设置文件',
           'settings.showSettingsFile' => '打开设置文件位置',
+          'settings.otherPort' => '换一个端口',
+          'settings.portChanged' => ({
+            required Object port,
+          }) => '网关改用端口 ${port}。填过旧地址的程序需要改成新地址。',
           'production.alignHint' =>
             '指定 Whisper 后，检查项目录音会为未锁定且没有手动切点的多句段落建议字幕分界。点击秒数试听；仅主动采用后才改变导出。',
           'production.readyCuts' => '可采用的字幕对齐建议',

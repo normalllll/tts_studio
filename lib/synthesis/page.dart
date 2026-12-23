@@ -10,6 +10,7 @@ import 'package:frost_ui/frost_ui.dart';
 import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
+import 'package:tts_studio/engines/problem.dart';
 import 'package:tts_studio/engines/selection.dart';
 import 'package:tts_studio/engines/start.dart';
 import 'package:tts_studio/engines/status.dart';
@@ -352,14 +353,34 @@ class _EditorState extends ConsumerState<_Editor> {
             message: snapshot!.message ?? t.synthesis.loading,
           ),
         ),
-      if (snapshot?.phase case EnginePhase.failed)
+      if (snapshot?.problem case final problem?)
+        EngineProblemBanner(
+          engineId: widget.engineId,
+          problem: problem,
+          title: snapshot!.phase == EnginePhase.failed
+              ? t.engines.problem.title
+              : null,
+          tone: snapshot.phase == EnginePhase.failed
+              ? FrostBannerTone.negative
+              : FrostBannerTone.caution,
+        )
+      else if (snapshot?.phase case EnginePhase.failed)
         FrostInlineBanner(
           tone: FrostBannerTone.negative,
           message: t.synthesis.engineFailed(
             message: snapshot!.message ?? t.synthesis.unknownError,
           ),
         ),
-      if (generation case GenerationFailed(:final message))
+      if (generation case GenerationFailed(:final engineId, :final problem?)
+          when snapshot?.phase != EnginePhase.failed)
+        EngineProblemBanner(
+          engineId: engineId,
+          problem: problem,
+          title: t.synthesis.generationFailed,
+          onRetry: blocker == null ? generate : null,
+          onDismiss: generator.dismiss,
+        )
+      else if (generation case GenerationFailed(:final message, problem: null))
         FrostInlineBanner(
           tone: FrostBannerTone.negative,
           title: t.synthesis.generationFailed,

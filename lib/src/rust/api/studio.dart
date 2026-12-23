@@ -7,6 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'problem.dart';
+
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Loads settings, discovers engines and starts the gateway and engines that
@@ -97,11 +99,24 @@ class GatewayStatus {
   final int? port;
   final String? error;
 
-  const GatewayStatus({required this.phase, this.url, this.port, this.error});
+  /// The failure when it is a known one.
+  final Problem? problem;
+
+  const GatewayStatus({
+    required this.phase,
+    this.url,
+    this.port,
+    this.error,
+    this.problem,
+  });
 
   @override
   int get hashCode =>
-      phase.hashCode ^ url.hashCode ^ port.hashCode ^ error.hashCode;
+      phase.hashCode ^
+      url.hashCode ^
+      port.hashCode ^
+      error.hashCode ^
+      problem.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -111,7 +126,8 @@ class GatewayStatus {
           phase == other.phase &&
           url == other.url &&
           port == other.port &&
-          error == other.error;
+          error == other.error &&
+          problem == other.problem;
 }
 
 class HistoryEntry {

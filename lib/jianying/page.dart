@@ -11,6 +11,7 @@ import 'package:tts_studio/engines/status.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/jianying/logic.dart';
 import 'package:tts_studio/params/param_form.dart';
+import 'package:tts_studio/settings/gateway_problem.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/shared/section_card.dart';
@@ -130,7 +131,7 @@ class _StatusBody extends StatelessWidget {
 
   final List<FrostKeyValue> details;
   final Widget action;
-  final String? error;
+  final Widget? error;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -139,7 +140,7 @@ class _StatusBody extends StatelessWidget {
       FrostSelectionArea(child: FrostKeyValueList(entries: details)),
       if (error case final error?) ...[
         const SizedBox(height: FrostGap.group),
-        FrostInlineBanner(tone: FrostBannerTone.negative, message: error),
+        error,
       ],
       const SizedBox(height: FrostGap.group),
       Align(alignment: AlignmentDirectional.centerEnd, child: action),
@@ -185,7 +186,9 @@ class _GatewaySection extends ConsumerWidget {
             value: '/tts · /jianying/*',
           ),
         ],
-        error: status.error,
+        error: status.phase == GatewayPhase.failed
+            ? GatewayProblemBanner(status: status)
+            : null,
         action: running
             ? FrostButton.outlined(
                 label: t.jianying.stopGateway,
@@ -238,8 +241,14 @@ class _InjectorSection extends ConsumerWidget {
             value: value == null || value.port == 0 ? '—' : '${value.port}',
           ),
         ],
-        error:
-            value?.error ?? (status.hasError ? errorText(status.error!) : null),
+        error: switch (value?.error ??
+            (status.hasError ? errorText(status.error!) : null)) {
+          final message? => FrostInlineBanner(
+            tone: FrostBannerTone.negative,
+            message: message,
+          ),
+          null => null,
+        },
         action: FrostButton.prominent(
           label: phase == InjectorPhase.online
               ? t.jianying.reinject

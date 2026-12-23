@@ -13,8 +13,9 @@ import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/models.dart' as core;
 import 'package:tts_studio/synthesis/logic.dart' show errorText;
 
-/// Sets the model of an engine and says when the change takes effect.
-Future<void> useModel(
+/// Sets the model of an engine and says when the change takes effect. Returns
+/// whether it was set.
+Future<bool> useModel(
   WidgetRef ref,
   core.EngineModel engine,
   String path,
@@ -28,13 +29,16 @@ Future<void> useModel(
     FrostToast.success(
       running ? t.models.usedRestart(name: name) : t.models.used(name: name),
     );
+    return true;
   } catch (error) {
     FrostToast.error(errorText(error));
+    return false;
   }
 }
 
-/// Lets the user pick a GGUF file for an engine and checks it first.
-Future<void> chooseModelFile(WidgetRef ref, core.EngineModel engine) async {
+/// Lets the user pick a GGUF file for an engine and checks it first. Returns
+/// whether the engine now uses it.
+Future<bool> chooseModelFile(WidgetRef ref, core.EngineModel engine) async {
   try {
     final file = await FilePicker.pickFile(
       dialogTitle: t.models.existing,
@@ -42,11 +46,12 @@ Future<void> chooseModelFile(WidgetRef ref, core.EngineModel engine) async {
       allowedExtensions: const ['gguf'],
     );
     final path = file?.path;
-    if (path == null) return;
+    if (path == null) return false;
     await core.checkModelFile(engineId: engine.engineId, path: path);
-    await useModel(ref, engine, path, p.basename(path));
+    return await useModel(ref, engine, path, p.basename(path));
   } catch (error) {
     FrostToast.error(errorText(error));
+    return false;
   }
 }
 

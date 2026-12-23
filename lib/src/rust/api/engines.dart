@@ -7,6 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'problem.dart';
 import 'studio.dart';
 
 // These functions are ignored because they are not marked as `pub`: `requests`
@@ -108,6 +109,10 @@ class EngineSnapshot {
 
   /// Progress while starting, or the failure reason.
   final String? message;
+
+  /// The failure when it is a known one; while ready, what keeps the engine
+  /// from using the GPU.
+  final Problem? problem;
   final String? baseUrl;
   final int? processId;
   final bool busy;
@@ -120,6 +125,7 @@ class EngineSnapshot {
     required this.id,
     required this.phase,
     this.message,
+    this.problem,
     this.baseUrl,
     this.processId,
     required this.busy,
@@ -132,6 +138,7 @@ class EngineSnapshot {
       id.hashCode ^
       phase.hashCode ^
       message.hashCode ^
+      problem.hashCode ^
       baseUrl.hashCode ^
       processId.hashCode ^
       busy.hashCode ^
@@ -146,6 +153,7 @@ class EngineSnapshot {
           id == other.id &&
           phase == other.phase &&
           message == other.message &&
+          problem == other.problem &&
           baseUrl == other.baseUrl &&
           processId == other.processId &&
           busy == other.busy &&

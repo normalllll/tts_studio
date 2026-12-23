@@ -691,6 +691,41 @@ fn model_setting(engine: &engine::manifest::InstalledEngine) -> Option<(String, 
     Some((setting.key.clone(), default))
 }
 
+/// The model file an engine is set to load.
+fn model_path(engine: &engine::manifest::InstalledEngine) -> Option<(String, PathBuf)> {
+    let (setting, default) = model_setting(engine)?;
+    let value = settings::current()
+        .engines
+        .get(&engine.manifest.id)
+        .and_then(|config| config.settings.get(&setting))
+        .and_then(Value::as_str)
+        .unwrap_or(&default)
+        .trim()
+        .to_owned();
+    (!value.is_empty()).then(|| (setting, settings::resolve(&value)))
+}
+
+fn installed_engine(id: &str) -> Option<engine::manifest::InstalledEngine> {
+    engine::installed()
+        .into_iter()
+        .find(|engine| engine.manifest.id == id)
+}
+
+/// The model file of an engine when it does not exist.
+pub fn missing_model(engine: &str) -> Option<PathBuf> {
+    let path = model_path(&installed_engine(engine)?)?.1;
+    (!path.exists()).then_some(path)
+}
+
+/// What is wrong with the model file of an engine on the download list.
+pub fn model_problem(engine: &str) -> Option<Problem> {
+    if !catalog().models.iter().any(|model| model.engine == engine) {
+        return None;
+    }
+    let path = model_path(&installed_engine(engine)?)?.1;
+    identify(engine, &path).err().map(Problem::from_error)
+}
+
 pub fn engine_models() -> Vec<EngineModel> {
     let configured = settings::current().engines;
     engine::installed()

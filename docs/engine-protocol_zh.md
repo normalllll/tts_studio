@@ -60,7 +60,7 @@
 
 ## HTTP 接口
 
-所有 JSON 都使用 UTF-8。出错时返回非 2xx 状态码，响应体为 `{"error": {"message": "..."}}`，其中的 message 会原样显示给用户。
+所有 JSON 都使用 UTF-8。出错时返回非 2xx 状态码，响应体为 `{"error": {"message": "..."}}`，其中的 message 会原样显示给用户；显存不足（`CUDA ... out of memory`）、NVIDIA 驱动过旧、音色与底模不符等 Studio 能识别的问题除外，这时界面显示 Studio 自己的说明，引擎的原文留在日志里。引擎的输出也按同样的特征识别。
 
 ### `GET /health`
 

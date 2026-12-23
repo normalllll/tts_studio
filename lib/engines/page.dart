@@ -1,13 +1,14 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart';
+import 'package:tts_studio/app/explorer.dart';
 import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/app/logic.dart';
 import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
+import 'package:tts_studio/engines/problem.dart';
 import 'package:tts_studio/engines/selection.dart';
 import 'package:tts_studio/engines/start.dart';
 import 'package:tts_studio/engines/status.dart';
@@ -464,7 +465,7 @@ class _SubjectHeader extends ConsumerWidget {
                       label: t.engines.homepage,
                       tooltip: homepage,
                       size: FrostControlSize.compact,
-                      onPressed: () => Process.run('explorer.exe', [homepage]),
+                      onPressed: () => openInBrowser(homepage),
                     ),
                 ],
               ),
@@ -504,7 +505,16 @@ class _SubjectHeader extends ConsumerWidget {
             content: true,
           ),
         ],
-        if (message != null && snapshot!.phase != EnginePhase.ready) ...[
+        if (snapshot?.problem case final problem?) ...[
+          const SizedBox(height: FrostGap.group),
+          EngineProblemBanner(
+            engineId: engine.id,
+            problem: problem,
+            tone: snapshot!.phase == EnginePhase.failed
+                ? FrostBannerTone.negative
+                : FrostBannerTone.caution,
+          ),
+        ] else if (message != null && snapshot!.phase != EnginePhase.ready) ...[
           const SizedBox(height: FrostGap.group),
           FrostInlineBanner(
             tone: snapshot.phase == EnginePhase.failed

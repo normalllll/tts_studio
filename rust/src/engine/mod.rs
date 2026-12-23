@@ -8,13 +8,17 @@
 //! it has actually finished with a request, also after the caller cancelled
 //! it, so at most one request per engine is ever in progress.
 
+mod diagnose;
 pub mod manifest;
 pub(crate) mod process;
 pub mod spec;
 
 use crate::{
-    api::engines::{EnginePhase, EngineSnapshot},
-    logs,
+    api::{
+        engines::{EnginePhase, EngineSnapshot},
+        problem::{Problem, ProblemCode},
+    },
+    logs, models,
     settings::{self, EngineMode},
 };
 use anyhow::{bail, ensure, Context, Result};
@@ -109,7 +113,11 @@ struct Slot {
     gate: Arc<Semaphore>,
     waiting: Arc<AtomicU32>,
     run: watch::Sender<Run>,
+    /// The last known problem in the output of the current run.
+    printed: Printed,
 }
+
+type Printed = Arc<Mutex<Option<Problem>>>;
 
 #[derive(Default)]
 struct Registry {
@@ -145,6 +153,7 @@ fn empty_snapshot(id: &str) -> EngineSnapshot {
         id: id.to_owned(),
         phase: EnginePhase::Stopped,
         message: None,
+        problem: None,
         base_url: None,
         process_id: None,
         busy: false,
@@ -221,6 +230,7 @@ pub fn rescan() -> Vec<String> {
                     phase: EnginePhase::Stopped,
                 })
                 .0,
+                printed: Default::default(),
             },
         };
         slots.insert(id, slot);
@@ -321,6 +331,27 @@ pub async fn start(id: &str, origin: Origin) -> Result<u64> {
         );
         Ok(())
     })?;
+    let config = settings::current()
+        .engines
+        .get(id)
+        .cloned()
+        .unwrap_or_default();
+    // Before anything is stopped for it: an engine without its model would
+    // only fail after its process has loaded.
+    if config.mode == EngineMode::Managed {
+        if let Some(path) = models::missing_model(id) {
+            let problem = Problem::new(ProblemCode::ModelNotInstalled, path.display().to_string());
+            logs::error(id, format!("not started: {problem}"));
+            with_slot(id, |slot| {
+                slot.generation += 1;
+                slot.description = None;
+                slot.snapshot = failed(id, &problem);
+                publish(slot);
+                Ok(())
+            })?;
+            return Err(problem.into());
+        }
+    }
     let displaced = displaced(id);
     if !displaced.is_empty() {
         let names: Vec<_> = displaced
@@ -337,11 +368,7 @@ pub async fn start(id: &str, origin: Origin) -> Result<u64> {
             stop(&engine.id).await?;
         }
     }
-    let config = settings::current()
-        .engines
-        .get(id)
-        .cloned()
-        .unwrap_or_default();
+    let printed = Printed::default();
     let (installed, generation) = with_slot(id, |slot| {
         ensure!(
             matches!(
@@ -352,6 +379,7 @@ pub async fn start(id: &str, origin: Origin) -> Result<u64> {
         );
         slot.generation += 1;
         slot.description = None;
+        slot.printed = printed.clone();
         slot.snapshot = EngineSnapshot {
             phase: EnginePhase::Starting,
             message: Some("starting".into()),
@@ -365,6 +393,7 @@ pub async fn start(id: &str, origin: Origin) -> Result<u64> {
         logs::error(id, format!("failed to start: {message}"));
         update_if_current(id, generation, |slot| {
             slot.snapshot.phase = EnginePhase::Failed;
+            slot.snapshot.problem = Problem::of(&error).cloned();
             slot.snapshot.message = Some(message.clone());
         });
         error
@@ -381,7 +410,13 @@ pub async fn start(id: &str, origin: Origin) -> Result<u64> {
                 .context("invalid startup settings")
                 .map_err(fail)?;
             let port = process::free_port().map_err(fail)?;
-            let child = process::spawn(&installed, &launch, port, &values).map_err(fail)?;
+            let child = process::spawn(&installed, &launch, port, &values, {
+                let printed = printed.clone();
+                move |line| {
+                    diagnose::observe(&mut printed.lock().unwrap(), line);
+                }
+            })
+            .map_err(fail)?;
             let pid = child.id();
             let url = format!("http://127.0.0.1:{port}");
             let (kill, kill_signal) = oneshot::channel();
@@ -432,6 +467,39 @@ pub async fn start(id: &str, origin: Origin) -> Result<u64> {
     Ok(generation)
 }
 
+fn failed(id: &str, problem: &Problem) -> EngineSnapshot {
+    EngineSnapshot {
+        phase: EnginePhase::Failed,
+        message: Some(problem.to_string()),
+        problem: Some(problem.clone()),
+        ..empty_snapshot(id)
+    }
+}
+
+/// The known problem behind a failure of a run: what the engine `answered`,
+/// or printed, or what is wrong with its model file.
+async fn explain(id: &str, generation: u64, answered: &str, exited: bool) -> Option<Problem> {
+    // Output arrives through a pipe of its own, possibly after the answer.
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    let (printed, starting) = with_slot(id, |slot| {
+        ensure!(slot.generation == generation, "a later run");
+        let printed = slot.printed.lock().unwrap().clone();
+        Ok((printed, slot.snapshot.phase == EnginePhase::Starting))
+    })
+    .ok()?;
+    if let Some(problem) = diagnose::conclude(answered, printed, exited) {
+        return Some(problem);
+    }
+    // Reads the file, which can be on a slow disk.
+    let id = id.to_owned();
+    if !starting {
+        return None;
+    }
+    tokio::task::spawn_blocking(move || models::model_problem(&id))
+        .await
+        .ok()?
+}
+
 async fn monitor(
     id: String,
     generation: u64,
@@ -445,9 +513,11 @@ async fn monitor(
                 Ok(status) => status.code().map_or_else(|| "the process exited".to_owned(), |code| format!("the process exited (code {code})")),
                 Err(error) => format!("process status unknown: {error}"),
             };
+            let problem = explain(&id, generation, &detail, true).await;
             if update_if_current(&id, generation, |slot| {
                 slot.snapshot.phase = EnginePhase::Failed;
                 slot.snapshot.message = Some(detail.clone());
+                slot.snapshot.problem = problem;
                 slot.snapshot.process_id = None;
                 slot.description = None;
                 slot.kill = None;
@@ -537,6 +607,13 @@ async fn supervise(id: String, generation: u64, url: String, timeout: Duration, 
                 slot.description = Some(description.clone());
                 slot.snapshot.phase = EnginePhase::Ready;
                 slot.snapshot.message = None;
+                // An engine that picks its device falls back to the CPU.
+                slot.snapshot.problem = slot
+                    .printed
+                    .lock()
+                    .unwrap()
+                    .clone()
+                    .filter(|problem| problem.code == ProblemCode::DriverOutdated);
                 slot.snapshot.description_json = json;
             }) {
                 logs::info(&id, "engine is ready");
@@ -544,9 +621,11 @@ async fn supervise(id: String, generation: u64, url: String, timeout: Duration, 
         }
         Err(error) => {
             let message = format!("{error:#}");
+            let problem = explain(&id, generation, &message, false).await;
             if update_if_current(&id, generation, |slot| {
                 slot.snapshot.phase = EnginePhase::Failed;
                 slot.snapshot.message = Some(message.clone());
+                slot.snapshot.problem = problem;
                 if let Some(kill) = slot.kill.take() {
                     let _ = kill.send(());
                 }
@@ -671,7 +750,7 @@ pub enum StartError {
     /// the engines that are running.
     LimitReached(String),
     /// The engine was started and failed to come up.
-    Failed(String),
+    Failed(Problem),
 }
 
 /// Whether `id` is installed.
@@ -717,7 +796,7 @@ pub async fn start_and_wait(id: &str) -> Result<(), StartError> {
             }
             let generation = start(id, Origin::Request)
                 .await
-                .map_err(|error| StartError::Failed(format!("{error:#}")))?;
+                .map_err(|error| StartError::Failed(Problem::from_error(error)))?;
             let run =
                 with_slot(id, |slot| Ok(slot.run.subscribe())).map_err(|_| StartError::NotFound)?;
             (generation, run)
@@ -732,13 +811,24 @@ pub async fn start_and_wait(id: &str) -> Result<(), StartError> {
             return Ok(Ok(()));
         }
         if slot.generation == generation && slot.snapshot.phase == EnginePhase::Failed {
-            return Ok(Err(StartError::Failed(
-                slot.snapshot.message.clone().unwrap_or_default(),
-            )));
+            return Ok(Err(StartError::Failed(failure(slot))));
         }
-        Ok(Err(StartError::Failed(RUN_ENDED.into())))
+        Ok(Err(StartError::Failed(Problem::new(
+            ProblemCode::Other,
+            RUN_ENDED,
+        ))))
     })
     .map_err(|_| StartError::NotFound)?
+}
+
+/// Why a failed run failed.
+fn failure(slot: &Slot) -> Problem {
+    slot.snapshot.problem.clone().unwrap_or_else(|| {
+        Problem::new(
+            ProblemCode::Other,
+            slot.snapshot.message.clone().unwrap_or_default(),
+        )
+    })
 }
 
 pub async fn stop_all() {
@@ -854,9 +944,8 @@ async fn bind(id: &str, cancel: &CancellationToken) -> Result<Bound> {
                 return Ok(bound);
             }
             if slot.snapshot.phase == EnginePhase::Failed {
-                bail!(
-                    "the engine failed to start: {}",
-                    slot.snapshot.message.clone().unwrap_or_default()
+                return Err(
+                    anyhow::Error::from(failure(slot)).context("the engine failed to start")
                 );
             }
         }
@@ -929,6 +1018,14 @@ pub async fn synthesize(
         RUN_ENDED
     );
     ticket.refresh();
+    // Memory that ran out earlier says nothing about this request.
+    with_slot(id, |slot| {
+        let mut printed = slot.printed.lock().unwrap();
+        if matches!(&*printed, Some(problem) if problem.code == ProblemCode::OutOfMemory) {
+            *printed = None;
+        }
+        Ok(())
+    })?;
 
     let (reply, result) = oneshot::channel();
     tokio::spawn(exchange(
@@ -953,7 +1050,36 @@ pub async fn synthesize(
         result = result => result.unwrap_or_else(|_| Err(anyhow::anyhow!("the synthesis task ended unexpectedly"))),
     };
     guard.disarm();
-    result
+    match result {
+        Err(error) if !is_cancelled(&error) => Err(explained(id, bound.generation, error).await),
+        result => result,
+    }
+}
+
+/// `error`, or the known problem behind it. The engine's own words stay in
+/// the log.
+async fn explained(id: &str, generation: u64, error: anyhow::Error) -> anyhow::Error {
+    let text = format!("{error:#}");
+    let problem = match explain(id, generation, &text, false).await {
+        Some(problem) => Some(problem),
+        // The engine ended while it was working.
+        None => with_slot(id, |slot| {
+            Ok(
+                (slot.generation == generation && slot.snapshot.phase == EnginePhase::Failed)
+                    .then(|| slot.snapshot.problem.clone())
+                    .flatten(),
+            )
+        })
+        .ok()
+        .flatten(),
+    };
+    match problem {
+        Some(problem) => {
+            logs::error(id, text);
+            problem.into()
+        }
+        None => error,
+    }
 }
 
 struct Request {
@@ -1212,6 +1338,7 @@ mod tests {
                 phase: EnginePhase::Ready,
             })
             .0,
+            printed: Default::default(),
         };
         registry().lock().unwrap().slots.insert(id.to_owned(), slot);
     }

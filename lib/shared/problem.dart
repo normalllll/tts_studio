@@ -61,5 +61,13 @@ String problemText(Problem problem) {
     ProblemCode.baseFolderUnusable => l.baseFolderUnusable(detail: detail),
     ProblemCode.audioUnusable => l.audioUnusable(detail: detail),
     ProblemCode.exportFailed => l.exportFailed(detail: detail),
+    ProblemCode.modelNotInstalled => l.modelNotInstalled(detail: detail),
+    ProblemCode.outOfMemory => l.outOfMemory,
+    ProblemCode.driverOutdated => l.driverOutdated,
+    ProblemCode.gpuUnavailable => l.gpuUnavailable,
+    ProblemCode.precisionUnsupported => l.precisionUnsupported,
+    ProblemCode.voiceMismatch =>
+      detail.isEmpty ? l.voiceMismatchPlain : l.voiceMismatch(detail: detail),
+    ProblemCode.portInUse => l.portInUse(detail: detail),
   };
 }

@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `disk_full`, `from_error`, `new`
+// These functions are ignored because they are not marked as `pub`: `disk_full`, `from_error`, `id`, `new`, `of`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`
 
 class Problem implements FrbException {
@@ -88,4 +88,19 @@ enum ProblemCode {
   baseFolderUnusable,
   audioUnusable,
   exportFailed,
+
+  /// `detail` is the missing file.
+  modelNotInstalled,
+  outOfMemory,
+  driverOutdated,
+
+  /// The chosen CUDA device does not exist or cannot be used.
+  gpuUnavailable,
+  precisionUnsupported,
+
+  /// `detail` names the base model the voice was trained on, when known.
+  voiceMismatch,
+
+  /// `detail` is the address.
+  portInUse,
 }

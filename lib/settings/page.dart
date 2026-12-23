@@ -14,6 +14,7 @@ import 'package:tts_studio/guide/logic.dart';
 import 'package:tts_studio/intl/locale_preferences.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/params/param_form.dart';
+import 'package:tts_studio/settings/gateway_problem.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
@@ -656,6 +657,10 @@ class _Gateway extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: FrostGap.section),
+        if (gateway.phase == GatewayPhase.failed) ...[
+          GatewayProblemBanner(status: gateway),
+          const SizedBox(height: FrostGap.section),
+        ],
         FrostGroupedSection(
           footer: t.settings.gatewayHint,
           children: [

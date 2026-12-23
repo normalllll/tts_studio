@@ -838,6 +838,9 @@ class Translations$engines$en {
 
   /// en: 'Engine log'
   String get log => 'Engine log';
+
+  late final Translations$engines$problem$en problem =
+      Translations$engines$problem$en.internal(_root);
 }
 
 // Path: library
@@ -1281,6 +1284,38 @@ class Translations$problem$en {
   /// en: 'The export failed: $detail. Try another Python environment; details are in the user/logs folder.'
   String exportFailed({required Object detail}) =>
       'The export failed: ${detail}. Try another Python environment; details are in the user/logs folder.';
+
+  /// en: 'This model is not installed yet; there is no file $detail. Download it, or choose a model file you already have.'
+  String modelNotInstalled({required Object detail}) =>
+      'This model is not installed yet; there is no file ${detail}. Download it, or choose a model file you already have.';
+
+  /// en: 'The graphics card is out of memory. Close other programs that use it and try again, or switch to settings that need less memory.'
+  String get outOfMemory =>
+      'The graphics card is out of memory. Close other programs that use it and try again, or switch to settings that need less memory.';
+
+  /// en: 'The graphics driver is too old, so the engine cannot use the graphics card and runs on the CPU or not at all. Update the NVIDIA driver, then start the engine again.'
+  String get driverOutdated =>
+      'The graphics driver is too old, so the engine cannot use the graphics card and runs on the CPU or not at all. Update the NVIDIA driver, then start the engine again.';
+
+  /// en: 'The engine cannot use the graphics card chosen in its settings. Set the device to Auto; without a usable NVIDIA card it runs on the CPU, which is slower.'
+  String get gpuUnavailable =>
+      'The engine cannot use the graphics card chosen in its settings. Set the device to Auto; without a usable NVIDIA card it runs on the CPU, which is slower.';
+
+  /// en: 'This graphics card does not support the chosen precision (BF16 and TF32 need an RTX 30 series card or newer). Restore the default precision and start again.'
+  String get precisionUnsupported =>
+      'This graphics card does not support the chosen precision (BF16 and TF32 need an RTX 30 series card or newer). Restore the default precision and start again.';
+
+  /// en: 'The voice does not fit the base model: it was trained on $detail. Switch the engine to that base model on the Models page, or choose another voice.'
+  String voiceMismatch({required Object detail}) =>
+      'The voice does not fit the base model: it was trained on ${detail}. Switch the engine to that base model on the Models page, or choose another voice.';
+
+  /// en: 'The voice does not fit the base model: it was trained on a different one. Switch to the matching base model on the Models page, or choose another voice.'
+  String get voiceMismatchPlain =>
+      'The voice does not fit the base model: it was trained on a different one. Switch to the matching base model on the Models page, or choose another voice.';
+
+  /// en: 'Port in use: $detail is taken by another program or reserved by Windows. Use another port, or close that program and try again.'
+  String portInUse({required Object detail}) =>
+      'Port in use: ${detail} is taken by another program or reserved by Windows. Use another port, or close that program and try again.';
 }
 
 // Path: training
@@ -2036,6 +2071,13 @@ class Translations$settings$en {
 
   /// en: 'Show settings file'
   String get showSettingsFile => 'Show settings file';
+
+  /// en: 'Use another port'
+  String get otherPort => 'Use another port';
+
+  /// en: 'The gateway now uses port $port. Programs that were given the old address need the new one.'
+  String portChanged({required Object port}) =>
+      'The gateway now uses port ${port}. Programs that were given the old address need the new one.';
 }
 
 // Path: production
@@ -2495,6 +2537,49 @@ class Translations$production$en {
   String get next => 'Next';
 }
 
+// Path: engines.problem
+class Translations$engines$problem$en {
+  Translations$engines$problem$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'The engine cannot start'
+  String get title => 'The engine cannot start';
+
+  /// en: 'Download'
+  String get download => 'Download';
+
+  /// en: 'Choose an existing file'
+  String get chooseFile => 'Choose an existing file';
+
+  /// en: 'The model is installed. You can start the engine now.'
+  String get modelReady =>
+      'The model is installed. You can start the engine now.';
+
+  /// en: 'Open the Models page'
+  String get openModels => 'Open the Models page';
+
+  /// en: 'Use Q8_0, which needs less memory'
+  String get smallerPrecision => 'Use Q8_0, which needs less memory';
+
+  /// en: 'Use the CPU'
+  String get useCpu => 'Use the CPU';
+
+  /// en: 'Open the driver download page'
+  String get openDrivers => 'Open the driver download page';
+
+  /// en: 'Set the device to Auto'
+  String get autoDevice => 'Set the device to Auto';
+
+  /// en: 'Restore the default precision and start'
+  String get defaultPrecision => 'Restore the default precision and start';
+
+  /// en: 'Start the engine again'
+  String get startAgain => 'Start the engine again';
+}
+
 /// The flat map containing all translations for locale <en>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -2807,6 +2892,20 @@ extension on Translations {
           'engines.onDemand' => 'Start on request',
           'engines.onDemandHint' => 'If the engine is not running, a Jianying or gateway request starts it and waits until it is ready. When the running-engine limit is reached, the request fails and no other engine is stopped.',
           'engines.log' => 'Engine log',
+          'engines.problem.title' => 'The engine cannot start',
+          'engines.problem.download' => 'Download',
+          'engines.problem.chooseFile' => 'Choose an existing file',
+          'engines.problem.modelReady' =>
+            'The model is installed. You can start the engine now.',
+          'engines.problem.openModels' => 'Open the Models page',
+          'engines.problem.smallerPrecision' =>
+            'Use Q8_0, which needs less memory',
+          'engines.problem.useCpu' => 'Use the CPU',
+          'engines.problem.openDrivers' => 'Open the driver download page',
+          'engines.problem.autoDevice' => 'Set the device to Auto',
+          'engines.problem.defaultPrecision' =>
+            'Restore the default precision and start',
+          'engines.problem.startAgain' => 'Start the engine again',
           'library.kindReference' => 'Reference audio',
           'library.kindQwen3Voice' => 'Qwen3 voice',
           'library.kindIrodoriLora' => 'Irodori LoRA',
@@ -3036,6 +3135,20 @@ extension on Translations {
           'problem.exportFailed' => ({
             required Object detail,
           }) => 'The export failed: ${detail}. Try another Python environment; details are in the user/logs folder.',
+          'problem.modelNotInstalled' => ({
+            required Object detail,
+          }) => 'This model is not installed yet; there is no file ${detail}. Download it, or choose a model file you already have.',
+          'problem.outOfMemory' => 'The graphics card is out of memory. Close other programs that use it and try again, or switch to settings that need less memory.',
+          'problem.driverOutdated' => 'The graphics driver is too old, so the engine cannot use the graphics card and runs on the CPU or not at all. Update the NVIDIA driver, then start the engine again.',
+          'problem.gpuUnavailable' => 'The engine cannot use the graphics card chosen in its settings. Set the device to Auto; without a usable NVIDIA card it runs on the CPU, which is slower.',
+          'problem.precisionUnsupported' => 'This graphics card does not support the chosen precision (BF16 and TF32 need an RTX 30 series card or newer). Restore the default precision and start again.',
+          'problem.voiceMismatch' => ({
+            required Object detail,
+          }) => 'The voice does not fit the base model: it was trained on ${detail}. Switch the engine to that base model on the Models page, or choose another voice.',
+          'problem.voiceMismatchPlain' => 'The voice does not fit the base model: it was trained on a different one. Switch to the matching base model on the Models page, or choose another voice.',
+          'problem.portInUse' => ({
+            required Object detail,
+          }) => 'Port in use: ${detail} is taken by another program or reserved by Windows. Use another port, or close that program and try again.',
           'training.fromProject' => 'From a training project…',
           'training.fromFile' => 'From a file (.zip, .safetensors)…',
           'training.chooseProject' =>
@@ -3242,6 +3355,9 @@ extension on Translations {
           'settings.cool' => 'Cool',
           'settings.warm' => 'Warm',
           'settings.followSystemLight' => 'Following the system uses the neutral tone. You are editing the light mode accent.',
+          _ => null,
+        } ??
+        switch (path) {
           'settings.followSystemDark' => 'Following the system uses the neutral tone. You are editing the dark mode accent.',
           'settings.lightAccent' => 'Light accent',
           'settings.darkAccent' => 'Dark accent',
@@ -3265,9 +3381,6 @@ extension on Translations {
           'settings.tooLight' => 'This color is too light to use in light mode',
           'settings.tooDark' => 'This color is too dark to use in dark mode',
           'settings.customLight' => 'Custom light accent',
-          _ => null,
-        } ??
-        switch (path) {
           'settings.customDark' => 'Custom dark accent',
           'settings.useDefault' => 'Use default',
           'settings.applyAnyway' => 'Apply anyway',
@@ -3303,6 +3416,10 @@ extension on Translations {
           'settings.engineDirsHelp' => 'Subfolders containing engine.json are picked up. Separate several folders with semicolons.',
           'settings.settingsFile' => 'Settings file',
           'settings.showSettingsFile' => 'Show settings file',
+          'settings.otherPort' => 'Use another port',
+          'settings.portChanged' => ({
+            required Object port,
+          }) => 'The gateway now uses port ${port}. Programs that were given the old address need the new one.',
           'production.alignHint' => 'With Whisper, checking the project suggests cuts for unlocked, unedited multi-caption takes. Click a time to listen. Only accepted cuts affect exports.',
           'production.readyCuts' => 'Ready to align',
           'production.verifyCuts' => 'Uncertain — listen and set cuts manually',

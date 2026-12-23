@@ -60,7 +60,7 @@ On Windows a managed process is placed in a job object, so it and its children e
 
 ## HTTP interface
 
-All JSON is UTF-8. On failure the engine returns a non-2xx status with the body `{"error": {"message": "..."}}`; the message is shown to the user unchanged.
+All JSON is UTF-8. On failure the engine returns a non-2xx status with the body `{"error": {"message": "..."}}`; the message is shown to the user unchanged, except when Studio recognizes a problem it can explain itself: a full GPU (`CUDA ... out of memory`), an outdated NVIDIA driver, or a voice trained on another base model. The engine's own text then stays in its log. Output lines are read for the same signs.
 
 ### `GET /health`
 

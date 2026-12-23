@@ -297,11 +297,48 @@ mod job {
 struct Failure {
     status: Option<u16>,
     message: String,
+    /// The gateway's `code` for a known problem.
+    code: Option<String>,
 }
 
+/// Why a tool call failed.
+struct ToolError {
+    message: String,
+    code: Option<String>,
+}
+
+impl From<String> for ToolError {
+    fn from(message: String) -> Self {
+        Self {
+            message,
+            code: None,
+        }
+    }
+}
+impl From<&str> for ToolError {
+    fn from(message: &str) -> Self {
+        message.to_owned().into()
+    }
+}
+impl From<Failure> for ToolError {
+    fn from(failure: Failure) -> Self {
+        Self {
+            message: failure.message,
+            code: failure.code,
+        }
+    }
+}
 impl Failure {
-    fn text(&self) -> String {
-        self.message.clone()
+    /// The failure with advice that fits the tools instead of HTTP. A known
+    /// problem already says what to do.
+    fn advise(self, advice: &str) -> ToolError {
+        match self.code.as_deref() {
+            None | Some("engine_limit_reached") => ToolError {
+                message: format!("{}; {advice}", self.message),
+                code: self.code,
+            },
+            Some(_) => self.into(),
+        }
     }
 }
 
@@ -317,6 +354,7 @@ impl Studio {
     async fn send(&self, request: reqwest::RequestBuilder) -> Result<reqwest::Response, Failure> {
         let response = request.send().await.map_err(|error| Failure {
             status: None,
+            code: None,
             message: format!(
                 "cannot reach the Studio gateway at {}: {error}; start Studio or studio-server and try again",
                 self.base
@@ -327,20 +365,19 @@ impl Studio {
         }
         let status = response.status().as_u16();
         let body = response.text().await.unwrap_or_default();
-        let message = serde_json::from_str::<Value>(&body)
-            .ok()
-            .and_then(|value| {
-                // `detail` is the message without the gateway's HTTP advice.
-                let error = &value["error"];
-                error["detail"]
-                    .as_str()
-                    .or_else(|| error["message"].as_str())
-                    .map(str::to_owned)
-            })
+        let error = serde_json::from_str::<Value>(&body)
+            .map(|value| value["error"].clone())
+            .unwrap_or_default();
+        // `detail` is the message without the gateway's HTTP advice.
+        let message = error["detail"]
+            .as_str()
+            .or_else(|| error["message"].as_str())
+            .map(str::to_owned)
             .unwrap_or_else(|| format!("the gateway answered HTTP {status}: {body}"));
         Err(Failure {
             status: Some(status),
             message,
+            code: error["code"].as_str().map(str::to_owned),
         })
     }
 
@@ -350,6 +387,7 @@ impl Studio {
             .await?;
         response.json().await.map_err(|error| Failure {
             status: None,
+            code: None,
             message: format!("the gateway sent an unreadable answer: {error}"),
         })
     }
@@ -360,6 +398,7 @@ impl Studio {
             .await?;
         response.json().await.map_err(|error| Failure {
             status: None,
+            code: None,
             message: format!("the gateway sent an unreadable answer: {error}"),
         })
     }
@@ -370,15 +409,16 @@ impl Studio {
     }
 
     /// Fails with the engine ids to choose from when `id` is not installed.
-    async fn check_engine(&self, id: &str) -> Result<(), String> {
-        let engines = self.engines().await.map_err(|failure| failure.text())?;
+    async fn check_engine(&self, id: &str) -> Result<(), ToolError> {
+        let engines = self.engines().await?;
         if engines.iter().any(|engine| engine["id"] == id) {
             return Ok(());
         }
         Err(format!(
             "engine '{id}' not found; available: {}; call list_engines to see them",
             ids_of(&engines)
-        ))
+        )
+        .into())
     }
 }
 
@@ -463,14 +503,20 @@ fn text_result(value: &Value) -> CallToolResult {
     )])
 }
 
-fn error_result(message: impl Into<String>) -> CallToolResult {
-    CallToolResult::error(vec![ContentBlock::text(message.into())])
+/// The message as text; a known problem also carries its code, for programs.
+fn error_result(error: ToolError) -> CallToolResult {
+    let mut result = CallToolResult::error(vec![ContentBlock::text(error.message.clone())]);
+    if let Some(code) = error.code {
+        result.structured_content =
+            Some(json!({"error": {"code": code, "message": error.message}}));
+    }
+    result
 }
 
-fn finish(result: Result<Value, String>) -> Result<CallToolResult, ErrorData> {
+fn finish(result: Result<Value, ToolError>) -> Result<CallToolResult, ErrorData> {
     Ok(match result {
         Ok(value) => text_result(&value),
-        Err(message) => error_result(message),
+        Err(error) => error_result(error),
     })
 }
 
@@ -573,8 +619,8 @@ engine is. Parameters must match the declarations from list_engines; use list_as
 }
 
 impl Studio {
-    async fn do_list_engines(&self) -> Result<Value, String> {
-        let engines = self.engines().await.map_err(|failure| failure.text())?;
+    async fn do_list_engines(&self) -> Result<Value, ToolError> {
+        let engines = self.engines().await?;
         let list: Vec<Value> = engines
             .iter()
             .map(|engine| {
@@ -604,7 +650,7 @@ impl Studio {
         Ok(Value::Array(list))
     }
 
-    async fn do_list_assets(&self, request: ListAssetsRequest) -> Result<Value, String> {
+    async fn do_list_assets(&self, request: ListAssetsRequest) -> Result<Value, ToolError> {
         if let Some(engine) = &request.engine {
             self.check_engine(engine).await?;
         }
@@ -617,11 +663,10 @@ impl Studio {
         }
         match self.get_json("/assets", &query).await {
             Ok(body) => Ok(body["assets"].clone()),
-            Err(failure) if failure.status == Some(409) => Err(format!(
-                "{}; call start_engine for it, or omit engine to list every asset",
-                failure.message
-            )),
-            Err(failure) => Err(failure.text()),
+            Err(failure) if failure.status == Some(409) => {
+                Err(failure.advise("call start_engine for it, or omit engine to list every asset"))
+            }
+            Err(failure) => Err(failure.into()),
         }
     }
 
@@ -629,7 +674,7 @@ impl Studio {
         &self,
         request: EngineRequest,
         context: RequestContext<RoleServer>,
-    ) -> Result<Value, String> {
+    ) -> Result<Value, ToolError> {
         self.check_engine(&request.engine).await?;
         let path = format!("/engines/{}/start", request.engine);
         let started = tokio::time::Instant::now();
@@ -664,38 +709,37 @@ impl Studio {
         match result {
             Ok(body) => Ok(body),
             Err(failure) => Err(match failure.status {
-                Some(409) => format!(
-                    "{}; stop a running engine with stop_engine, then try again",
-                    failure.message
-                ),
-                Some(422) => format!(
-                    "{}; check the engine's installation, or try start_engine again",
-                    failure.message
-                ),
-                _ => failure.message,
+                Some(409) => {
+                    failure.advise("stop a running engine with stop_engine, then try again")
+                }
+                Some(422) => {
+                    failure.advise("check the engine's installation, or try start_engine again")
+                }
+                _ => failure.into(),
             }),
         }
     }
 
-    async fn do_stop_engine(&self, request: EngineRequest) -> Result<Value, String> {
+    async fn do_stop_engine(&self, request: EngineRequest) -> Result<Value, ToolError> {
         self.check_engine(&request.engine).await?;
         self.post_json(&format!("/engines/{}/stop", request.engine))
             .await
-            .map_err(|failure| failure.text())
+            .map_err(ToolError::from)
     }
 
-    async fn do_synthesize(&self, request: SynthesizeRequest) -> Result<Value, String> {
+    async fn do_synthesize(&self, request: SynthesizeRequest) -> Result<Value, ToolError> {
         if request.text.trim().is_empty() {
             return Err("text is empty; pass the text to speak".into());
         }
-        let engines = self.engines().await.map_err(|failure| failure.text())?;
+        let engines = self.engines().await?;
         let engine = match request.engine {
             Some(id) => {
                 if !engines.iter().any(|engine| engine["id"] == id.as_str()) {
                     return Err(format!(
                         "engine '{id}' not found; available: {}; call list_engines to see them",
                         ids_of(&engines)
-                    ));
+                    )
+                    .into());
                 }
                 id
             }
@@ -710,14 +754,14 @@ impl Studio {
                         return Err(format!(
                             "no engine is running; installed engines: {}; call start_engine with one of them, then synthesize again",
                             ids_of(&engines)
-                        ))
+                        ).into())
                     }
                     several => {
                         let owned: Vec<Value> = several.iter().map(|e| (*e).clone()).collect();
                         return Err(format!(
                             "several engines are running: {}; pass engine to choose one",
                             ids_of(&owned)
-                        ));
+                        ).into());
                     }
                 }
             }
@@ -768,17 +812,16 @@ impl Studio {
         }))
     }
 
-    fn synthesis_error(&self, engine: &str, failure: Failure) -> String {
-        let message = failure.message;
-        let hint = if message.contains("is not running") || message.contains("stopped") {
-            format!("call start_engine for '{engine}' and try again")
+    fn synthesis_error(&self, engine: &str, failure: Failure) -> ToolError {
+        if failure.message.contains("is not running") || failure.message.contains("stopped") {
+            failure.advise(&format!("call start_engine for '{engine}' and try again"))
         } else if failure.status == Some(422) {
-            "check the parameters against list_engines and the assets against list_assets"
-                .to_owned()
+            failure.advise(
+                "check the parameters against list_engines and the assets against list_assets",
+            )
         } else {
-            return message;
-        };
-        format!("{message}; {hint}")
+            failure.into()
+        }
     }
 
     fn output_path(&self, requested: Option<&str>) -> Result<PathBuf, String> {

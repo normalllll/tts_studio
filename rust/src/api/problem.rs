@@ -1,8 +1,10 @@
+use serde::Serialize;
 use std::fmt;
 
 /// Why an operation failed, in a form the interface explains in its own
 /// language. `Other` carries text from the system or a library.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ProblemCode {
     Other,
     Cancelled,
@@ -49,6 +51,29 @@ pub enum ProblemCode {
     BaseFolderUnusable,
     AudioUnusable,
     ExportFailed,
+    // Running engines and the gateway. `detail` is the engine's own text
+    // unless noted.
+    /// `detail` is the missing file.
+    ModelNotInstalled,
+    OutOfMemory,
+    DriverOutdated,
+    /// The chosen CUDA device does not exist or cannot be used.
+    GpuUnavailable,
+    PrecisionUnsupported,
+    /// `detail` names the base model the voice was trained on, when known.
+    VoiceMismatch,
+    /// `detail` is the address.
+    PortInUse,
+}
+
+impl ProblemCode {
+    /// The code programs see, or `None` when there is nothing to tell apart.
+    pub(crate) fn id(self) -> Option<String> {
+        if self == Self::Other {
+            return None;
+        }
+        serde_json::to_value(self).ok()?.as_str().map(str::to_owned)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -78,13 +103,16 @@ impl Problem {
         }
     }
 
+    /// The problem an error was raised with, if any.
+    pub(crate) fn of(error: &anyhow::Error) -> Option<&Self> {
+        error.chain().find_map(|cause| cause.downcast_ref())
+    }
+
     /// The problem an error was raised with, or the closest code for a
     /// system error.
     pub(crate) fn from_error(error: anyhow::Error) -> Self {
-        for cause in error.chain() {
-            if let Some(problem) = cause.downcast_ref::<Problem>() {
-                return problem.clone();
-            }
+        if let Some(problem) = Self::of(&error) {
+            return problem.clone();
         }
         let code = error
             .chain()
@@ -193,6 +221,37 @@ impl fmt::Display for Problem {
             }
             ProblemCode::AudioUnusable => write!(f, "the audio cannot be used: {detail}"),
             ProblemCode::ExportFailed => write!(f, "the export failed: {detail}"),
+            ProblemCode::ModelNotInstalled => write!(
+                f,
+                "the model is not installed: {detail}; download it on Studio's Models page or \
+                 choose an existing file there"
+            ),
+            ProblemCode::OutOfMemory => write!(
+                f,
+                "the GPU is out of memory; close other programs that use it or choose a smaller \
+                 weight precision ({detail})"
+            ),
+            ProblemCode::DriverOutdated => write!(
+                f,
+                "the NVIDIA driver is too old for this engine; update it and start the engine \
+                 again ({detail})"
+            ),
+            ProblemCode::GpuUnavailable => write!(
+                f,
+                "the engine cannot use the chosen GPU; set the device to auto ({detail})"
+            ),
+            ProblemCode::PrecisionUnsupported => f.write_str(detail),
+            ProblemCode::VoiceMismatch => {
+                f.write_str("the voice was trained on another base model than the loaded one")?;
+                if !detail.is_empty() {
+                    write!(f, "; it needs {detail}")?;
+                }
+                Ok(())
+            }
+            ProblemCode::PortInUse => write!(
+                f,
+                "cannot listen on {detail}: the port is in use or reserved by another program"
+            ),
         }
     }
 }

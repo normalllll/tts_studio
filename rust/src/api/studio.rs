@@ -1,4 +1,6 @@
-use crate::{frb_generated::StreamSink, gateway, history, logs, run, settings};
+use crate::{
+    api::problem::Problem, frb_generated::StreamSink, gateway, history, logs, run, settings,
+};
 use anyhow::Result;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,6 +35,8 @@ pub struct GatewayStatus {
     pub url: Option<String>,
     pub port: Option<u16>,
     pub error: Option<String>,
+    /// The failure when it is a known one.
+    pub problem: Option<Problem>,
 }
 
 #[derive(Debug, Clone)]
@@ -172,8 +176,8 @@ pub fn watch_gateway(sink: StreamSink<GatewayStatus>) {
     });
 }
 
-pub async fn start_gateway() -> Result<GatewayStatus> {
-    run(gateway::start()).await
+pub async fn start_gateway() -> Result<GatewayStatus, Problem> {
+    run(gateway::start()).await.map_err(Problem::from_error)
 }
 
 pub async fn stop_gateway() -> Result<GatewayStatus> {

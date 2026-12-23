@@ -16,6 +16,7 @@ import 'package:tts_studio/logs/log_panel.dart';
 import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/models/page.dart';
 import 'package:tts_studio/production/page.dart';
+import 'package:tts_studio/settings/gateway_problem.dart' show gatewayError;
 import 'package:tts_studio/settings/page.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/studio.dart' as core;
@@ -212,7 +213,7 @@ class _TitleStatus extends ConsumerWidget {
       const SizedBox(width: FrostGap.group),
       Flexible(
         child: FrostTooltip(
-          message: gateway.url ?? gateway.error ?? t.app.gateway,
+          message: gateway.url ?? gatewayError(gateway) ?? t.app.gateway,
           child: FrostStatusDot(
             tone: running
                 ? FrostStatusTone.positive

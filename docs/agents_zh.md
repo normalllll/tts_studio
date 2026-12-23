@@ -61,7 +61,7 @@ command = "D:\\TTS-Studio\\studio-mcp.exe"
 - `output_path` 是 WAV 文件路径，可以是绝对路径或相对路径。相对路径以 Studio 文件夹为基准，缺少的文件夹会被创建。默认写到 Studio 文件夹的 `user/outputs/mcp/<时间戳>.wav`。
 - `record: true` 时，结果同时写入 Studio 历史。
 
-工具出错时，结果里带有说明如何修正的消息：引擎不存在时列出已安装的引擎，引擎没运行时提示调用 `start_engine`，参数无效时指出允许的范围。
+工具出错时，结果里带有说明如何修正的消息：引擎不存在时列出已安装的引擎，引擎没运行时提示调用 `start_engine`，参数无效时指出允许的范围。已知的问题还带有 `structuredContent`：`{"error": {"code": "...", "message": "..."}}`，其中的 `code` 来自网关，见[错误代码](#错误代码)。
 
 ## 音色
 
@@ -157,3 +157,23 @@ $response.Headers['X-TTS-Metadata']
 | 409 | 请求与当前状态冲突：启动会超出同时运行的引擎上限，或 `GET /assets` 按一个没在运行的引擎筛选。 |
 | 422 | 引擎启动失败或合成失败：参数无效、引擎没有运行且不能按请求启动，或引擎报告了错误。信息说明原因。 |
 | 500 | 引擎无法停止。 |
+
+#### 错误代码
+
+已知的问题在 `error` 里带有 `code`，程序不需要解析信息。没有 `code` 的失败只能看信息。
+
+| 代码 | 含义 |
+|---|---|
+| `engine_limit_reached` | 启动该引擎会超出同时运行的上限。 |
+| `model_not_installed` | 引擎设置的模型文件不存在，引擎进程没有启动。 |
+| `not_a_model`、`foreign_model`、`incomplete_model`、`wrong_engine`、`unusable_variant` | 模型文件存在，但引擎无法加载。 |
+| `out_of_memory` | 显存不足。 |
+| `driver_outdated` | NVIDIA 驱动低于引擎需要的版本。设备设为 `auto` 时引擎会改用 CPU 启动。 |
+| `gpu_unavailable` | 设置里选择的 CUDA 设备不可用。 |
+| `precision_unsupported` | 显卡不支持所选的精度。 |
+| `voice_mismatch` | 音色或 LoRA 的底模与引擎加载的底模不同。 |
+| `port_in_use` | 引擎的本地端口被占用，请重新启动引擎。 |
+
+```json
+{"error": {"message": "the model is not installed: ...", "code": "model_not_installed"}}
+```

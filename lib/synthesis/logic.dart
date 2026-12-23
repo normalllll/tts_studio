@@ -144,8 +144,12 @@ class GenerationRunning extends GenerationState {
 }
 
 class GenerationFailed extends GenerationState {
-  const GenerationFailed(this.message);
+  const GenerationFailed(this.engineId, this.message, [this.problem]);
+  final String engineId;
   final String message;
+
+  /// The failure when it is a known one.
+  final Problem? problem;
 }
 
 @Riverpod(keepAlive: true)
@@ -188,7 +192,13 @@ class Generation extends _$Generation {
       unawaited(ref.read(playbackProvider.notifier).play(entry.audioPath));
       return entry;
     } catch (error) {
-      if (ref.mounted) state = GenerationFailed(errorText(error));
+      if (ref.mounted) {
+        state = GenerationFailed(
+          engineId,
+          errorText(error),
+          error is Problem && error.code != ProblemCode.other ? error : null,
+        );
+      }
     }
     return null;
   }

@@ -1,4 +1,9 @@
-use crate::{api::studio::HistoryEntry, engine, frb_generated::StreamSink, history, run};
+use crate::{
+    api::{problem::Problem, studio::HistoryEntry},
+    engine,
+    frb_generated::StreamSink,
+    history, run,
+};
 use anyhow::{Context, Result};
 use serde_json::{json, Map, Value};
 use std::{
@@ -22,6 +27,9 @@ pub struct EngineSnapshot {
     pub phase: EnginePhase,
     /// Progress while starting, or the failure reason.
     pub message: Option<String>,
+    /// The failure when it is a known one; while ready, what keeps the engine
+    /// from using the GPU.
+    pub problem: Option<Problem>,
     pub base_url: Option<String>,
     pub process_id: Option<u32>,
     pub busy: bool,
@@ -99,8 +107,10 @@ pub fn start_conflicts(id: String) -> Vec<EngineConflict> {
 }
 
 /// Starts an engine, stopping others when the running limit requires it.
-pub async fn start_engine(id: String) -> Result<()> {
-    run(async move { engine::start(&id, engine::Origin::User).await.map(|_| ()) }).await
+pub async fn start_engine(id: String) -> Result<(), Problem> {
+    run(async move { engine::start(&id, engine::Origin::User).await.map(|_| ()) })
+        .await
+        .map_err(Problem::from_error)
 }
 
 /// Asks a ready engine for its parameter list again.
@@ -140,7 +150,7 @@ pub async fn synthesize(
     engine_id: String,
     text: String,
     params_json: String,
-) -> Result<SynthesisOutcome> {
+) -> Result<SynthesisOutcome, Problem> {
     let cancel = CancellationToken::new();
     requests()
         .lock()
@@ -153,15 +163,14 @@ pub async fn synthesize(
     .await;
     requests().lock().unwrap().remove(&request_id);
     match result {
-        Ok((_, record)) => Ok(SynthesisOutcome {
-            entry: Some(
-                record
-                    .context("synthesis succeeded but the audio could not be saved")?
-                    .into(),
-            ),
-        }),
+        Ok((_, record)) => record
+            .context("synthesis succeeded but the audio could not be saved")
+            .map(|record| SynthesisOutcome {
+                entry: Some(record.into()),
+            })
+            .map_err(Problem::from_error),
         Err(error) if engine::is_cancelled(&error) => Ok(SynthesisOutcome { entry: None }),
-        Err(error) => Err(error),
+        Err(error) => Err(Problem::from_error(error)),
     }
 }
 
