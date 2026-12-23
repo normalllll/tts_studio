@@ -43,7 +43,7 @@ command = "D:\\TTS-Studio\\studio-mcp.exe"
 
 1. `list_engines` 查看已安装的引擎以及哪些正在运行。
 2. `start_engine` 加载一个引擎。加载模型需要几秒到几分钟，等待期间每 10 秒发送一次进度通知。
-3. 再次 `list_engines` 可以看到运行中引擎的参数。`list_assets` 列出音色等资产。
+3. 再次 `list_engines` 可以看到运行中引擎的参数。`list_assets` 列出 LoRA、参考音频等资产。
 4. `synthesize` 生成 WAV 文件并返回路径。
 
 | 工具 | 输入 | 结果 |
@@ -63,9 +63,9 @@ command = "D:\\TTS-Studio\\studio-mcp.exe"
 
 工具出错时，结果里带有说明如何修正的消息：引擎不存在时列出已安装的引擎，引擎没运行时提示调用 `start_engine`，参数无效时指出允许的范围。已知的问题还带有 `structuredContent`：`{"error": {"code": "...", "message": "..."}}`，其中的 `code` 来自网关，见[错误代码](#错误代码)。
 
-## 音色
+## LoRA 与参考音频
 
-音色、参考音频、LoRA 和嵌入都是资产库里的资产（[资产格式](assets_zh.md)）。引擎通过 `asset` 类参数使用它们，每个参数都写明接受的资产类型 `kinds`（以及资产必须属于的 `family`）。参数的值是资产的 `path`。
+参考音频、LoRA、条件向量和嵌入都是资产库里的资产（[资产格式](assets_zh.md)）。引擎通过 `asset` 类参数使用它们，每个参数都写明接受的资产类型 `kinds`（以及资产必须属于的 `family`）。参数的值是资产的 `path`。
 
 | 引擎 | 资产类参数及其接受的类型 |
 |---|---|
@@ -74,8 +74,8 @@ command = "D:\\TTS-Studio\\studio-mcp.exe"
 | `irodori` | `lora`：`lora`；`speaker_embedding`：`speaker_embedding`；`reference`：`reference` |
 | `irodori-v5` | `lora`：`lora`；`speaker_embedding`：`speaker_embedding`；`reference`：`reference`；`continuation`：`reference` |
 
-- 同一个名字的音色可以是几个不同类型的资产，各给不同的引擎用：例如 Qwen3-TTS 用 `qwen3_voice`，Irodori-TTS 用 `lora` 和 `speaker_embedding`。它们在 `list_assets` 里是各自独立的条目，选引擎参数接受其 `kind` 的那一个。
-- `language` 是资产所说或录制的语言（标签见[资产格式](assets_zh.md)）。用它在音色之间挑选，并与引擎的 `languages` 对照。对 `qwen3_voice` 来说它还是音色的默认语言：请求中 `language` 参数留空时就用这种语言。
+- 同一个说话人可以有几个不同类型的资产，各给不同的引擎用：例如 Qwen3-TTS 用 `qwen3_voice`，Irodori-TTS 用 `lora` 和 `speaker_embedding`。它们在 `list_assets` 里是各自独立的条目，选引擎参数接受其 `kind` 的那一个。
+- `language` 是资产所说或录制的语言（标签见[资产格式](assets_zh.md)）。用它挑选资产，并与引擎的 `languages` 对照。对 `qwen3_voice` 来说它还是默认语言：请求中 `language` 参数留空时就用这种语言。
 - `base_model` 是资产训练所用的底模。带有 `base_model` 的资产只能用在 `model` 与之相同的引擎上；没有的不检查。带 `engine` 的 `list_assets` 已经去掉了对应其他模型的资产，所以传入 `engine` 是得到可用选项的最快办法。
 - `reference` 参数也可以填 WAV 文件的绝对路径，代替资产。
 
@@ -95,7 +95,7 @@ command = "D:\\TTS-Studio\\studio-mcp.exe"
 | `visible_when` | 只有列出的每个参数都取给定值之一时，该参数才适用，例如 `{"voice": ""}`。不适用时，该参数不是必填项，资产值也不做检查。 |
 | `required` | 只在可见时要求有值。`omit_when_hidden` 为 true 时隐藏值不发送。 |
 
-Qwen3-TTS：没有 `voice` 时必须提供 `reference`。有训练音色时，只有显式设置 `"semantic_reference":true` 才使用参考，还必须有转写（优先使用资产转写，直接选 WAV 时传 `ref_text`）。不要填目标台词。`metadata.mode` 为 `clone`、`icl`、`lora` 或 `lora_icl`。
+Qwen3-TTS：没有 `voice` 时必须提供 `reference`。有 LoRA 时，只有显式设置 `"semantic_reference":true` 才使用参考，还必须有转写（优先使用资产转写，直接选 WAV 时传 `ref_text`）。不要填目标台词。`metadata.mode` 为 `clone`、`icl`、`lora` 或 `lora_icl`。
 
 ## 网关接口
 
@@ -171,8 +171,12 @@ $response.Headers['X-TTS-Metadata']
 | `driver_outdated` | NVIDIA 驱动低于引擎需要的版本。设备设为 `auto` 时引擎会改用 CPU 启动。 |
 | `gpu_unavailable` | 设置里选择的 CUDA 设备不可用。 |
 | `precision_unsupported` | 显卡不支持所选的精度。 |
-| `voice_mismatch` | 音色或 LoRA 的底模与引擎加载的底模不同。 |
+| `voice_mismatch` | LoRA、条件向量或说话人嵌入的底模与引擎加载的底模不同。 |
 | `port_in_use` | 引擎的本地端口被占用，请重新启动引擎。 |
+| `engine_missing` | 引擎的程序文件不存在。 |
+| `engine_exited` | 引擎进程在启动或合成途中意外退出。 |
+| `engine_timeout` | 引擎没有在限定时间内就绪。 |
+| `engine_unreachable` | 引擎设置为连接外部服务，但该服务没有响应。 |
 
 ```json
 {"error": {"message": "the model is not installed: ...", "code": "model_not_installed"}}

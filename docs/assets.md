@@ -2,7 +2,21 @@
 
 [简体中文](assets_zh.md)
 
-Reference audio, LoRAs, condition vectors, embeddings and voice packs are "assets". The asset library is a folder (the Studio setting `asset_dir`, by default `library/` in the Studio folder). Each subfolder is one asset, holding `asset.json` and the files it references. Studio lists, filters, imports and deletes assets and passes the path of an asset folder to the engine as a parameter value. Engines do not scan folders or keep voice lists; they read only the asset they are given. The gateway and the MCP server list assets too ([agents](agents.md)).
+Reference audio, LoRAs, condition vectors, embeddings and Qwen3 LoRAs are "assets". The asset library is a folder (the Studio setting `asset_dir`, by default `library/` in the Studio folder). Each subfolder is one asset, holding `asset.json` and the files it references. Studio lists, filters, imports and deletes assets and passes the path of an asset folder to the engine as a parameter value. Engines do not scan folders or keep asset lists; they read only the asset they are given. The gateway and the MCP server list assets too ([agents](agents.md)).
+
+## Names in the interface
+
+The interface does not show the word asset or the kind names; they correspond as follows. The field names of the HTTP API, the MCP server and the files on disk are unchanged:
+
+| Interface | API and files |
+|---|---|
+| LoRA / Reference audio | The asset library: the setting `asset_dir`, the folder `library/`, `GET /assets`, `list_assets` |
+| LoRA model | An asset whose `kind` is `qwen3_voice`, `lora` or `s2mel_lora` |
+| Condition vector | An asset whose `kind` is `gpt_condition` |
+| Speaker embedding | An asset whose `kind` is `speaker_embedding` |
+| Reference audio | An asset whose `kind` is `reference` |
+| Reference text | `text` |
+| The model it was trained on | `model`; `base_model` in `GET /assets` and `list_assets` |
 
 ## Asset folder
 
@@ -43,7 +57,7 @@ Weights are safetensors only and audio is WAV only. Pickle files (`.pt`, `.pth`)
 | `kind` | `family` | Keys and file names in `files` | Content |
 |---|---|---|---|
 | `reference` | none | `audio` | Reference audio (WAV), optionally with a transcript |
-| `qwen3_voice` | `qwen3_tts` | `adapter` = `adapter_model.safetensors`, `adapter_config` = `adapter_config.json`, `speaker_embedding` = `speaker_embedding.safetensors`, `tts_config` = `tts_config.json` | A trained Qwen3 voice: LoRA, speaker embedding and a `custom_voice` config with a single speaker |
+| `qwen3_voice` | `qwen3_tts` | `adapter` = `adapter_model.safetensors`, `adapter_config` = `adapter_config.json`, `speaker_embedding` = `speaker_embedding.safetensors`, `tts_config` = `tts_config.json` | A Qwen3 LoRA model: LoRA, speaker embedding and a `custom_voice` config with a single speaker |
 | `lora` | `irodori_tts` | `adapter` = `adapter_model.safetensors`, `adapter_config` = `adapter_config.json` | PEFT LoRA |
 | `speaker_embedding` | `irodori_tts` | `embedding` | Speaker Inversion embedding, tensor `speaker_embedding`, two-dimensional |
 | `gpt_condition` | `index_tts2` | `condition` | IndexTTS GPT condition vector, tensor `cond`, F32 `[3,1280]` |
@@ -69,12 +83,12 @@ The value of an `asset` parameter (see [engine protocol](engine-protocol.md#para
 
 Importing copies the files into the library and writes `asset.json`; the asset appears in the library only when that has finished, and the original files can then be moved or deleted.
 
-Reference audio is a WAV file plus a transcript and language. Trained voices are found in a folder, a zip or a single `.safetensors` file that the user chooses: Studio lists every checkpoint in it with its kind, its base model and how the base model is known, and imports those the user ticks. The training project is only read.
+Reference audio is a WAV, MP3, M4A/AAC, FLAC or OGG file plus a transcript and language. Studio decodes it itself, can take a part of it, and stores a 16-bit PCM WAV; more than two channels are mixed into one. LoRA models, condition vectors and speaker embeddings are found in a folder, a zip or a single `.safetensors` file that the user chooses: Studio lists every checkpoint in it with its kind, its base model and how the base model is known, and imports those the user ticks. The training project is only read.
 
 | `kind` | Recognized from | Base model |
 |---|---|---|
 | `qwen3_voice` | A checkpoint of the Qwen3-TTS LoRA trainer (`adapter_model.safetensors`, `adapter_config.json`, `speaker_embedding.safetensors`, optionally `inference.json`), or a folder already in asset format | The training configuration and tensor shapes |
-| `lora` | A PEFT folder from Irodori-TTS or Irodori-TTS Desktop, or a voice saved by the latter | The training configuration, or the project's record of it |
+| `lora` | A PEFT folder from Irodori-TTS or Irodori-TTS Desktop, or a version saved by the latter | The training configuration, or the project's record of it |
 | `speaker_embedding` | A safetensors file with the tensor `speaker_embedding` | Cannot be read from the file |
 | `gpt_condition` | A safetensors file with the tensor `cond` | IndexTTS 2.5 |
 | `s2mel_lora` | A safetensors file with S2Mel LoRA tensors | IndexTTS 2.5; `r`, `alpha` and the training steps come from the metadata |

@@ -43,7 +43,7 @@ A typical session:
 
 1. `list_engines` shows what is installed and which engines are running.
 2. `start_engine` loads one. Loading a model takes from seconds to minutes; progress notifications are sent every 10 seconds while it waits.
-3. `list_engines` again lists the parameters of a running engine. `list_assets` lists voices and other assets.
+3. `list_engines` again lists the parameters of a running engine. `list_assets` lists LoRAs, reference audio and other assets.
 4. `synthesize` writes a WAV file and returns its path.
 
 | Tool | Input | Result |
@@ -63,9 +63,9 @@ Details of `synthesize`:
 
 Tool errors are returned as tool results with a message that names the fix: an unknown engine lists the installed ones, an engine that is not running points to `start_engine`, and an invalid parameter names the allowed range. A known problem also carries `structuredContent` `{"error": {"code": "...", "message": "..."}}` with a [code](#error-codes) from the gateway.
 
-## Voices
+## LoRAs and reference audio
 
-Voices, references, LoRAs and embeddings are library assets ([asset format](assets.md)). An engine takes them through `asset` parameters, and each parameter lists the asset `kinds` it accepts (and the `family` they must belong to). The parameter value is the asset's `path`.
+Reference audio, LoRAs, condition vectors and embeddings are library assets ([asset format](assets.md)). An engine takes them through `asset` parameters, and each parameter lists the asset `kinds` it accepts (and the `family` they must belong to). The parameter value is the asset's `path`.
 
 | Engine | Asset parameters and the kinds they take |
 |---|---|
@@ -74,8 +74,8 @@ Voices, references, LoRAs and embeddings are library assets ([asset format](asse
 | `irodori` | `lora`: `lora`; `speaker_embedding`: `speaker_embedding`; `reference`: `reference` |
 | `irodori-v5` | `lora`: `lora`; `speaker_embedding`: `speaker_embedding`; `reference`: `reference`; `continuation`: `reference` |
 
-- One named voice can exist as several assets of different kinds, each for a different engine: for example a `qwen3_voice` for Qwen3-TTS, a `lora` and a `speaker_embedding` for Irodori-TTS. They are separate entries in `list_assets`; pick the one whose `kind` the engine's parameter accepts.
-- `language` is the language the asset speaks or was recorded in (see [asset format](assets.md) for the tags). Use it to choose among voices and compare it with the engine's `languages`. For a `qwen3_voice` it is also the voice's default language: a request that leaves the `language` parameter empty speaks in it.
+- One speaker can exist as several assets of different kinds, each for a different engine: for example a `qwen3_voice` for Qwen3-TTS, a `lora` and a `speaker_embedding` for Irodori-TTS. They are separate entries in `list_assets`; pick the one whose `kind` the engine's parameter accepts.
+- `language` is the language the asset speaks or was recorded in (see [asset format](assets.md) for the tags). Use it to choose an asset and compare it with the engine's `languages`. For a `qwen3_voice` it is also the default language: a request that leaves the `language` parameter empty speaks in it.
 - `base_model` is the base model the asset was trained on. An asset that has one works only on an engine whose `model` is the same; an asset without one is not checked. `list_assets` with `engine` already leaves out assets for another model, so passing `engine` is the quickest way to get usable choices.
 - A `reference` parameter also takes the absolute path of a WAV file instead of an asset.
 
@@ -95,7 +95,7 @@ Each entry of `params` (MCP) or `describe.params` (gateway) declares one paramet
 | `visible_when` | The parameter applies only while every listed parameter holds one of the given values, for example `{"voice": ""}`. While it does not apply, the parameter is not required and an asset value is not checked. |
 | `required` | Required only when visible. Hidden values are omitted if `omit_when_hidden` is true. |
 
-Qwen3-TTS requires `reference` without `voice`. With a trained voice, only explicit `"semantic_reference":true` uses a reference. This also requires its transcript (asset text takes priority; send `ref_text` with a WAV). Do not use the target line. `metadata.mode` is `clone`, `icl`, `lora` or `lora_icl`.
+Qwen3-TTS requires `reference` without `voice`. With a LoRA, only explicit `"semantic_reference":true` uses a reference. This also requires its transcript (asset text takes priority; send `ref_text` with a WAV). Do not use the target line. `metadata.mode` is `clone`, `icl`, `lora` or `lora_icl`.
 
 ## Gateway API
 
@@ -171,8 +171,12 @@ For a known problem `error` has a `code`, so a program need not read the message
 | `driver_outdated` | The NVIDIA driver is older than the engine needs. With the device set to `auto` the engine starts on the CPU instead. |
 | `gpu_unavailable` | The CUDA device chosen in the settings cannot be used. |
 | `precision_unsupported` | The GPU does not support the chosen precision. |
-| `voice_mismatch` | A voice or LoRA was trained on another base model than the loaded one. |
+| `voice_mismatch` | A LoRA, condition vector or speaker embedding was trained on another base model than the loaded one. |
 | `port_in_use` | The engine's local port was taken; start it again. |
+| `engine_missing` | The engine's program file does not exist. |
+| `engine_exited` | The engine process ended unexpectedly while starting or speaking. |
+| `engine_timeout` | The engine did not become ready in time. |
+| `engine_unreachable` | The engine is set to connect to a service elsewhere, which does not answer. |
 
 ```json
 {"error": {"message": "the model is not installed: ...", "code": "model_not_installed"}}

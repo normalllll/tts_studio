@@ -17,7 +17,7 @@ If a module is missing, `convert.py` prints the `pip install` command for it and
 | Path | Purpose |
 |---|---|
 | `convert.py` | Converts one model. |
-| `export_voice.py` | Exports a Qwen3-TTS LoRA training checkpoint as a voice asset. |
+| `export_voice.py` | Exports a Qwen3-TTS LoRA training checkpoint as a LoRA asset. |
 | `audiocpp_gguf` (`.exe` on Windows) | The native GGUF writer. |
 | `converters/` | Conversion scripts that `convert.py` runs. |
 | `requirements.txt` | Python packages: `torch` and `safetensors`. |
@@ -57,15 +57,15 @@ python convert.py irodori-v5 --source <v5 Small MF directory> --codec <weights.p
 
 Point the engine's model setting in TTS Studio at the resulting file.
 
-## Exporting a Qwen3 voice
+## Exporting a Qwen3 LoRA
 
-The Library page imports the checkpoints of the Qwen3-TTS LoRA training script directly. To make the same `qwen3_voice` asset without the window:
+The LoRA / Reference audio page imports the checkpoints of the Qwen3-TTS LoRA training script directly. To make the same `qwen3_voice` asset without the window:
 
 ```
 python export_voice.py <LoRA checkpoint directory> <output directory>
 ```
 
-The checkpoint directory holds `config.json`, `adapter_model.safetensors`, `adapter_config.json` and `speaker_embedding.safetensors`, and optionally `inference.json` with the speaker, language and LoRA scale. The output directory name may only use ASCII letters, digits, `-` and `_`. Import the folder on the Library page, or copy it into `library/`.
+The checkpoint directory holds `config.json`, `adapter_model.safetensors`, `adapter_config.json` and `speaker_embedding.safetensors`, and optionally `inference.json` with the speaker, language and LoRA scale. The output directory name may only use ASCII letters, digits, `-` and `_`. Import the folder on the LoRA / Reference audio page, or copy it into `library/`.
 
 ## Using it where you train LoRAs
 

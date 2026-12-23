@@ -6,7 +6,7 @@ This guide is for running TTS Studio only as a local HTTP service: unzip the pac
 
 ## What is in the package
 
-Windows x64 only. Choose the CUDA package for an NVIDIA GPU, or the CPU package for any machine with AVX2 (see the [README](../README.md#download)).
+Windows x64 only. Choose the CUDA package for an NVIDIA GPU, or the CPU package for any machine with AVX2 (see the [README](../README.md#download-and-requirements)).
 
 | Path | Role for a headless setup |
 |---|---|
@@ -15,7 +15,7 @@ Windows x64 only. Choose the CUDA package for an NVIDIA GPU, or the CPU package 
 | `engines/` | One folder per engine with its `engine.json` manifest. |
 | `bin/` | The engine programs the manifests launch. |
 | `models/` | Where the GGUF models go. Empty in the package. |
-| `library/` | The asset library: voices, references, LoRAs ([assets.md](assets.md)). |
+| `library/` | The asset library: LoRAs, reference audio ([assets.md](assets.md)). |
 | `user/` | `settings.json` and the synthesis outputs. |
 | `sdk/` | The Python SDK for writing your own engines; not needed to use the built-in ones. |
 | `tool/convert/` | The model converter. |
@@ -151,7 +151,7 @@ curl -sS -X POST http://127.0.0.1:9880/engines/irodori-v5/stop
 
 `start` returns when the engine is ready, which takes from seconds to minutes depending on the model. `hello.wav` is the audio; `headers.txt` holds `X-TTS-Metadata` with the parameters actually used.
 
-The same in Python with the standard library, using the first `reference` asset as the voice:
+The same in Python with the standard library, using the first `reference` asset:
 
 ```python
 import json
@@ -189,11 +189,11 @@ print(call_json("POST", "/engines/irodori-v5/stop"))
 
 A failed request returns a non-2xx status with a JSON body that names the fix. The complete endpoint list, parameters of each engine and error behaviour are in [agents.md](agents.md#gateway-api). Requests to one engine are processed one at a time; the rest wait in a queue.
 
-## Voices and assets
+## Assets
 
-Without the window, put each asset folder into `library/` (the `asset_dir` setting) by hand: one subfolder per asset, holding `asset.json` and its files. The folder name is the asset id and may contain only ASCII letters, digits, `-` and `_`. The format, the kinds and how to write `asset.json` are in [assets.md](assets.md). `tool/convert/export_voice.py` writes a trained Qwen3 voice in this format.
+Without the window, put each asset folder into `library/` (the `asset_dir` setting) by hand: one subfolder per asset, holding `asset.json` and its files. The folder name is the asset id and may contain only ASCII letters, digits, `-` and `_`. The format, the kinds and how to write `asset.json` are in [assets.md](assets.md). `tool/convert/export_voice.py` writes a trained Qwen3 LoRA in this format.
 
-`GET /assets` lists the assets with their `id`, `kind`, `name`, `base_model` and `path`. Pass `engine=<id>` for a running engine to get only the assets that it accepts. A request refers to an asset by that `path`: put it into the engine's asset parameter, for example `"params": {"reference": "<path>"}` or `"lora": "<path>"`. The parameters an engine takes, and the asset kinds each accepts, are in [agents.md](agents.md#voices). A `reference` parameter also accepts the absolute path of a WAV file.
+`GET /assets` lists the assets with their `id`, `kind`, `name`, `base_model` and `path`. Pass `engine=<id>` for a running engine to get only the assets that it accepts. A request refers to an asset by that `path`: put it into the engine's asset parameter, for example `"params": {"reference": "<path>"}` or `"lora": "<path>"`. The parameters an engine takes, and the asset kinds each accepts, are in [agents.md](agents.md#loras-and-reference-audio). A `reference` parameter also accepts the absolute path of a WAV file.
 
 Assets added while the server runs are listed by the next `GET /assets`, with no restart.
 

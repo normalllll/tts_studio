@@ -15,7 +15,7 @@
 | `engines/` | 每个引擎一个文件夹，里面是它的 `engine.json` 清单。 |
 | `bin/` | 清单启动的引擎程序。 |
 | `models/` | 存放 GGUF 模型。安装包里是空的。 |
-| `library/` | 资产库：音色、参考音频、LoRA（[assets_zh.md](assets_zh.md)）。 |
+| `library/` | 资产库：LoRA、参考音频（[assets_zh.md](assets_zh.md)）。 |
 | `user/` | `settings.json` 和合成输出。 |
 | `sdk/` | 编写自己引擎的 Python SDK；使用内置引擎不需要。 |
 | `tool/convert/` | 模型转换工具。 |
@@ -151,7 +151,7 @@ curl -sS -X POST http://127.0.0.1:9880/engines/irodori-v5/stop
 
 `start` 在引擎就绪时返回，耗时从几秒到几分钟不等，取决于模型。`hello.wav` 是音频；`headers.txt` 里的 `X-TTS-Metadata` 是实际使用的参数。
 
-用标准库写成的 Python 版本，以第一个 `reference` 资产作为音色：
+用标准库写成的 Python 版本，以第一个 `reference` 资产作为参考音频：
 
 ```python
 import json
@@ -189,11 +189,11 @@ print(call_json("POST", "/engines/irodori-v5/stop"))
 
 失败的请求返回非 2xx 状态码和一个说明修复办法的 JSON 正文。完整的端点列表、各引擎的参数和错误行为见 [agents_zh.md](agents_zh.md#网关接口)。同一个引擎的请求逐个处理，其余的排队等待。
 
-## 音色和资产
+## 资产
 
 不开窗口时，手动把每个资产文件夹放进 `library/`（即 `asset_dir` 设置）：每个资产一个子文件夹，里面是 `asset.json` 和它的文件。文件夹名就是资产 id，只能包含 ASCII 字母、数字、`-` 和 `_`。格式、种类以及 `asset.json` 的写法见 [assets_zh.md](assets_zh.md)。`tool/convert/export_voice.py` 会把训练好的 Qwen3 音色按这个格式写出来。
 
-`GET /assets` 列出资产的 `id`、`kind`、`name`、`base_model` 和 `path`。对一个正在运行的引擎传 `engine=<id>`，只返回它接受的资产。请求通过这个 `path` 引用资产：把它放进引擎的资产参数，例如 `"params": {"reference": "<path>"}` 或 `"lora": "<path>"`。各引擎有哪些参数、每个参数接受哪些资产种类，见 [agents_zh.md](agents_zh.md#音色)。`reference` 参数也接受 WAV 文件的绝对路径。
+`GET /assets` 列出资产的 `id`、`kind`、`name`、`base_model` 和 `path`。对一个正在运行的引擎传 `engine=<id>`，只返回它接受的资产。请求通过这个 `path` 引用资产：把它放进引擎的资产参数，例如 `"params": {"reference": "<path>"}` 或 `"lora": "<path>"`。各引擎有哪些参数、每个参数接受哪些资产种类，见 [agents_zh.md](agents_zh.md#lora-与参考音频)。`reference` 参数也接受 WAV 文件的绝对路径。
 
 服务器运行期间新增的资产，下一次 `GET /assets` 就会列出，无需重启。
 

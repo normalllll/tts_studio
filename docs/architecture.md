@@ -21,7 +21,7 @@ The Studio folder holds `engines/`, `bin/` (engine programs), `sdk/`, and the us
 | `engine/mod.rs` | Engine registry and lifecycle, the limit on running engines, health checks, a single-concurrency synthesis queue per engine, and request cancellation |
 | `audio.rs` | Post-processing of engine output: silence trimming, applied before a result reaches any entry point |
 | `assets.rs` | The [asset library](assets.md): parsing `asset.json`, filtering, validating parameter values, importing and deleting |
-| `bases.rs` | The base models trained voices belong to, and how configurations and tensors identify them |
+| `bases.rs` | The base models that LoRAs and other assets belong to, and how configurations and tensors identify them |
 | `files.rs` | Reads and writes safetensors and reads GGUF headers |
 | `models/` | Installing base models: the download list (`catalog.json`), segmented downloads that resume and switch sources, and conversion of the original Irodori weights. A model counts as installed when its file is in `models/` with a header that describes a complete model |
 | `training/` | Finds and recognizes training results in a folder the user chose, imports them, and runs `export_lora.py` with the Python of a training project |
@@ -50,10 +50,11 @@ Organized by feature. The state of each feature is in its `logic.dart` (Riverpod
 | `engines/` | Dart models of the engine protocol (`models.dart`), engine state and the Engines page |
 | `params/` | The form generated from parameter declarations. The Synthesis page, the Jianying page, engine launch settings and the Settings page share these widgets |
 | `models/` | Installation state, the Models page and the model tile it shares with the guide |
-| `training/` | The dialogs that import trained voices and export from training projects |
-| `guide/` | The guide from an empty Studio folder to the first voice; it takes the place of the Synthesis page |
-| `library/` | The Library page, the reference audio dialog and asset list state; the asset drop-downs of parameter forms read it too |
+| `training/` | The dialogs that import LoRA models and condition vectors and export from training projects |
+| `guide/` | The guide from an empty Studio folder to the first synthesis; it takes the place of the Synthesis page |
+| `library/` | The LoRA / Reference audio page, the reference audio dialog, dropping audio into the window, and asset list state; the asset drop-downs of parameter forms read it too |
 | `synthesis/` | The synthesis draft (persisted), generation state and the Synthesis page |
+| `production/` | Dubbing projects: the project file and segmentation (`script.dart`), unapplied edits (`draft.dart`), the choice of LoRA and reference audio (`voices.dart`), batches (`logic.dart`), audio processing and export (`audio.dart`), the review (`lab.dart`, `inspection.dart`) and the views |
 | `history/` | History, the single global player, the waveform and result cards |
 | `jianying/` | Injector status polling and the Jianying page |
 | `settings/` | The settings document model, ordered saving and the Settings page |
@@ -61,7 +62,7 @@ Organized by feature. The state of each feature is in its `logic.dart` (Riverpod
 | `shared/` | Theme colors and shared widgets |
 | `intl/` | Translations: `en.i18n.yaml` and `zh_CN.i18n.yaml` with the code generated from them by slang, and the stored language choice |
 
-Every interface string comes from `lib/intl`. Errors of model installation and voice import carry a code (`Problem` in `api/problem.rs`) that the interface translates in `shared/problem.dart`. Other messages from the Rust core, the gateway and the engines are English and are shown as they are.
+Every interface string comes from `lib/intl`. Known errors carry a code (`Problem` in `api/problem.rs`) that the interface translates in `shared/problem.dart`. Any other message is written to the log, and the interface shows general advice instead (`errorText`).
 
 In a parameter-value JSON, a missing key means "use the default". Synthesis drafts and Jianying settings record only the keys that were changed while editing; "Restore default" clears those keys, after which they follow the default the engine currently declares.
 

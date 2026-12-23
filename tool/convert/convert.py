@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Convert original model weights to the native-precision GGUF a TTS Studio engine loads.
 
-Run it with the Python environment that has torch and safetensors (the one used for
-LoRA training works). Nothing is installed automatically.
+qwen3tts needs only Python. The other conversions need an environment with torch and
+safetensors (the one used for LoRA training works). Nothing is installed automatically.
 
   python convert.py qwen3tts --source <Qwen3-TTS-12Hz-1.7B-Base directory>
   python convert.py indextts --source <IndexTTS-2.5 checkpoints> [--campplus <campplus_cn_common.bin>]

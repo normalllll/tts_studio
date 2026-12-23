@@ -72,14 +72,14 @@ python tool/check.py
 
 用质检环境的 Python 运行 `python -B test/studio_lab_test.py`，无需下载模型。把 `STUDIO_LAB_PYTHON` 环境变量设为该解释器的完整路径，并确保 PATH 中有 FFmpeg，再运行 `flutter test --dart-define=STUDIO_AUDIO_TEST=true`，即可覆盖内置分析脚本、分句 WAV 与字幕导出。
 
-要在本机比较实际合成速度，先构建 Qwen3-TTS 引擎并备好默认模型。替换以下命令中的两个音色目录、参考 WAV 和录音原话，每次使用新的输出目录。
+要在本机比较实际合成速度，先构建 Qwen3-TTS 引擎并备好默认模型。替换以下命令中的两个 LoRA 目录、参考音频 WAV 和参考文本，每次使用新的输出目录。
 
 ```powershell
 cargo build --release --locked --manifest-path rust/Cargo.toml --bin studio-server --bin studio-mcp
 python tool/studio_benchmark.py VOICE_A VOICE_B REFERENCE.wav "TRANSCRIPT" --release --schedule --repeat 3 --output build/acceptance
 ```
 
-测试使用独立的本地网关和设置。`--schedule` 以相同初始音色分别执行交替与分组队列，按脚本位置核对种子和 WAV，输出首句等待、总耗时和音频时长与耗时之比。`metrics.json` 中的 `activate_ms` 是引擎激活时间，不是完整请求耗时。`gpu.csv` 是整张显卡的采样。可加 `--irodori` 测试已安装的 v4/v5，或用 `--irodori-binary PATH` 测试候选可执行文件而不替换安装版本。
+测试使用独立的本地网关和设置。`--schedule` 以相同的初始 LoRA分别执行交替与分组队列，按脚本位置核对种子和 WAV，输出首句等待、总耗时和音频时长与耗时之比。`metrics.json` 中的 `activate_ms` 是引擎激活时间，不是完整请求耗时。`gpu.csv` 是整张显卡的采样。可加 `--irodori` 测试已安装的 v4/v5，或用 `--irodori-binary PATH` 测试候选可执行文件而不替换安装版本。
 
 ## 生成的代码
 
