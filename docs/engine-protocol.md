@@ -85,7 +85,7 @@ Called only after the engine is ready; returns the declaration of the synthesis 
 }
 ```
 
-`model` is the identifier of the loaded base model, the same one the engine compares with an asset's `model` ([asset format](assets.md#base-model-identifiers)). Studio uses it to leave assets trained for another model out of the choices for this engine; omit it when the engine has no base-model notion.
+`model` is the identifier of the loaded base model, the same one the engine compares with an asset's `model` ([asset format](assets.md#base-model-identifiers)). Studio uses it to leave assets trained for another model out of the choices for this engine; omit it when the engine has no base-model notion. The optional `weight_precision` (`bf16`, `f16`, ...) is the precision the weights are loaded in; Studio shows it, which helps when a setting leaves the choice to the engine.
 
 The declarations may depend on the loaded model or on files on disk, for example by leaving out a parameter whose optional dependency is missing. Studio reads them once when the engine becomes ready, and again when the user presses "Refresh" in the parameter panel; the engine should rebuild the list each time.
 

@@ -327,6 +327,11 @@ class _EngineDetailState extends ConsumerState<_EngineDetail> {
               label: t.engines.process,
               value: snapshot?.processId?.toString() ?? '—',
             ),
+            if (description?.weightPrecision case final precision?)
+              FrostKeyValue(
+                label: t.engines.weightPrecision,
+                value: precisionName(precision),
+              ),
             FrostKeyValue(
               label: t.engines.parameters,
               value: description == null

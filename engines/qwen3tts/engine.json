@@ -39,10 +39,11 @@
     {
       "key": "weight_precision",
       "type": "enum",
-      "default": "bf16",
+      "default": "auto",
       "label": {"zh": "权重精度", "en": "Weight precision"},
-      "comment": {"zh": "BF16 是模型的原生精度，需要 RTX 30 系及以后的显卡。FP32 的显存约翻倍；FP16 和 Q8_0 更省显存。", "en": "BF16 is the model's native precision and needs an RTX 30 series GPU or newer. FP32 takes about twice the memory; FP16 and Q8_0 take less."},
+      "comment": {"zh": "「自动」在显卡支持时用模型的原生精度 BF16（RTX 30 系及以后），否则用 FP16；实际精度显示在「运行信息」里。FP32 的显存约翻倍，Q8_0 更省显存。", "en": "Auto uses BF16, the model's native precision, where the GPU supports it (RTX 30 series or newer), else FP16; the runtime information shows which. FP32 takes about twice the memory, Q8_0 less."},
       "options": [
+        {"value": "auto", "label": {"zh": "自动", "en": "Auto"}},
         {"value": "bf16", "label": "BF16"},
         {"value": "f32", "label": "FP32"},
         {"value": "f16", "label": "FP16"},

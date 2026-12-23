@@ -210,6 +210,7 @@ engines:
   restartToApply: "Restart the engine to apply changes"
   runtimeInfo: "Runtime"
   process: "Process"
+  weightPrecision: "Weight precision"
   parameters: "Parameters"
   parameterCount:
     one: "$n"

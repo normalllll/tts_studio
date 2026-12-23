@@ -2,6 +2,7 @@
 
 #include "asset.h"
 #include "cuda_capability.h"
+#include "weight_precision.h"
 #include "engine/framework/audio/wav_reader.h"
 #include <utf8proc.h>
 
@@ -198,21 +199,24 @@ Synthesizer::Synthesizer(const Json &settings, Json parameters)
     if (threads < 1 || threads > 64) throw std::invalid_argument("threads must be 1–64");
     backend.threads = static_cast<int>(threads);
     options_.options.emplace("qwen3_tts.attention", "eager");
-    const auto weight = json::optional_string(settings, "weight_precision", "bf16");
+    const auto chosen_weight = json::optional_string(settings, "weight_precision", "auto");
+    const bool tf32 = json::optional_bool(settings, "tf32", false);
+    const bool cuda = backend.type == engine::core::BackendType::Cuda;
+    const auto compute = json::optional_string(settings, "compute_precision", "f32");
+    if (compute != "bf16" && compute != "f32") throw std::invalid_argument("unsupported compute precision");
+    // FP32, FP16 and Q8_0 run on every GPU, so the driver is only asked when it matters.
+    const int capability = cuda && (chosen_weight == "auto" || chosen_weight == "bf16" || compute == "bf16" || tf32)
+        ? cuda_compute_capability(backend.device) : 0;
+    const std::string weight{resolve_weight_precision(chosen_weight, capability)};
     if (weight != "bf16" && weight != "f32" && weight != "f16" && weight != "q8_0") {
         throw std::invalid_argument("unsupported weight precision");
     }
-    const auto compute = json::optional_string(settings, "compute_precision", "f32");
-    if (compute != "bf16" && compute != "f32") throw std::invalid_argument("unsupported compute precision");
-    if (backend.type == engine::core::BackendType::Cuda) {
-        const bool tf32 = json::optional_bool(settings, "tf32", false);
-        constexpr int ampere = 80;
-        if ((weight == "bf16" || compute == "bf16" || tf32) && cuda_compute_capability(backend.device) < ampere) {
-            throw std::runtime_error(
-                "This GPU does not support BF16 or TF32 (an RTX 30 series GPU or newer is needed). Set the weight precision to FP32, FP16 or Q8_0, "
-                "set the compute precision to FP32 and turn TF32 off.");
-        }
+    if (cuda && (weight == "bf16" || compute == "bf16" || tf32) && capability < bf16_compute_capability) {
+        throw std::runtime_error(
+            "This GPU does not support BF16 or TF32 (an RTX 30 series GPU or newer is needed). Set the weight precision to Auto, FP32, FP16 or Q8_0, "
+            "set the compute precision to FP32 and turn TF32 off.");
     }
+    weight_precision_ = weight;
     options_.options.emplace("qwen3_tts.weight_type", weight);
     options_.options.emplace("qwen3_tts.activation_type", compute);
 
@@ -261,6 +265,7 @@ Json Synthesizer::describe() const {
     }
     description["params"] = Json::make_array(std::move(params));
     description["model"] = Json::make_string(model_);
+    description["weight_precision"] = Json::make_string(weight_precision_);
     return Json::make_object(std::move(description));
 }
 

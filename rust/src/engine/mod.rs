@@ -87,6 +87,10 @@ pub struct Description {
     /// The base model the engine has loaded, as assets name it in `model`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
+    /// The precision the weights are loaded in, which the setting can leave
+    /// to the engine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight_precision: Option<String>,
     #[serde(default)]
     pub groups: Vec<ParamGroup>,
     pub params: Vec<ParamSpec>,
@@ -1325,6 +1329,7 @@ mod tests {
                 version: None,
                 max_text_chars: None,
                 model: None,
+                weight_precision: None,
                 groups: Vec::new(),
                 params: Vec::new(),
             })),

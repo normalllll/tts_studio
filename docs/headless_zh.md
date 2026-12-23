@@ -106,7 +106,7 @@ schtasks /End /TN "TTS Studio Server"
 |---|---|---|
 | `model` / `base_model` | `indextts`、`irodori`、`irodori-v5` 用 `model`；`qwen3tts` 用 `base_model` | GGUF 文件的路径。 |
 | `device` | 全部 | `auto`、`cuda:0`、`cuda:1`、`cpu`。 |
-| `weight_precision` | 全部 | `f32`、`bf16`、`f16`、`q8_0`。`qwen3tts` 默认 `bf16`，其余默认 `f32`。 |
+| `weight_precision` | 全部 | `f32`、`bf16`、`f16`、`q8_0`，`qwen3tts` 还可以用 `auto`。`qwen3tts` 默认 `auto`（显卡支持时用 `bf16`，否则用 `f16`），其余默认 `f32`。 |
 | `compute_precision` | `qwen3tts` | `f32`（默认）或 `bf16`。FP32 在 CUDA 上更快；BF16 逐位复现 PyTorch 实现的 BF16 激活值。 |
 | `tf32` | 全部 | `true` 或 `false`；在 RTX 30 系及以后的显卡上加速 FP32 矩阵乘法，采样结果会不同。仅对 CUDA 设备有效。 |
 | `threads` | 全部 | CPU 线程数，1 到 64，默认 8。 |

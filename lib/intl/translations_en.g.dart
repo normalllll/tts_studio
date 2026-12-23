@@ -774,6 +774,9 @@ class Translations$engines$en {
   /// en: 'Process'
   String get process => 'Process';
 
+  /// en: 'Weight precision'
+  String get weightPrecision => 'Weight precision';
+
   /// en: 'Parameters'
   String get parameters => 'Parameters';
 
@@ -2870,6 +2873,7 @@ extension on Translations {
           'engines.restartToApply' => 'Restart the engine to apply changes',
           'engines.runtimeInfo' => 'Runtime',
           'engines.process' => 'Process',
+          'engines.weightPrecision' => 'Weight precision',
           'engines.parameters' => 'Parameters',
           'engines.parameterCount' =>
             ({required num n}) =>
@@ -3354,10 +3358,10 @@ extension on Translations {
           'settings.neutral' => 'Neutral',
           'settings.cool' => 'Cool',
           'settings.warm' => 'Warm',
-          'settings.followSystemLight' => 'Following the system uses the neutral tone. You are editing the light mode accent.',
           _ => null,
         } ??
         switch (path) {
+          'settings.followSystemLight' => 'Following the system uses the neutral tone. You are editing the light mode accent.',
           'settings.followSystemDark' => 'Following the system uses the neutral tone. You are editing the dark mode accent.',
           'settings.lightAccent' => 'Light accent',
           'settings.darkAccent' => 'Dark accent',

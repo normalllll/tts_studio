@@ -383,6 +383,7 @@ class EngineDescription {
   const EngineDescription({
     required this.name,
     this.model,
+    this.weightPrecision,
     required this.maxTextChars,
     required this.groups,
     required this.params,
@@ -390,6 +391,9 @@ class EngineDescription {
 
   final String? name;
   final String? model;
+
+  /// The precision the weights are loaded in.
+  final String? weightPrecision;
   final int? maxTextChars;
   final List<ParamGroup> groups;
   final List<ParamSpec> params;
@@ -399,6 +403,7 @@ class EngineDescription {
     return EngineDescription(
       name: json['name'] as String?,
       model: json['model'] as String?,
+      weightPrecision: json['weight_precision'] as String?,
       maxTextChars: json['max_text_chars'] as int?,
       groups: jsonList(json['groups']).map(ParamGroup.fromJson).toList(),
       params: parseParams(json['params']),

@@ -39,6 +39,13 @@ EngineStatusView engineStatus(EngineSnapshot? snapshot) {
   };
 }
 
+/// A precision as the engine settings name it.
+String precisionName(String id) => switch (id) {
+  'f32' => 'FP32',
+  'f16' => 'FP16',
+  _ => id.toUpperCase(),
+};
+
 bool isRunning(EngineSnapshot? snapshot) => switch (snapshot?.phase) {
   EnginePhase.starting || EnginePhase.ready || EnginePhase.stopping => true,
   _ => false,

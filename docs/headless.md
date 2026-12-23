@@ -106,7 +106,7 @@ Each entry of `engines` is keyed by the engine id:
 |---|---|---|
 | `model` / `base_model` | `model` for `indextts`, `irodori`, `irodori-v5`; `base_model` for `qwen3tts` | Path of the GGUF file. |
 | `device` | all | `auto`, `cuda:0`, `cuda:1`, `cpu`. |
-| `weight_precision` | all | `f32`, `bf16`, `f16`, `q8_0`. The default is `bf16` for `qwen3tts` and `f32` for the others. |
+| `weight_precision` | all | `f32`, `bf16`, `f16`, `q8_0`, for `qwen3tts` also `auto`. The default is `auto` for `qwen3tts` (`bf16` where the GPU supports it, else `f16`) and `f32` for the others. |
 | `compute_precision` | `qwen3tts` | `f32` (default) or `bf16`. FP32 is faster on CUDA; BF16 reproduces the BF16 activations of the PyTorch implementation exactly. |
 | `tf32` | all | `true` or `false`; faster FP32 products on RTX 30 series and newer, with different sampled results. Applies to CUDA devices. |
 | `threads` | all | CPU threads, 1 to 64, default 8. |

@@ -597,6 +597,8 @@ class _Translations$engines$zh_CN extends Translations$engines$en {
   @override
   String get process => '进程';
   @override
+  String get weightPrecision => '权重精度';
+  @override
   String get parameters => '参数';
   @override
   String parameterCount({required num n}) =>
@@ -2086,6 +2088,7 @@ extension on TranslationsZhCn {
           'engines.restartToApply' => '修改后重启引擎生效',
           'engines.runtimeInfo' => '运行信息',
           'engines.process' => '进程',
+          'engines.weightPrecision' => '权重精度',
           'engines.parameters' => '参数',
           'engines.parameterCount' =>
             ({required num n}) =>
@@ -2540,10 +2543,10 @@ extension on TranslationsZhCn {
           'settings.neutral' => '中性',
           'settings.cool' => '冷色',
           'settings.warm' => '暖色',
-          'settings.followSystemLight' => '跟随系统时使用中性色调；正在编辑浅色模式的强调色。',
           _ => null,
         } ??
         switch (path) {
+          'settings.followSystemLight' => '跟随系统时使用中性色调；正在编辑浅色模式的强调色。',
           'settings.followSystemDark' => '跟随系统时使用中性色调；正在编辑深色模式的强调色。',
           'settings.lightAccent' => '浅色强调色',
           'settings.darkAccent' => '深色强调色',

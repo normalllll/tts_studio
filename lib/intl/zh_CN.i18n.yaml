@@ -202,6 +202,7 @@ engines:
   restartToApply: "修改后重启引擎生效"
   runtimeInfo: "运行信息"
   process: "进程"
+  weightPrecision: "权重精度"
   parameters: "参数"
   parameterCount:
     other: "$n 个"
