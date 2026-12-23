@@ -8,7 +8,7 @@ Studio 分为三层：Flutter 界面、运行在应用进程内的 Rust 核心�
 
 ## Studio 文件夹
 
-Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及用户数据：`user/`（设置和输出）、`library/`（资产）和 `models/`。每个进程只决定一次：`studio-server` 和 `studio-mcp` 的 `--studio-dir` 参数，其次是环境变量 `TTS_STUDIO_DIR`，再其次是程序所在文件夹（其中有 `engines/` 时），最后是当前目录。发布包里的程序匹配程序所在文件夹；开发时的构建产物在别处，使用当前目录。设置中的相对路径以这个文件夹为基准。
+Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及用户数据：`user/`（设置、输出和导出日志）、`library/`（资产）和 `models/`（未完成的下载在 `.download/`）。每个进程只决定一次：`studio-server` 和 `studio-mcp` 的 `--studio-dir` 参数，其次是环境变量 `TTS_STUDIO_DIR`，再其次是程序所在文件夹（其中有 `engines/` 时），最后是当前目录。发布包里的程序匹配程序所在文件夹；开发时的构建产物在别处，使用当前目录。设置中的相对路径以这个文件夹为基准。
 
 ## Rust 核心（`rust/src`）
 
@@ -21,6 +21,10 @@ Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及�
 | `engine/mod.rs` | 引擎注册表与生命周期、同时运行上限、健康检查、每个引擎的单并发合成队列和请求取消 |
 | `audio.rs` | 引擎输出的后处理：按设置裁剪首尾静音，在结果交给任何入口之前完成 |
 | `assets.rs` | [资产库](assets_zh.md)：解析 `asset.json`、筛选、校验参数值、导入和删除 |
+| `bases.rs` | 训练声音所属的底模，以及怎样用配置和张量识别它们 |
+| `files.rs` | 读写 safetensors，读取 GGUF 文件头 |
+| `models/` | 安装底模：下载清单（`catalog.json`）、可续传和换源的分段下载，以及 Irodori 原始权重的转换。模型文件在 `models/` 里且文件头描述了一个完整的模型，就算已安装 |
+| `training/` | 在用户选择的文件夹里查找、识别并导入训练结果，以及用训练项目的 Python 运行 `export_lora.py` |
 | `history.rs` | 结果存储（WAV 加 JSON），以及所有入口共用的「合成并记录」流程 |
 | `gateway/` | axum 网关：`/health`、`/engines`、`/assets`、`/engines/{id}/start` 和 `/stop`、`/tts`，以及剪映接口 `/jianying/*` |
 | `injector.rs` | 调用 JianyingPluginHost，把内嵌的桥接 DLL 注入剪映 |
@@ -29,6 +33,8 @@ Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及�
 | `logs.rs` | 日志环形缓冲区和广播 |
 | `bin/studio-server.rs` | 无头服务器 |
 | `bin/studio-mcp.rs` | 基于 stdio 的 MCP 服务器 |
+
+下载清单固定了每个文件的版本、大小和 SHA-256，所有下载源必须提供相同的内容。下载的最后一步是校验哈希，通过后文件才得到正式名称。Irodori-TTS 的 PyTorch 编解码器按 SHA-256 识别，再按 `codec.json` 读取；它是 `tool/convert/codec_index.py` 写出的张量索引，所以不会解释其中的 pickle。转换随后运行 `tool/convert/audiocpp_gguf.exe`。
 
 后台任务（网关、进程监控、流转发）都运行在核心自己的 tokio runtime 上，不受单次 FRB 调用生命周期的影响。引擎状态带有 generation 编号：旧的启动或监控任务完成得晚时，不会覆盖新一轮运行的状态。
 
@@ -43,7 +49,10 @@ Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及�
 | `app/` | 入口外壳、导航、窗口外壳（frost_window 的 `FrostWindowHost` 提供自绘标题栏和背景材质，`window_placement.dart` 保存窗口位置和大小）、全局状态（启动、网关、日志、主题） |
 | `engines/` | 引擎协议的 Dart 模型（`models.dart`）、引擎状态和引擎页 |
 | `params/` | 由参数声明生成表单。合成页、剪映页、引擎启动设置和设置页共用同一套控件 |
-| `library/` | 资产库页、导入对话框和资产列表状态；参数表单的资产下拉也读它 |
+| `models/` | 安装状态、模型页，以及与引导共用的模型卡片 |
+| `training/` | 导入训练声音和从训练项目导出的对话框 |
+| `guide/` | 从空的 Studio 文件夹到第一次出声的引导，显示在合成页的位置 |
+| `library/` | 资产库页、参考音频对话框和资产列表状态；参数表单的资产下拉也读它 |
 | `synthesis/` | 合成草稿（持久化）、生成状态和合成页 |
 | `history/` | 历史记录、全局唯一的播放器、波形和结果卡片 |
 | `jianying/` | 注入器状态轮询和剪映页 |
@@ -52,7 +61,7 @@ Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及�
 | `shared/` | 主题配色和通用组件 |
 | `intl/` | 翻译：`en.i18n.yaml` 和 `zh_CN.i18n.yaml`，以及 slang 由它们生成的代码和保存的语言选择 |
 
-界面上的每条字符串都来自 `lib/intl`。Rust 核心、网关和引擎的消息是英文，原样显示。
+界面上的每条字符串都来自 `lib/intl`。安装模型和导入声音的错误带有代码（`api/problem.rs` 的 `Problem`），由 `shared/problem.dart` 翻译。Rust 核心、网关和引擎的其他消息是英文，原样显示。
 
 参数值的 JSON 中，缺少的键表示使用默认值。合成草稿和剪映设置在编辑时只记录改动过的键；「恢复默认」会清空这些键，之后就跟随引擎当前声明的默认值。
 

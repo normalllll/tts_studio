@@ -5,7 +5,7 @@
 TTS Studio 是 Windows 桌面语音合成工作台。语音由可插拔的本地引擎合成：Studio 负责启动和监控引擎，按引擎声明的参数生成界面，管理音色和 LoRA 资产库，并通过本地 HTTP 网关和 MCP 服务器把这些能力开放给脚本和 AI Agent。
 
 - 内置四个引擎：Qwen3-TTS、IndexTTS 2.5、Irodori-TTS v4 和 Irodori-TTS v5，全部在本机用 GPU 或 CPU 运行。
-- 模型文件不随软件分发。转换工具把原始权重转换成单文件 GGUF 模型。
+- 安装包里不含模型文件。在「模型」页下载并安装，不需要 Python。
 - 界面支持英文和简体中文。
 
 ## 系统要求
@@ -13,7 +13,7 @@ TTS Studio 是 Windows 桌面语音合成工作台。语音由可插拔的本地
 - Windows 10 或 11，x64。
 - CUDA 包：计算能力 7.5 或更高的 NVIDIA 显卡（GeForce RTX 20 系、GTX 16 系及更新的型号），驱动要支持 CUDA 13（580 或更新）。包内带有 CUDA 运行库，不需要安装 CUDA Toolkit。
 - CPU 包：支持 AVX2 的处理器。
-- 转换模型需要 Python 3.10 或更高版本，并安装 `torch` 和 `safetensors`，Windows 或 Linux x64 均可，见 [tool/convert/README_zh.md](tool/convert/README_zh.md)。
+- 存放模型的磁盘空间：每个约 5 到 8 GB，安装 Irodori-TTS 时最多需要两倍。「模型」页会显示具体大小。
 
 ## 下载
 
@@ -23,25 +23,17 @@ TTS Studio 是 Windows 桌面语音合成工作台。语音由可插拔的本地
 |---|---|
 | `tts-studio-<version>-windows-x64-cuda.zip` | 带 NVIDIA GPU 引擎的完整程序。有受支持的 NVIDIA 显卡时选它。 |
 | `tts-studio-<version>-windows-x64-cpu.zip` | 只用 CPU 的完整程序。慢得多，但任何机器都能运行。 |
-| `tts-studio-convert-<version>-windows-x64.zip` | 单独的模型转换工具，用于在另一台 Windows 机器上转换。程序包的 `tool/convert/` 里已经带有它。 |
+| `tts-studio-convert-<version>-windows-x64.zip` | 单独的模型转换工具，用于在另一台 Windows 机器上转换你自己的权重。程序包的 `tool/convert/` 里已经带有它。 |
 | `tts-studio-convert-<version>-linux-x64.tar.gz` | Linux x64 的模型转换工具，例如放在训练 LoRA 的机器上使用。 |
-
-## 转换模型
-
-引擎加载 GGUF 文件，需要你用原始模型权重转换一次：
-
-```
-python tool/convert/convert.py qwen3tts --source <Qwen3-TTS-12Hz-1.7B-Base 目录>
-```
-
-输出写到当前目录的 `models/` 下，正是引擎默认查找的位置。请在 Studio 文件夹里运行，或者用 `--output` 指定路径。四个引擎的完整命令、需要下载的文件，以及把训练好的 Qwen3 LoRA 导出为音色，都写在 [tool/convert/README_zh.md](tool/convert/README_zh.md)。
 
 ## 首次运行
 
 1. 把压缩包解压到任意有写入权限的文件夹。
 2. 启动 `tts_studio.exe`。
-3. 打开「引擎」页，选中一个引擎，在「启动设置」里选择它的模型文件。默认值是 `models/` 下按模型命名的文件，例如 `models/qwen3-tts-12hz-1.7b-base.gguf`。
-4. 启动引擎，然后在「合成」页生成语音。音色、参考音频和 LoRA 在「资产库」页导入。
+3. 还没有可用的模型时会打开引导：选择你有训练好的声音还是只有一段录音，安装模型，添加声音，然后试听。以后可以在「设置」的「首次使用引导」里重新打开。
+4. 之后在「模型」页安装更多模型，在「资产库」页导入录音和训练好的声音。
+
+已经有 GGUF 模型文件时，在「模型」页点「使用已有的模型文件」。「模型」页没有提供的权重，例如 Qwen3-TTS 0.6B 或你自己完整微调的模型，用[转换工具](tool/convert/README_zh.md)转换，这需要 Python。
 
 `tts_studio.exe` 所在的文件夹就是 Studio 文件夹。你的数据都放在程序旁边，不会写到别处：
 
@@ -49,8 +41,9 @@ python tool/convert/convert.py qwen3tts --source <Qwen3-TTS-12Hz-1.7B-Base 目�
 |---|---|
 | `user/settings.json` | 网关、引擎设置、参数预设、剪映设置 |
 | `user/outputs/` | 生成的音频：`<id>.wav` 和 `<id>.json` |
+| `user/logs/` | 从训练项目导出时的日志 |
 | `library/` | 资产库 |
-| `models/` | GGUF 模型 |
+| `models/` | GGUF 模型；未完成的下载在 `.download/` 里 |
 
 升级时把新包解压覆盖到旧文件夹，保留 `user/`、`library/` 和 `models/`，其余文件都会被替换。
 

@@ -69,13 +69,18 @@ The value of an `asset` parameter (see [engine protocol](engine-protocol.md#para
 
 Importing copies the files into the library and writes `asset.json`; the asset appears in the library only when that has finished, and the original files can then be moved or deleted.
 
-| `kind` | Import source | Read automatically |
+Reference audio is a WAV file plus a transcript and language. Trained voices are found in a folder, a zip or a single `.safetensors` file that the user chooses: Studio lists every checkpoint in it with its kind, its base model and how the base model is known, and imports those the user ticks. The training project is only read.
+
+| `kind` | Recognized from | Base model |
 |---|---|---|
-| `reference` | A WAV file, plus a transcript and language | |
-| `qwen3_voice` | A folder already in asset format (the output of `tool/convert/export_voice.py`) | Everything |
-| `lora` | A PEFT adapter folder | `model`, from the architecture in the training folder's `config.json` |
-| `speaker_embedding` | A safetensors file | The base model cannot be read; it is chosen at import |
-| `gpt_condition` | A safetensors file | `model`, `base_gpt_sha256` |
-| `s2mel_lora` | A safetensors file | `model`, `r`, `alpha`, training steps |
+| `qwen3_voice` | A checkpoint of the Qwen3-TTS LoRA trainer (`adapter_model.safetensors`, `adapter_config.json`, `speaker_embedding.safetensors`, optionally `inference.json`), or a folder already in asset format | The training configuration and tensor shapes |
+| `lora` | A PEFT folder from Irodori-TTS or Irodori-TTS Desktop, or a voice saved by the latter | The training configuration, or the project's record of it |
+| `speaker_embedding` | A safetensors file with the tensor `speaker_embedding` | Cannot be read from the file |
+| `gpt_condition` | A safetensors file with the tensor `cond` | IndexTTS 2.5 |
+| `s2mel_lora` | A safetensors file with S2Mel LoRA tensors | IndexTTS 2.5; `r`, `alpha` and the training steps come from the metadata |
+
+When the base model is not known, the user must choose it. A chosen base model is compared with the tensors, and one that contradicts them is refused.
+
+Two kinds of results need the Python environment of the training project once: LoRA weights saved as a PyTorch file (`adapter_model.bin`) and a Qwen3 LoRA without `speaker_embedding.safetensors`. Studio runs its own export script with the interpreter the user confirms. The script reads weights with `weights_only=True`, installs nothing and writes only to a temporary folder of Studio.
 
 Deleting an asset permanently deletes its folder.

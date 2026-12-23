@@ -2,7 +2,7 @@
 
 [简体中文](headless_zh.md)
 
-This guide is for running TTS Studio only as a local HTTP service: unzip the package, convert the models once, start `studio-server.exe` and call the API from your own code. The window (`tts_studio.exe`) is never needed. The endpoints, parameters and error messages are in [agents.md](agents.md); this page covers installing, configuring and operating the server.
+This guide is for running TTS Studio only as a local HTTP service: unzip the package, set up the models once, start `studio-server.exe` and call the API from your own code. The window (`tts_studio.exe`) is never needed. The endpoints, parameters and error messages are in [agents.md](agents.md); this page covers installing, configuring and operating the server.
 
 ## What is in the package
 
@@ -14,7 +14,7 @@ Windows x64 only. Choose the CUDA package for an NVIDIA GPU, or the CPU package 
 | `studio-mcp.exe` | MCP server for agents; not needed for plain HTTP use ([agents.md](agents.md)). |
 | `engines/` | One folder per engine with its `engine.json` manifest. |
 | `bin/` | The engine programs the manifests launch. |
-| `models/` | Where the converted GGUF models go. Empty in the package. |
+| `models/` | Where the GGUF models go. Empty in the package. |
 | `library/` | The asset library: voices, references, LoRAs ([assets.md](assets.md)). |
 | `user/` | `settings.json` and the synthesis outputs. |
 | `sdk/` | The Python SDK for writing your own engines; not needed to use the built-in ones. |
@@ -24,7 +24,7 @@ Windows x64 only. Choose the CUDA package for an NVIDIA GPU, or the CPU package 
 
 ## Set up the models
 
-The engines load GGUF files that you create from the original weights with the converter in `tool/convert/`. Run it from the Studio folder so the output lands in `models/`; the command lines, the downloads each model needs and the Python requirements are in [tool/convert/README.md](../tool/convert/README.md).
+The engines load GGUF files. The easiest way to get them is the Models page of the window, on this or another machine; copy the files from its `models/` folder. Without the window, create them from the original weights with the converter in `tool/convert/`. Run it from the Studio folder so the output lands in `models/`; the command lines, the downloads each model needs and the Python requirements are in [tool/convert/README.md](../tool/convert/README.md).
 
 Each engine reads this file by default (relative paths resolve against the Studio folder):
 
@@ -81,6 +81,7 @@ The task runs in your logon session with a console window; closing that window s
 | `gateway.port` | `9880` | TCP port. |
 | `gateway.auto_start` | `true` | The window's switch for starting the gateway with it. `studio-server` always starts the gateway. |
 | `max_running_engines` | `1` | How many engines may run at once; `0` is no limit. Engines share the GPU, so the default is one. Starting another engine over the limit is refused with an error naming the running ones; stop one first. |
+| `model_source` | empty | Where the window downloads models first: `modelscope` or `huggingface`; empty tries the list in order. The server does not download. |
 | `output_dir` | `"user/outputs"` | Where results recorded in the history are stored. |
 | `asset_dir` | `"library"` | Root of the asset library. |
 | `engine_dirs` | `["engines"]` | Folders scanned for engine manifests. |

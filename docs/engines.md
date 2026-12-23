@@ -2,7 +2,7 @@
 
 [简体中文](engines_zh.md)
 
-The four built-in engines are independent C++ programs built on audio.cpp (GGML) and need no Python at run time. Each one loads a single-file GGUF model in native precision, created with the [converter](../tool/convert/README.md). The engine's launch settings (model file, device, precision) are edited on the Engines page before starting it. Parameters are declared by the engines themselves, so this page describes behavior rather than listing them.
+The four built-in engines are independent C++ programs built on audio.cpp (GGML) and need no Python at run time. Each one loads a single-file GGUF model in native precision, installed on the Models page or created with the [converter](../tool/convert/README.md). The engine's launch settings (model file, device, precision) are edited on the Engines page before starting it. Parameters are declared by the engines themselves, so this page describes behavior rather than listing them.
 
 Engines read voices, LoRAs and other user files as library assets ([asset format](assets.md)). An asset whose kind, family or base model does not match the engine is rejected with an explanation. Parameters that accept reference audio also accept a plain WAV file.
 
@@ -12,7 +12,7 @@ Precision options are common to all engines: "Weight precision" (FP32, BF16, FP1
 
 Runs the [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) 12Hz Base models.
 
-- **Voices:** choosing a `qwen3_voice` asset needs no reference audio. A voice is exported from a LoRA trained with the Qwen3-TTS fine-tuning script (`tool/convert/export_voice.py`, see the converter documentation). It carries a speaker, a default language and a default LoRA strength, which a request can override. The engine reuses the Base weights and creates an inference session per voice and strength.
+- **Voices:** choosing a `qwen3_voice` asset needs no reference audio. A voice is imported from a checkpoint of the Qwen3-TTS LoRA training script ([asset format](assets.md#importing)). It carries a speaker, a default language and a default LoRA strength, which a request can override. The engine reuses the Base weights and creates an inference session per voice and strength.
 - **Semantic reference:** off by default for trained voices. Combines LoRA, the trained speaker embedding, reference codes and the transcript. A clip can influence accent as well as phrasing. Use its actual words, not the target line. Experimental continuation can reuse or re-encode the previous complete short chunk (up to 8 seconds); newlines, capped chunks and new requests reset it.
 - **Cloning:** without a voice, the engine clones from reference audio. With a transcript it continues the reference's phrasing (ICL); without one it uses only the speaker embedding. Reference assets bring their own transcript; for a plain WAV file the "reference text" parameter is used. Reference audio that is not 24 kHz is resampled with the `soxr.dll` installed next to the engine.
 - **Base model id:** `qwen3-tts-12hz-1.7b-base` or `qwen3-tts-12hz-0.6b-base`, following the loaded model. A voice must have been trained on the same Base model as the engine.

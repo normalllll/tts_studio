@@ -23,7 +23,7 @@
       "required": true,
       "extensions": ["gguf"],
       "label": {"zh": "模型文件", "en": "Model file"},
-      "comment": {"zh": "原生精度的 GGUF：v5 Small 或 v5 Small MF，用 tool/convert/convert.py 转换。", "en": "A GGUF in native precision (v5 Small or v5 Small MF), converted by tool/convert/convert.py."}
+      "comment": {"zh": "原生精度的 GGUF：v5 Small 或 v5 Small MF，在「模型」页安装。", "en": "A GGUF in native precision (v5 Small or v5 Small MF), installed on the Models page."}
     },
     {
       "key": "device",

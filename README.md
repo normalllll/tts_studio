@@ -5,7 +5,7 @@
 TTS Studio is a Windows desktop workbench for speech synthesis. Synthesis is done by pluggable local engines; Studio starts and monitors them, builds the parameter UI from what each engine declares, keeps a library of voices and LoRAs, and exposes everything through a local HTTP gateway and an MCP server so that scripts and AI agents can synthesize speech too.
 
 - Four engines are included: Qwen3-TTS, IndexTTS 2.5, Irodori-TTS v4 and Irodori-TTS v5. All run locally on your GPU or CPU.
-- The model files are not distributed. A converter turns the original weights into single-file GGUF models.
+- The model files are not part of the package. The Models page downloads and installs them; no Python is needed.
 - The interface is available in English and Simplified Chinese.
 
 ## Requirements
@@ -13,7 +13,7 @@ TTS Studio is a Windows desktop workbench for speech synthesis. Synthesis is don
 - Windows 10 or 11, x64.
 - CUDA package: an NVIDIA GPU of compute capability 7.5 or newer (GeForce RTX 20 series, GTX 16 series, or newer) and a driver recent enough for CUDA 13 (580 or newer). The package carries the CUDA runtime libraries; no CUDA Toolkit is needed.
 - CPU package: a processor with AVX2.
-- Model conversion needs Python 3.10 or newer with `torch` and `safetensors`, on Windows or Linux x64. See [tool/convert/README.md](tool/convert/README.md).
+- Free disk space for the models: about 5 to 8 GB each, and up to twice that while an Irodori-TTS model is being installed. The Models page shows the amounts.
 
 ## Download
 
@@ -23,25 +23,17 @@ Get the files from the GitHub release page.
 |---|---|
 | `tts-studio-<version>-windows-x64-cuda.zip` | The application with NVIDIA GPU engines. Pick this if you have a supported NVIDIA GPU. |
 | `tts-studio-<version>-windows-x64-cpu.zip` | The application with CPU-only engines. Much slower, works on any machine. |
-| `tts-studio-convert-<version>-windows-x64.zip` | The model converter alone, for converting on another Windows machine. The application packages already contain it in `tool/convert/`. |
+| `tts-studio-convert-<version>-windows-x64.zip` | The model converter alone, for converting your own weights on another Windows machine. The application packages already contain it in `tool/convert/`. |
 | `tts-studio-convert-<version>-linux-x64.tar.gz` | The model converter for Linux x64, for example on a machine where you train LoRAs. |
-
-## Convert models
-
-Engines load GGUF files, which you create once from the original model weights:
-
-```
-python tool/convert/convert.py qwen3tts --source <Qwen3-TTS-12Hz-1.7B-Base directory>
-```
-
-The output goes to `models/` under the current directory, where the engines look by default. Run it from the Studio folder, or pass `--output`. The command lines for all four engines, the required downloads, and exporting a trained Qwen3 LoRA as a voice are in [tool/convert/README.md](tool/convert/README.md).
 
 ## First run
 
 1. Unzip the package to any folder you can write to.
 2. Start `tts_studio.exe`.
-3. Open the Engines page, select an engine and set its model file under "Launch settings". The default is a file in `models/` named after the model, such as `models/qwen3-tts-12hz-1.7b-base.gguf`.
-4. Start the engine, then synthesize on the Synthesis page. Voices, reference audio and LoRAs are imported on the Library page.
+3. While no engine has a usable model, a guide opens: say whether you have a trained voice or just a recording, install the model, add the voice and listen to it. "Getting started" in Settings opens it again.
+4. Later, install more models on the Models page and import recordings and trained voices on the Library page.
+
+A model you already have as a GGUF file is chosen with "Use a model file you have" on the Models page. To convert weights that the page does not offer, such as Qwen3-TTS 0.6B or your own full fine-tune, use the [converter](tool/convert/README.md); this needs Python.
 
 The folder holding `tts_studio.exe` is the Studio folder. Your data lives beside the program and is never written elsewhere:
 
@@ -49,8 +41,9 @@ The folder holding `tts_studio.exe` is the Studio folder. Your data lives beside
 |---|---|
 | `user/settings.json` | Gateway, engine settings, presets, Jianying settings |
 | `user/outputs/` | Generated audio: `<id>.wav` and `<id>.json` |
+| `user/logs/` | Logs of exports from training projects |
 | `library/` | Asset library |
-| `models/` | GGUF models |
+| `models/` | GGUF models, and unfinished downloads in `.download/` |
 
 To upgrade, unzip the new package over the old folder and keep `user/`, `library/` and `models/`. Everything else is replaced.
 
@@ -106,6 +99,7 @@ In Dubbing review, filter suspects, play the list in sequence or click a time fo
 - **Synthesis:** choose an engine, enter text, adjust parameters. Results are saved as WAV plus a JSON record with the engine, all parameters and the engine's metadata (such as the actual seed), and can be replayed, inspected and reused.
 - **Parameters:** each engine declares its parameters, so the UI always matches the engine. Parameters can be saved as presets per engine.
 - **Engines:** Studio starts, stops and monitors engine processes, or connects to a service that is already running. The number of engines running at once is limited (default 1). With "Start on request", a gateway request starts a stopped engine.
+- **Models:** base models are downloaded from ModelScope or Hugging Face, checked and installed. A download can be paused and continues after a restart.
 - **Library:** reference audio, LoRAs, condition vectors, embeddings and voice packs are assets that parameters pick from the library. See [docs/assets.md](docs/assets.md).
 - **Silence trimming:** an optional setting cuts leading and trailing silence from every result.
 - **Cancel:** generation can be cancelled at any time.

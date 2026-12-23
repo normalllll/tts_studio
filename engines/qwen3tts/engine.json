@@ -22,7 +22,7 @@
       "required": true,
       "extensions": ["gguf"],
       "label": {"zh": "Base 模型文件", "en": "Base model file"},
-      "comment": {"zh": "原生精度的 GGUF，用 tool/convert/convert.py 转换。", "en": "A GGUF in native precision, converted by tool/convert/convert.py."}
+      "comment": {"zh": "原生精度的 GGUF，在「模型」页安装。", "en": "A GGUF in native precision, installed on the Models page."}
     },
     {
       "key": "device",

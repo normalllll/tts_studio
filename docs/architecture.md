@@ -8,7 +8,7 @@ The same Rust core also builds into two programs without a window: `studio-serve
 
 ## Studio folder
 
-The Studio folder holds `engines/`, `bin/` (engine programs), `sdk/`, and the user data: `user/` (settings and outputs), `library/` (assets) and `models/`. It is decided once per process: the `--studio-dir` argument of `studio-server` and `studio-mcp`, else the `TTS_STUDIO_DIR` environment variable, else the folder of the executable if it contains `engines/`, else the current directory. A packaged build matches on its executable; a development build, whose executable is elsewhere, uses the current directory. Relative paths in the settings resolve against this folder.
+The Studio folder holds `engines/`, `bin/` (engine programs), `sdk/`, and the user data: `user/` (settings, outputs and export logs), `library/` (assets) and `models/` (with unfinished downloads in `.download/`). It is decided once per process: the `--studio-dir` argument of `studio-server` and `studio-mcp`, else the `TTS_STUDIO_DIR` environment variable, else the folder of the executable if it contains `engines/`, else the current directory. A packaged build matches on its executable; a development build, whose executable is elsewhere, uses the current directory. Relative paths in the settings resolve against this folder.
 
 ## Rust core (`rust/src`)
 
@@ -21,6 +21,10 @@ The Studio folder holds `engines/`, `bin/` (engine programs), `sdk/`, and the us
 | `engine/mod.rs` | Engine registry and lifecycle, the limit on running engines, health checks, a single-concurrency synthesis queue per engine, and request cancellation |
 | `audio.rs` | Post-processing of engine output: silence trimming, applied before a result reaches any entry point |
 | `assets.rs` | The [asset library](assets.md): parsing `asset.json`, filtering, validating parameter values, importing and deleting |
+| `bases.rs` | The base models trained voices belong to, and how configurations and tensors identify them |
+| `files.rs` | Reads and writes safetensors and reads GGUF headers |
+| `models/` | Installing base models: the download list (`catalog.json`), segmented downloads that resume and switch sources, and conversion of the original Irodori weights. A model counts as installed when its file is in `models/` with a header that describes a complete model |
+| `training/` | Finds and recognizes training results in a folder the user chose, imports them, and runs `export_lora.py` with the Python of a training project |
 | `history.rs` | Result storage (WAV plus JSON) and the "synthesize and record" flow shared by every entry point |
 | `gateway/` | The axum gateway: `/health`, `/engines`, `/assets`, `/engines/{id}/start` and `/stop`, `/tts`, and the Jianying endpoints `/jianying/*` |
 | `injector.rs` | Calls JianyingPluginHost to inject the embedded bridge DLL into Jianying |
@@ -29,6 +33,8 @@ The Studio folder holds `engines/`, `bin/` (engine programs), `sdk/`, and the us
 | `logs.rs` | Log ring buffer and broadcast |
 | `bin/studio-server.rs` | Headless server |
 | `bin/studio-mcp.rs` | MCP server over stdio |
+
+The download list pins each file by revision, size and SHA-256, and every source must serve the same bytes. Hashing is the final check of a download; a file gets its final name only afterwards. The PyTorch codec of Irodori-TTS is identified by its SHA-256 and read through `codec.json`, an index of its tensors written by `tool/convert/codec_index.py`, so its pickle is never interpreted. Conversion then runs `tool/convert/audiocpp_gguf.exe`.
 
 Background tasks (the gateway, process monitors, stream forwarders) run on the core's own tokio runtime, independent of the lifetime of any single FRB call. Engine state carries a generation number, so a start or monitor task that finishes late cannot overwrite the state of a newer run.
 
@@ -43,7 +49,10 @@ Organized by feature. The state of each feature is in its `logic.dart` (Riverpod
 | `app/` | Entry shell, navigation, the window shell (frost_window's `FrostWindowHost` provides the custom title bar and background material; `window_placement.dart` stores window position and size) and global state (startup, gateway, logs, theme) |
 | `engines/` | Dart models of the engine protocol (`models.dart`), engine state and the Engines page |
 | `params/` | The form generated from parameter declarations. The Synthesis page, the Jianying page, engine launch settings and the Settings page share these widgets |
-| `library/` | The Library page, the import dialog and asset list state; the asset drop-downs of parameter forms read it too |
+| `models/` | Installation state, the Models page and the model tile it shares with the guide |
+| `training/` | The dialogs that import trained voices and export from training projects |
+| `guide/` | The guide from an empty Studio folder to the first voice; it takes the place of the Synthesis page |
+| `library/` | The Library page, the reference audio dialog and asset list state; the asset drop-downs of parameter forms read it too |
 | `synthesis/` | The synthesis draft (persisted), generation state and the Synthesis page |
 | `history/` | History, the single global player, the waveform and result cards |
 | `jianying/` | Injector status polling and the Jianying page |
@@ -52,7 +61,7 @@ Organized by feature. The state of each feature is in its `logic.dart` (Riverpod
 | `shared/` | Theme colors and shared widgets |
 | `intl/` | Translations: `en.i18n.yaml` and `zh_CN.i18n.yaml` with the code generated from them by slang, and the stored language choice |
 
-Every interface string comes from `lib/intl`. Messages from the Rust core, the gateway and the engines are English and are shown as they are.
+Every interface string comes from `lib/intl`. Errors of model installation and voice import carry a code (`Problem` in `api/problem.rs`) that the interface translates in `shared/problem.dart`. Other messages from the Rust core, the gateway and the engines are English and are shown as they are.
 
 In a parameter-value JSON, a missing key means "use the default". Synthesis drafts and Jianying settings record only the keys that were changed while editing; "Restore default" clears those keys, after which they follow the default the engine currently declares.
 

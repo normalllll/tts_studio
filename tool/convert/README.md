@@ -2,7 +2,7 @@
 
 [简体中文](README_zh.md)
 
-TTS Studio engines load single-file GGUF models in native precision. They are not distributed: this tool converts the original weights into them. It runs on Windows x64 and Linux x64, takes the Python environment you already use for training, and installs nothing.
+TTS Studio engines load single-file GGUF models in native precision. The Models page of the application installs the common ones without Python. This tool converts original weights yourself, for example a model the page does not offer or on another machine. It runs on Windows x64 and Linux x64, takes the Python environment you already use for training, and installs nothing.
 
 ## Requirements
 
@@ -59,13 +59,13 @@ Point the engine's model setting in TTS Studio at the resulting file.
 
 ## Exporting a Qwen3 voice
 
-A LoRA trained with the Qwen3-TTS fine-tuning script becomes a `qwen3_voice` asset:
+The Library page imports the checkpoints of the Qwen3-TTS LoRA training script directly. To make the same `qwen3_voice` asset without the window:
 
 ```
 python export_voice.py <LoRA checkpoint directory> <output directory>
 ```
 
-The checkpoint directory holds `config.json`, `adapter_model.safetensors`, `adapter_config.json` and `speaker_embedding.safetensors`, and optionally `inference.json` with the speaker, language and LoRA scale. The output directory name may only use ASCII letters, digits, `-` and `_`. Import the folder on the asset library page.
+The checkpoint directory holds `config.json`, `adapter_model.safetensors`, `adapter_config.json` and `speaker_embedding.safetensors`, and optionally `inference.json` with the speaker, language and LoRA scale. The output directory name may only use ASCII letters, digits, `-` and `_`. Import the folder on the Library page, or copy it into `library/`.
 
 ## Using it where you train LoRAs
 

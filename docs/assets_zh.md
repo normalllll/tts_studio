@@ -69,13 +69,18 @@
 
 导入把文件复制进资产库并写好 `asset.json`，完成后资产才出现在库里；之后原文件可以移动或删除。
 
-| `kind` | 导入来源 | 自动读取 |
+参考音频是一个 WAV 文件，另填转写和语言。训练好的声音从用户选择的文件夹、zip 或单个 `.safetensors` 文件里查找：Studio 列出其中每个检查点的类型、底模和判断依据，只导入用户勾选的。训练项目只会被读取。
+
+| `kind` | 识别依据 | 底模 |
 |---|---|---|
-| `reference` | 一个 WAV 文件，另填转写和语言 | |
-| `qwen3_voice` | 已经是资产格式的文件夹（`tool/convert/export_voice.py` 的输出） | 全部 |
-| `lora` | PEFT 适配器文件夹 | 训练目录里 `config.json` 的结构决定 `model` |
-| `speaker_embedding` | 一个 safetensors | 读不到底模，导入时选择 |
-| `gpt_condition` | 一个 safetensors | `model`、`base_gpt_sha256` |
-| `s2mel_lora` | 一个 safetensors | `model`、`r`、`alpha`、训练步数 |
+| `qwen3_voice` | Qwen3-TTS LoRA 训练脚本的检查点（`adapter_model.safetensors`、`adapter_config.json`、`speaker_embedding.safetensors`，可带 `inference.json`），或已经是资产格式的文件夹 | 训练配置和张量形状 |
+| `lora` | Irodori-TTS 或 Irodori-TTS Desktop 的 PEFT 文件夹，或后者保存的声音 | 训练配置，或项目里的记录 |
+| `speaker_embedding` | 含张量 `speaker_embedding` 的 safetensors | 文件里读不到 |
+| `gpt_condition` | 含张量 `cond` 的 safetensors | IndexTTS 2.5 |
+| `s2mel_lora` | 含 S2Mel LoRA 张量的 safetensors | IndexTTS 2.5；`r`、`alpha` 和训练步数来自元数据 |
+
+底模无法确定时必须由用户选择。选择的底模会和张量比对，矛盾时拒绝导入。
+
+有两种结果需要借用一次训练项目的 Python 环境：存成 PyTorch 文件的 LoRA 权重（`adapter_model.bin`），以及缺少 `speaker_embedding.safetensors` 的 Qwen3 LoRA。Studio 用用户确认的解释器运行自带的导出脚本。脚本以 `weights_only=True` 读取权重，不安装任何东西，只写入 Studio 的临时文件夹。
 
 删除资产会永久删除它的文件夹。

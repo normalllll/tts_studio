@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-TTS Studio 的引擎加载原生精度的单文件 GGUF 模型。模型本身不随软件分发，由这个工具把原始权重转换出来。它支持 Windows x64 和 Linux x64，直接使用你训练时已有的 Python 环境，不会安装任何东西。
+TTS Studio 的引擎加载原生精度的单文件 GGUF 模型。常用模型在软件的「模型」页就能安装，不需要 Python；这个工具用于自己转换原始权重，例如「模型」页没有提供的模型，或在另一台机器上转换。它支持 Windows x64 和 Linux x64，直接使用你训练时已有的 Python 环境，不会安装任何东西。
 
 ## 要求
 
@@ -59,13 +59,13 @@ python convert.py irodori-v5 --source <v5 Small MF 目录> --codec <weights.pth>
 
 ## 导出 Qwen3 音色
 
-用 Qwen3-TTS 微调脚本训练出的 LoRA，可以导出为 `qwen3_voice` 资产：
+「资产库」页可以直接导入 Qwen3-TTS LoRA 训练脚本的检查点。不用窗口时，这样生成相同的 `qwen3_voice` 资产：
 
 ```
 python export_voice.py <LoRA 检查点目录> <输出目录>
 ```
 
-检查点目录里有 `config.json`、`adapter_model.safetensors`、`adapter_config.json` 和 `speaker_embedding.safetensors`，还可以有记录说话人、语言和 LoRA 强度的 `inference.json`。输出目录名只能用 ASCII 字母、数字、`-` 和 `_`。在资产库页导入这个文件夹。
+检查点目录里有 `config.json`、`adapter_model.safetensors`、`adapter_config.json` 和 `speaker_embedding.safetensors`，还可以有记录说话人、语言和 LoRA 强度的 `inference.json`。输出目录名只能用 ASCII 字母、数字、`-` 和 `_`。在「资产库」页导入这个文件夹，或把它复制到 `library/`。
 
 ## 在训练 LoRA 的环境里使用
 

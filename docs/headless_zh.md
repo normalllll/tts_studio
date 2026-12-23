@@ -2,7 +2,7 @@
 
 [English](headless.md)
 
-本文面向只把 TTS Studio 当作本机 HTTP 服务的用法：解压安装包，转换一次模型，启动 `studio-server.exe`，再从自己的代码里调用 API，全程不需要窗口（`tts_studio.exe`）。端点、参数和错误信息见 [agents_zh.md](agents_zh.md)；本文讲安装、配置和运维。
+本文面向只把 TTS Studio 当作本机 HTTP 服务的用法：解压安装包，准备一次模型，启动 `studio-server.exe`，再从自己的代码里调用 API，全程不需要窗口（`tts_studio.exe`）。端点、参数和错误信息见 [agents_zh.md](agents_zh.md)；本文讲安装、配置和运维。
 
 ## 安装包里有什么
 
@@ -14,7 +14,7 @@
 | `studio-mcp.exe` | 给 Agent 用的 MCP 服务器；纯 HTTP 用法不需要（[agents_zh.md](agents_zh.md)）。 |
 | `engines/` | 每个引擎一个文件夹，里面是它的 `engine.json` 清单。 |
 | `bin/` | 清单启动的引擎程序。 |
-| `models/` | 存放转换后的 GGUF 模型。安装包里是空的。 |
+| `models/` | 存放 GGUF 模型。安装包里是空的。 |
 | `library/` | 资产库：音色、参考音频、LoRA（[assets_zh.md](assets_zh.md)）。 |
 | `user/` | `settings.json` 和合成输出。 |
 | `sdk/` | 编写自己引擎的 Python SDK；使用内置引擎不需要。 |
@@ -24,7 +24,7 @@
 
 ## 准备模型
 
-引擎加载的 GGUF 文件，要用 `tool/convert/` 里的转换工具从原始权重生成。请在 Studio 文件夹里运行，输出才会落在 `models/`；命令行、各模型需要下载的内容和 Python 依赖见 [tool/convert/README_zh.md](../tool/convert/README_zh.md)。
+引擎加载 GGUF 文件。最简单的办法是在本机或另一台机器的窗口里用「模型」页安装，再复制它 `models/` 里的文件。不用窗口时，用 `tool/convert/` 里的转换工具从原始权重生成。请在 Studio 文件夹里运行，输出才会落在 `models/`；命令行、各模型需要下载的内容和 Python 依赖见 [tool/convert/README_zh.md](../tool/convert/README_zh.md)。
 
 每个引擎默认读取下面的文件（相对路径以 Studio 文件夹为基准）：
 
@@ -81,6 +81,7 @@ schtasks /End /TN "TTS Studio Server"
 | `gateway.port` | `9880` | TCP 端口。 |
 | `gateway.auto_start` | `true` | 窗口版随窗口启动网关的开关。`studio-server` 总是启动网关。 |
 | `max_running_engines` | `1` | 同时运行的引擎数；`0` 表示不限制。引擎共用显卡，所以默认是一个。超出上限时启动另一个引擎会被拒绝，错误信息会指出正在运行的引擎，需要先停止其中一个。 |
+| `model_source` | 空 | 窗口优先从哪里下载模型：`modelscope` 或 `huggingface`；为空时按清单顺序尝试。服务器不下载模型。 |
 | `output_dir` | `"user/outputs"` | 记入历史的结果的存放位置。 |
 | `asset_dir` | `"library"` | 资产库根目录。 |
 | `engine_dirs` | `["engines"]` | 扫描引擎清单的文件夹。 |
