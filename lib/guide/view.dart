@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart';
+import 'package:tts_studio/app/explorer.dart';
+import 'package:tts_studio/app/links.dart';
 import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/problem.dart';
 import 'package:tts_studio/engines/start.dart';
@@ -35,10 +37,20 @@ class GuideView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final guide = ref.watch(guideProvider);
     final progress = ref.watch(guideProgressProvider);
+    final tutorial = tutorialFrom(ref.watch(tutorialsProvider));
     return FrostPinnedChrome(
       chrome: FrostPageHeader(
         title: FrostText(t.guide.title),
         actions: [
+          if (tutorial != null)
+            FrostToolbarItem.action(
+              icon: FrostIconSet.of(context).externalLink,
+              label: tutorial.chineseOnly
+                  ? t.guide.tutorialChinese
+                  : t.guide.tutorial,
+              showsLabel: true,
+              onPressed: () => openInBrowser(tutorial.url),
+            ),
           FrostToolbarItem.action(
             icon: FrostIconSet.of(context).close,
             label: t.guide.skip,

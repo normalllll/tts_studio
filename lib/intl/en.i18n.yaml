@@ -440,6 +440,9 @@ training:
 guide:
   title: "Hear your first voice"
   skip: "Skip"
+  tutorial: "Tutorial"
+  tutorialChinese: "Tutorial (in Chinese)"
+  tutorialHint: "Opens in the browser"
   reopen: "Getting started"
   reopenHint: "Open the three steps again: prepare a model, add a voice, listen"
   open: "Open"

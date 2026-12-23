@@ -8,6 +8,7 @@ import 'package:frost_ui/desktop.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:tts_studio/app/explorer.dart';
 import 'package:tts_studio/app/frost_config.dart';
+import 'package:tts_studio/app/links.dart';
 import 'package:tts_studio/app/logic.dart';
 import 'package:tts_studio/app/navigation.dart';
 import 'package:tts_studio/guide/logic.dart';
@@ -220,6 +221,7 @@ class _Appearance extends ConsumerWidget {
     final preset = presets.indexOf(accent);
     final isDefault = accent == studioPalettes.defaultAccent(brightness);
     final background = ref.watch(appBackgroundProvider);
+    final tutorial = tutorialFrom(ref.watch(tutorialsProvider));
     final micaAvailable = FrostWindowCaptionScope.systemBackdropAvailableOf(
       context,
     );
@@ -245,6 +247,17 @@ class _Appearance extends ConsumerWidget {
                 },
               ),
             ),
+            if (tutorial != null)
+              FrostListRow(
+                title: tutorial.chineseOnly
+                    ? t.guide.tutorialChinese
+                    : t.guide.tutorial,
+                subtitle: FrostRowSubtitle(t.guide.tutorialHint),
+                trailing: FrostButton.outlined(
+                  label: t.guide.open,
+                  onPressed: () => openInBrowser(tutorial.url),
+                ),
+              ),
           ],
         ),
         const SizedBox(height: FrostGap.section),

@@ -14,6 +14,7 @@ import 'package:frost_ui/frost_ui.dart'
         FrostShellTaskButton;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tts_studio/app/app.dart';
+import 'package:tts_studio/app/links.dart';
 import 'package:tts_studio/app/logic.dart';
 import 'package:tts_studio/app/navigation.dart';
 import 'package:tts_studio/app/shell.dart';
@@ -771,6 +772,43 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
+  testWidgets('the guide and Settings link the tutorial once it has one', (
+    tester,
+  ) async {
+    api.engineModels = [
+      const EngineModel(
+        engineId: 'test',
+        setting: 'model',
+        path: 'C:/other.gguf',
+        problem: Problem(code: ProblemCode.notFound, detail: 'C:/other.gguf'),
+      ),
+    ];
+    Future<void> expectEntry(
+      Map<AppLocale, String> tutorials,
+      String? label,
+    ) async {
+      final entries = label == null ? findsNothing : findsWidgets;
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(const SizedBox());
+      await _openStudio(tester, const Size(1100, 760), tutorials: tutorials);
+      expect(find.text(t.guide.title), findsWidgets);
+      expect(find.text(label ?? t.guide.tutorial), entries);
+      await _navigate(tester, Destination.settings);
+      expect(find.text(t.guide.reopen), findsOneWidget);
+      expect(find.text(label ?? t.guide.tutorial), entries);
+    }
+
+    const chinese = {AppLocale.zhCn: 'https://example.com/zh'};
+    await expectEntry(const {}, null);
+    await expectEntry(chinese, 'Tutorial (in Chinese)');
+    await expectEntry({
+      ...chinese,
+      AppLocale.en: 'https://example.com/en',
+    }, 'Tutorial');
+    LocaleSettings.setLocaleSync(AppLocale.zhCn);
+    await expectEntry(chinese, '使用教程');
+  });
+
   testWidgets('the guide speaks with a recording and shows the outcome', (
     tester,
   ) async {
@@ -1001,6 +1039,7 @@ Future<void> _openStudio(
   WidgetTester tester,
   Size size, {
   double textScale = 1,
+  Map<AppLocale, String> tutorials = const {},
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -1012,6 +1051,7 @@ Future<void> _openStudio(
             const AsyncData(_StudioApi.bootstrap),
           ),
           playbackProvider.overrideWith(_SilentPlayback.new),
+          tutorialsProvider.overrideWithValue(tutorials),
         ],
         child: Builder(
           builder: (context) => MediaQuery(

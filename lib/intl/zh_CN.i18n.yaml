@@ -428,6 +428,9 @@ training:
 guide:
   title: "第一次出声"
   skip: "跳过引导"
+  tutorial: "使用教程"
+  tutorialChinese: "使用教程"
+  tutorialHint: "在浏览器中打开"
   reopen: "首次使用引导"
   reopenHint: "重新打开准备模型、添加声音和试听的三步引导"
   open: "打开"

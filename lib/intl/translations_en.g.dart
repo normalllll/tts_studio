@@ -1528,6 +1528,15 @@ class Translations$guide$en {
   /// en: 'Skip'
   String get skip => 'Skip';
 
+  /// en: 'Tutorial'
+  String get tutorial => 'Tutorial';
+
+  /// en: 'Tutorial (in Chinese)'
+  String get tutorialChinese => 'Tutorial (in Chinese)';
+
+  /// en: 'Opens in the browser'
+  String get tutorialHint => 'Opens in the browser';
+
   /// en: 'Getting started'
   String get reopen => 'Getting started';
 
@@ -3227,6 +3236,9 @@ extension on Translations {
           'training.exported' => 'Exported and ready to import',
           'guide.title' => 'Hear your first voice',
           'guide.skip' => 'Skip',
+          'guide.tutorial' => 'Tutorial',
+          'guide.tutorialChinese' => 'Tutorial (in Chinese)',
+          'guide.tutorialHint' => 'Opens in the browser',
           'guide.reopen' => 'Getting started',
           'guide.reopenHint' =>
             'Open the three steps again: prepare a model, add a voice, listen',
@@ -3355,12 +3367,12 @@ extension on Translations {
           'settings.light' => 'Light',
           'settings.dark' => 'Dark',
           'settings.tone' => 'Tone',
-          'settings.neutral' => 'Neutral',
-          'settings.cool' => 'Cool',
-          'settings.warm' => 'Warm',
           _ => null,
         } ??
         switch (path) {
+          'settings.neutral' => 'Neutral',
+          'settings.cool' => 'Cool',
+          'settings.warm' => 'Warm',
           'settings.followSystemLight' => 'Following the system uses the neutral tone. You are editing the light mode accent.',
           'settings.followSystemDark' => 'Following the system uses the neutral tone. You are editing the dark mode accent.',
           'settings.lightAccent' => 'Light accent',

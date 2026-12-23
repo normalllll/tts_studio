@@ -1129,6 +1129,12 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get skip => '跳过引导';
   @override
+  String get tutorial => '使用教程';
+  @override
+  String get tutorialChinese => '使用教程';
+  @override
+  String get tutorialHint => '在浏览器中打开';
+  @override
   String get reopen => '首次使用引导';
   @override
   String get reopenHint => '重新打开准备模型、添加声音和试听的三步引导';
@@ -2416,6 +2422,9 @@ extension on TranslationsZhCn {
           'training.exported' => '导出完成，可以导入了',
           'guide.title' => '第一次出声',
           'guide.skip' => '跳过引导',
+          'guide.tutorial' => '使用教程',
+          'guide.tutorialChinese' => '使用教程',
+          'guide.tutorialHint' => '在浏览器中打开',
           'guide.reopen' => '首次使用引导',
           'guide.reopenHint' => '重新打开准备模型、添加声音和试听的三步引导',
           'guide.open' => '打开',
@@ -2540,12 +2549,12 @@ extension on TranslationsZhCn {
           'settings.light' => '浅色',
           'settings.dark' => '深色',
           'settings.tone' => '色调',
-          'settings.neutral' => '中性',
-          'settings.cool' => '冷色',
-          'settings.warm' => '暖色',
           _ => null,
         } ??
         switch (path) {
+          'settings.neutral' => '中性',
+          'settings.cool' => '冷色',
+          'settings.warm' => '暖色',
           'settings.followSystemLight' => '跟随系统时使用中性色调；正在编辑浅色模式的强调色。',
           'settings.followSystemDark' => '跟随系统时使用中性色调；正在编辑深色模式的强调色。',
           'settings.lightAccent' => '浅色强调色',
