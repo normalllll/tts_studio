@@ -3,18 +3,26 @@
 // `automation_session launch`. Studio resolves its settings and engines from
 // the working directory, so this entry runs in the project root and uses that
 // checkout's settings; operations that write (save settings, delete history,
-// inject) change that data. Not part of a release build.
+// inject) change that data. To leave it alone, set TTS_STUDIO_DIR to another
+// Studio folder and TTS_STUDIO_PREFERENCES to a JSON file that then takes the
+// place of the application's stored preferences. The request `pick` answers
+// the next file or folder dialog, and `resize` sets the window size. Not part
+// of a release build.
+// ignore_for_file: depend_on_referenced_packages
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:file_picker_platform_interface/file_picker_platform_interface.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_driver/driver_extension.dart';
 import 'package:flutter_test/flutter_test.dart' show LiveWidgetController;
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:tts_studio/main.dart' as app;
+import 'package:windows_file_picker/windows_file_picker.dart';
 
 final _user = DynamicLibrary.open('user32.dll');
 final _alloc = DynamicLibrary.open('ole32.dll')
@@ -43,6 +51,11 @@ final _className = _user
 final _foreground = _user.lookupFunction<IntPtr Function(), int Function()>(
   'GetForegroundWindow',
 );
+final _setWindowPos = _user
+    .lookupFunction<
+      Int32 Function(IntPtr, IntPtr, Int32, Int32, Int32, Int32, Uint32),
+      int Function(int, int, int, int, int, int, int)
+    >('SetWindowPos');
 final _id = _alloc(4).cast<Uint32>();
 final _name = _alloc(512).cast<Uint16>();
 int _hwnd = 0;
@@ -64,6 +77,90 @@ int _window() {
     0,
   );
   return _hwnd;
+}
+
+/// Sets the window size in logical pixels without activating the window.
+Future<Map<String, Object?>> _resize(Map<String, Object?> request) async {
+  const noMove = 0x2, noZOrder = 0x4, noActivate = 0x10;
+  final ratio = ui.PlatformDispatcher.instance.views.first.devicePixelRatio;
+  _setWindowPos(
+    _window(),
+    0,
+    0,
+    0,
+    ((request['width'] as num) * ratio).round(),
+    ((request['height'] as num) * ratio).round(),
+    noMove | noZOrder | noActivate,
+  );
+  return _settle(_timeout(request));
+}
+
+/// Answers file and folder dialogs with the paths queued by `pick`.
+class _Picker extends FilePickerWindows {
+  final queue = <String>[];
+
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => WindowsPlatformFile.fromPath(_next());
+
+  @override
+  Future<String?> getDirectoryPath({
+    String? dialogTitle,
+    String? initialDirectory,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => _next();
+
+  String _next() => queue.isEmpty
+      ? throw StateError('No path was queued')
+      : queue.removeAt(0);
+}
+
+final _picker = _Picker();
+
+/// Preferences in a file of their own.
+class _Preferences extends InMemorySharedPreferencesStore {
+  _Preferences(this._file, super.data) : super.withData();
+
+  factory _Preferences.open(File file) => _Preferences(file, {
+    if (file.existsSync())
+      for (final MapEntry(:key, :value) in (jsonDecode(
+        file.readAsStringSync(),
+      ) as Map<String, Object?>).entries)
+        key: value is List ? value.cast<String>() : value!,
+  });
+
+  final File _file;
+
+  Future<void> _save() async =>
+      _file.writeAsStringSync(jsonEncode(await getAllWithPrefix('')));
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    await super.setValue(valueType, key, value);
+    await _save();
+    return true;
+  }
+
+  @override
+  Future<bool> remove(String key) async {
+    await super.remove(key);
+    await _save();
+    return true;
+  }
 }
 
 Map<String, Object?> _state() => {
@@ -335,6 +432,11 @@ void main() {
           return jsonEncode(await _releaseCapture(request));
         case 'tapAt':
           return jsonEncode(await _tapAt(request));
+        case 'pick':
+          _picker.queue.add(request['path']! as String);
+          return jsonEncode({'queued': _picker.queue.length});
+        case 'resize':
+          return jsonEncode(await _resize(request));
         case 'unfocus':
           FocusManager.instance.primaryFocus?.unfocus();
           await _frame();
@@ -352,5 +454,9 @@ void main() {
       .parent
       .parent
       .parent;
+  FilePickerPlatform.instance = _picker;
+  if (Platform.environment['TTS_STUDIO_PREFERENCES'] case final path?) {
+    SharedPreferencesStorePlatform.instance = _Preferences.open(File(path));
+  }
   app.main();
 }
