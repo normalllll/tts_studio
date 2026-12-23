@@ -1,0 +1,167 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'logic.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+/// The downloadable base models and the state of each installation.
+
+@ProviderFor(Models)
+final modelsProvider = ModelsProvider._();
+
+/// The downloadable base models and the state of each installation.
+final class ModelsProvider
+    extends $AsyncNotifierProvider<Models, List<core.ModelEntry>> {
+  /// The downloadable base models and the state of each installation.
+  ModelsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'modelsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$modelsHash();
+
+  @$internal
+  @override
+  Models create() => Models();
+}
+
+String _$modelsHash() => r'451b8acf424624b9d6d8ffba864a543242f2582a';
+
+/// The downloadable base models and the state of each installation.
+
+abstract class _$Models extends $AsyncNotifier<List<core.ModelEntry>> {
+  FutureOr<List<core.ModelEntry>> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<AsyncValue<List<core.ModelEntry>>, List<core.ModelEntry>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                AsyncValue<List<core.ModelEntry>>,
+                List<core.ModelEntry>
+              >,
+              AsyncValue<List<core.ModelEntry>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The model file each engine is set to, and whether it can load it.
+
+@ProviderFor(EngineModels)
+final engineModelsProvider = EngineModelsProvider._();
+
+/// The model file each engine is set to, and whether it can load it.
+final class EngineModelsProvider
+    extends $AsyncNotifierProvider<EngineModels, List<core.EngineModel>> {
+  /// The model file each engine is set to, and whether it can load it.
+  EngineModelsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'engineModelsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$engineModelsHash();
+
+  @$internal
+  @override
+  EngineModels create() => EngineModels();
+}
+
+String _$engineModelsHash() => r'ec8f63091ce7105ca65dc6c78dd16180b6aa662c';
+
+/// The model file each engine is set to, and whether it can load it.
+
+abstract class _$EngineModels extends $AsyncNotifier<List<core.EngineModel>> {
+  FutureOr<List<core.EngineModel>> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<AsyncValue<List<core.EngineModel>>, List<core.EngineModel>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                AsyncValue<List<core.EngineModel>>,
+                List<core.EngineModel>
+              >,
+              AsyncValue<List<core.EngineModel>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Whether nothing can speak yet: no engine has a usable model, and none is
+/// connected to a service that brings its own. Null while unknown.
+
+@ProviderFor(needsModel)
+final needsModelProvider = NeedsModelProvider._();
+
+/// Whether nothing can speak yet: no engine has a usable model, and none is
+/// connected to a service that brings its own. Null while unknown.
+
+final class NeedsModelProvider extends $FunctionalProvider<bool?, bool?, bool?>
+    with $Provider<bool?> {
+  /// Whether nothing can speak yet: no engine has a usable model, and none is
+  /// connected to a service that brings its own. Null while unknown.
+  NeedsModelProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'needsModelProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$needsModelHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool? create(Ref ref) {
+    return needsModel(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool?>(value),
+    );
+  }
+}
+
+String _$needsModelHash() => r'116a26cf9cab453cf218f055afd814ead5daef35';

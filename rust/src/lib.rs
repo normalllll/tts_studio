@@ -1,14 +1,18 @@
 pub mod api;
 mod assets;
 mod audio;
+mod bases;
 mod engine;
+mod files;
 mod frb_generated;
 mod gateway;
 pub mod headless;
 mod history;
 mod injector;
 mod logs;
+mod models;
 mod settings;
+mod training;
 
 use std::sync::OnceLock;
 

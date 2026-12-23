@@ -95,28 +95,31 @@ pub fn spawn(
     command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true);
-    #[cfg(windows)]
-    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    let mut child = command
-        .spawn()
-        .with_context(|| format!("cannot start {}", launch.command))?;
-    #[cfg(windows)]
-    if let Some(pid) = child.id() {
-        if let Err(error) = job::assign(pid) {
-            logs::warn(
-                &engine.manifest.id,
-                format!("process tree guard unavailable: {error:#}"),
-            );
-        }
-    }
+        .stderr(Stdio::piped());
     let id = engine.manifest.id.clone();
+    let mut child =
+        spawn_hidden(command, &id).with_context(|| format!("cannot start {}", launch.command))?;
     if let Some(stdout) = child.stdout.take() {
         tokio::spawn(forward(id.clone(), stdout));
     }
     if let Some(stderr) = child.stderr.take() {
         tokio::spawn(forward(id, stderr));
+    }
+    Ok(child)
+}
+
+/// Starts a process without a console window. It ends with Studio, and with
+/// the returned handle. `source` names it in the log.
+pub fn spawn_hidden(mut command: Command, source: &str) -> std::io::Result<Child> {
+    command.kill_on_drop(true);
+    #[cfg(windows)]
+    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    let child = command.spawn()?;
+    #[cfg(windows)]
+    if let Some(pid) = child.id() {
+        if let Err(error) = job::assign(pid) {
+            logs::warn(source, format!("process tree guard unavailable: {error:#}"));
+        }
     }
     Ok(child)
 }

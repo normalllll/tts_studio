@@ -120,6 +120,7 @@ pub async fn save_settings(json: String) -> Result<Option<Vec<String>>> {
         let value: settings::StudioSettings = serde_json::from_str(&json)?;
         let dirs_changed = value.engine_dirs != settings::current().engine_dirs;
         settings::save(value)?;
+        crate::models::source_changed();
         Ok(dirs_changed.then(crate::engine::rescan))
     })
     .await
@@ -217,6 +218,7 @@ pub async fn delete_history(id: String) -> Result<()> {
 /// Stops engines and the gateway before the window closes.
 pub async fn shutdown() -> Result<()> {
     run(async {
+        crate::models::stop_all().await;
         crate::engine::stop_all().await;
         gateway::stop().await;
         Ok(())

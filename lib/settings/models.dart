@@ -104,6 +104,9 @@ class StudioSettings {
   /// 0 means no limit.
   int get maxRunningEngines =>
       (_raw['max_running_engines'] as num?)?.toInt() ?? 1;
+
+  /// Id of the source models are downloaded from; empty chooses one.
+  String get modelSource => _raw['model_source'] as String? ?? '';
   bool get trimSilence => _raw['trim_silence'] == true;
 
   EngineConfig engine(String id) =>
@@ -136,6 +139,7 @@ class StudioSettings {
   StudioSettings withAssetDir(String dir) => _with('asset_dir', dir);
   StudioSettings withMaxRunningEngines(int count) =>
       _with('max_running_engines', count);
+  StudioSettings withModelSource(String id) => _with('model_source', id);
   StudioSettings withTrimSilence(bool trim) => _with('trim_silence', trim);
 
   StudioSettings withEngine(String id, EngineConfig config) =>

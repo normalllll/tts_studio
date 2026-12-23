@@ -13,6 +13,8 @@ import 'package:tts_studio/jianying/page.dart';
 import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/library/page.dart';
 import 'package:tts_studio/logs/log_panel.dart';
+import 'package:tts_studio/models/logic.dart';
+import 'package:tts_studio/models/page.dart';
 import 'package:tts_studio/production/page.dart';
 import 'package:tts_studio/settings/page.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
@@ -31,6 +33,7 @@ class StudioShell extends ConsumerWidget {
     Destination.synthesis => AppIcons.synthesis,
     Destination.production => studioIconSet.multiPage,
     Destination.engines => AppIcons.engines,
+    Destination.models => studioIconSet.download,
     Destination.library => AppIcons.library,
     Destination.jianying => AppIcons.jianying,
     Destination.history => AppIcons.history,
@@ -122,6 +125,10 @@ class StudioShell extends ConsumerWidget {
         });
       case Destination.engines:
         ref.invalidate(installedEnginesProvider);
+      case Destination.models:
+        ref.read(modelsProvider.notifier).reload().catchError((Object error) {
+          FrostToast.error(t.common.refreshFailed(error: errorText(error)));
+        });
       case Destination.library:
         ref.read(assetLibraryContentProvider.notifier).reload().catchError((
           Object error,
@@ -153,6 +160,7 @@ class DestinationPages extends ConsumerWidget {
         SynthesisPage(onOpenEngines: () => go(Destination.engines)),
         const ProductionPage(),
         const EnginesPage(),
+        const ModelsPage(),
         const LibraryPage(),
         // Jianying polls the injector and saves pending edits when it closes, so
         // it is built only while shown.

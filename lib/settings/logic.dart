@@ -18,6 +18,9 @@ class Settings extends _$Settings {
     jsonDecode(ref.watch(startupProvider).requireValue.settingsJson),
   );
 
+  /// Completes once the saves requested so far have been written.
+  Future<void> get saved => _queue;
+
   /// Re-reads the document, which the gateway can also change
   /// (`PUT /jianying/settings`). Runs after pending saves.
   Future<void> reload() {

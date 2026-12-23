@@ -27,25 +27,6 @@ pub struct AssetLibrary {
     pub problems: Vec<String>,
 }
 
-/// What a chosen import source holds, and the base models to pick from.
-#[derive(Debug, Clone)]
-pub struct AssetSource {
-    pub name: String,
-    pub model: Option<String>,
-    pub models: Vec<String>,
-}
-
-#[derive(Debug, Clone)]
-pub struct AssetImport {
-    pub kind: String,
-    pub source: String,
-    pub name: String,
-    /// Transcript of a reference clip.
-    pub text: String,
-    pub language: String,
-    pub model: String,
-}
-
 impl From<assets::Asset> for AssetEntry {
     fn from(asset: assets::Asset) -> Self {
         Self {
@@ -83,40 +64,18 @@ pub async fn list_assets() -> Result<AssetLibrary> {
     .await
 }
 
-/// Reads an import source without changing the library; fails when it is not
-/// a usable source for `kind`.
-pub async fn inspect_asset_source(kind: String, source: String) -> Result<AssetSource> {
+/// Adds a WAV clip with its transcript. An empty name takes the file's.
+pub async fn import_reference(
+    source: String,
+    name: String,
+    text: String,
+    language: String,
+) -> Result<AssetEntry> {
     run(async move {
         tokio::task::spawn_blocking(move || {
-            let kind = assets::AssetKind::parse(&kind)?;
-            let info = assets::inspect(kind, &PathBuf::from(source))?;
-            Ok(AssetSource {
-                name: info.name,
-                model: info.model,
-                models: kind.models().iter().map(|m| (*m).to_owned()).collect(),
-            })
-        })
-        .await?
-    })
-    .await
-}
-
-pub async fn import_asset(request: AssetImport) -> Result<AssetEntry> {
-    run(async move {
-        tokio::task::spawn_blocking(move || {
-            let kind = assets::AssetKind::parse(&request.kind)?;
             let root: PathBuf = assets::root().components().collect();
-            let asset = assets::import(
-                &root,
-                kind,
-                &assets::Import {
-                    source: request.source.into(),
-                    name: request.name,
-                    text: request.text,
-                    language: request.language,
-                    model: request.model,
-                },
-            )?;
+            let asset =
+                assets::import_reference(&root, &PathBuf::from(source), &name, &text, &language)?;
             logs::info(
                 "studio",
                 format!("asset library: imported \"{}\"", asset.manifest.name),

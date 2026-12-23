@@ -164,6 +164,11 @@ New-Item -ItemType Directory -Force (Join-Path $stage 'models'), (Join-Path $sta
 $runtimeFolders = @($stage) + @(Get-ChildItem -LiteralPath (Join-Path $stage 'bin') -Directory | ForEach-Object FullName)
 foreach ($folder in $runtimeFolders) { Copy-MsvcRuntime $folder }
 
+# Installing Irodori-TTS models in the application runs the converter's writer.
+if (-not (Test-Path -LiteralPath (Join-Path $stage 'tool/convert/audiocpp_gguf.exe'))) {
+    throw 'The package lacks tool/convert/audiocpp_gguf.exe'
+}
+
 # Every dependency of every executable and library must sit beside it; only Windows itself and the
 # NVIDIA driver may be missing.
 function Get-Dependents([string]$file) {

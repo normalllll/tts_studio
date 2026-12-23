@@ -81,6 +81,8 @@ pub struct StudioSettings {
     pub jianying: JianyingSettings,
     /// Cut quiet lead-in and tail from every synthesis result.
     pub trim_silence: bool,
+    /// Download source tried first; empty lets Studio choose.
+    pub model_source: String,
 }
 impl Default for StudioSettings {
     fn default() -> Self {
@@ -97,6 +99,7 @@ impl Default for StudioSettings {
                 ..Default::default()
             },
             trim_silence: false,
+            model_source: String::new(),
         }
     }
 }

@@ -97,7 +97,7 @@ final class PlaybackProvider
   }
 }
 
-String _$playbackHash() => r'dd354bc7ebe9b87079d6c3d447e3ccc037698edc';
+String _$playbackHash() => r'945678823bf5d8492c586885af3fdb4dd2dd3958';
 
 /// One player for the whole app: starting a clip stops the previous one.
 

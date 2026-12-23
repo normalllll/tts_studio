@@ -10,7 +10,10 @@ import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/engines/status.dart';
 import 'package:tts_studio/history/logic.dart';
+import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/engines.dart' as core;
+import 'package:tts_studio/src/rust/api/problem.dart';
+import 'package:tts_studio/src/rust/api/studio.dart' show HistoryEntry;
 
 part 'logic.g.dart';
 
@@ -153,12 +156,12 @@ class Generation extends _$Generation {
   static final _random = Random.secure();
 
   /// Generates from the current draft. A failed request is never retried
-  /// automatically; `run` again to retry.
-  Future<void> run() async {
-    if (state is GenerationRunning) return;
+  /// automatically; `run` again to retry. Returns the result, or null.
+  Future<HistoryEntry?> run() async {
+    if (state is GenerationRunning) return null;
     final draft = ref.read(draftProvider);
     final engineId = draft.engineId;
-    if (engineId == null) return;
+    if (engineId == null) return null;
     final requestId = List.generate(
       16,
       (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
@@ -177,15 +180,17 @@ class Generation extends _$Generation {
               : requestParams(description.params, edited),
         ),
       );
-      if (!ref.mounted) return;
+      if (!ref.mounted) return null;
       state = const GenerationIdle();
       final entry = outcome.entry;
-      if (entry == null) return;
+      if (entry == null) return null;
       ref.read(historyProvider.notifier).add(entry);
       unawaited(ref.read(playbackProvider.notifier).play(entry.audioPath));
+      return entry;
     } catch (error) {
       if (ref.mounted) state = GenerationFailed(errorText(error));
     }
+    return null;
   }
 
   /// Cancels the running request. It leaves the queue at once, or the engine
@@ -210,6 +215,7 @@ class Generation extends _$Generation {
 /// The bridge formats errors with their backtrace when one was captured;
 /// users only see the message.
 String errorText(Object error) {
+  if (error is Problem) return problemText(error);
   var text = error.toString();
   const prefix = 'AnyhowException(';
   if (text.startsWith(prefix) && text.endsWith(')')) {

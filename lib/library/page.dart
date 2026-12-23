@@ -13,6 +13,7 @@ import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/params/param_form.dart' show AudioPreviewButton;
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/synthesis/logic.dart' show errorText;
+import 'package:tts_studio/training/import_dialog.dart';
 
 /// The family filter's value for assets every engine accepts.
 const _shared = '';
@@ -38,10 +39,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     }
   }
 
-  Future<void> _import(String kind) async {
-    final imported = await chooseAndImport(context, ref, kind);
+  Future<void> _import(Future<bool> Function() choose) async {
     // The new asset must not be hidden by the filters.
-    if (imported != null && mounted) {
+    if (await choose() && mounted) {
       setState(() {
         _kind = null;
         _family = null;
@@ -60,11 +60,22 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         .toList();
     final families = {_shared: t.common.shared, ...assetFamilies};
     final imports = [
-      for (final MapEntry(:key, :value) in assetKinds.entries)
-        FrostMenuAction(
-          t.library.importKind(kind: value),
-          onSelected: () => _import(key),
+      FrostMenuAction(
+        t.training.fromProject,
+        onSelected: () =>
+            _import(() async => (await chooseTraining(context)).isNotEmpty),
+      ),
+      FrostMenuAction(
+        t.training.fromFile,
+        onSelected: () => _import(
+          () async => (await chooseTraining(context, file: true)).isNotEmpty,
         ),
+      ),
+      FrostMenuAction(
+        t.library.importReference,
+        onSelected: () =>
+            _import(() async => await chooseReference(context, ref) != null),
+      ),
     ];
 
     final header = FrostPageHeader(
@@ -164,7 +175,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                         title: t.library.noMatches,
                       )
                     else
-                      // One section per type, in the import menu's order.
+                      // One section per type, in the type filter's order.
                       for (final (index, kind)
                           in [
                                 ...assetKinds.keys,

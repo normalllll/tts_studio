@@ -9,7 +9,7 @@
 //! it, so at most one request per engine is ever in progress.
 
 pub mod manifest;
-mod process;
+pub(crate) mod process;
 pub mod spec;
 
 use crate::{

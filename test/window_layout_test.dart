@@ -7,7 +7,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide EnginePhase;
 import 'package:frost_ui/frost_ui.dart'
-    show FrostEmptyState, FrostErrorContent, FrostShellTaskButton;
+    show
+        FrostCheckbox,
+        FrostEmptyState,
+        FrostErrorContent,
+        FrostShellTaskButton;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tts_studio/app/app.dart';
 import 'package:tts_studio/app/logic.dart';
@@ -24,9 +28,14 @@ import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/jianying.dart';
+import 'package:tts_studio/src/rust/api/models.dart';
+import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
+import 'package:tts_studio/src/rust/api/training.dart';
 import 'package:tts_studio/src/rust/frb_generated.dart';
 import 'package:tts_studio/synthesis/styles.dart';
+import 'package:tts_studio/training/import_dialog.dart';
+import 'package:tts_studio/training/voice.dart';
 
 const _longEngineName = '带有较长名称的测试语音合成引擎（多说话人、多语种、支持 LoRA 音色的版本）';
 const _longPath =
@@ -360,23 +369,19 @@ void main() {
       expect(api.deletedAssets, isEmpty);
 
       final page = tester.element(find.byType(LibraryPage));
-      for (final kind in ['reference', 'lora']) {
-        final dialog = showImportDialog(
-          page,
-          _ref(tester),
-          kind: kind,
-          path: _longPath,
-          source: const AssetSource(
-            name: _longAssetName,
-            models: ['irodori-v4.1-small', 'irodori-v4-large'],
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'import $kind');
-        await tester.tap(find.text(t.common.cancel));
-        await tester.pumpAndSettle();
-        expect(await dialog, isNull);
-      }
+      final reference = showReferenceImport(page, _ref(tester), _longPath);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'reference import');
+      await tester.tap(find.text(t.common.cancel));
+      await tester.pumpAndSettle();
+      expect(await reference, isNull);
+
+      final training = showTrainingImport(page, _longPath);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'training import');
+      await tester.tap(find.text(t.common.cancel));
+      await tester.pumpAndSettle();
+      expect(await training, isEmpty);
 
       await _navigate(tester, Destination.history);
       await tester.tap(find.bySemanticsLabel(t.history.showParams).first);
@@ -426,12 +431,10 @@ void main() {
   testWidgets('importing from the library page adds the asset', (tester) async {
     await _openStudio(tester, const Size(1360, 900));
     await _navigate(tester, Destination.library);
-    final dialog = showImportDialog(
+    final dialog = showReferenceImport(
       tester.element(find.byType(LibraryPage)),
       _ref(tester),
-      kind: 'reference',
-      path: _longPath,
-      source: const AssetSource(name: '清晨', models: []),
+      'C:/clips/清晨.wav',
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.library.import).last);
@@ -439,9 +442,125 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect((await dialog)?.name, '清晨');
-    expect(api.imports.single.kind, 'reference');
-    expect(api.imports.single.source, _longPath);
+    expect(api.references.single, 'C:/clips/清晨.wav');
     expect(find.text('清晨'), findsOneWidget);
+  });
+
+  test('the best checkpoints of a run are told apart by their steps', () {
+    TrainingItem best(int step) => TrainingItem(
+      path: 'C:/runs/best-$step',
+      kind: 'lora',
+      group: 'run',
+      groupName: 'run',
+      name: 'run',
+      stage: TrainingStage.best,
+      number: BigInt.from(step),
+      evidence: BaseEvidence.config,
+      baseModel: 'irodori-v5-small',
+      state: TrainingState.ready,
+      recommended: false,
+    );
+    final names = voicesOf([best(10), best(20)]).map((voice) => voice.name);
+
+    expect(names.toSet(), hasLength(2));
+  });
+
+  testWidgets('an empty scan names the folders it could not read', (
+    tester,
+  ) async {
+    api.training = const TrainingScan(
+      root: 'C:/runs',
+      pythons: [],
+      unreadable: ['C:/runs/locked'],
+      items: [],
+    );
+    await _openStudio(tester, const Size(960, 640));
+    await _navigate(tester, Destination.library);
+    unawaited(
+      showTrainingImport(tester.element(find.byType(LibraryPage)), 'C:/runs'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.training.empty), findsOneWidget);
+    expect(find.textContaining('C:/runs/locked'), findsOneWidget);
+  });
+
+  testWidgets('training results import once their base model is known', (
+    tester,
+  ) async {
+    await _openStudio(tester, const Size(1360, 1000));
+    await _navigate(tester, Destination.library);
+    final dialog = showTrainingImport(
+      tester.element(find.byType(LibraryPage)),
+      'C:/runs',
+    );
+    await tester.pumpAndSettle();
+    // The recommended result is ticked; nothing else is until it can be used.
+    expect(find.text(t.training.importSelected(n: 1)), findsOneWidget);
+    expect(
+      tester
+          .widgetList<FrostCheckbox>(find.byType(FrostCheckbox))
+          .map((box) => box.onChanged != null),
+      [true, false, false, false],
+    );
+
+    // A base model the files contradict is refused with the reason.
+    Future<void> choose(String base) async {
+      await tester.tap(find.text(t.training.chooseBase));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(base).last);
+      await tester.pumpAndSettle();
+    }
+
+    await choose('Irodori-TTS v4 Large');
+    expect(
+      find.text(t.problem.structureMismatch(detail: 'Irodori-TTS v4 Large')),
+      findsOneWidget,
+    );
+    expect(find.text(t.training.importSelected(n: 1)), findsOneWidget);
+    await choose('Irodori-TTS v5 Small');
+    expect(find.text(t.training.importSelected(n: 2)), findsOneWidget);
+
+    // A PyTorch result becomes importable after its export.
+    await tester.tap(find.text(t.training.export));
+    await tester.pumpAndSettle();
+    expect(find.text('Python 3.11, PyTorch 2.7'), findsOneWidget);
+    await tester.tap(find.text(t.training.startExport));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.training.importSelected(n: 3)));
+    await tester.pumpAndSettle();
+
+    expect(await dialog, hasLength(3));
+    expect(api.trainingImports.map((r) => (r.path, r.baseModel)), [
+      ('C:/runs/voice', 'irodori-v5-small'),
+      ('C:/runs/unknown', 'irodori-v5-small'),
+      ('C:/temp/exported', 'irodori-v5-small'),
+    ]);
+    expect(
+      api.trainingImports.first.name,
+      'voice · ${t.training.step(n: 200)}',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the models page drives installations', (tester) async {
+    await _openStudio(tester, const Size(1360, 1000));
+    await _navigate(tester, Destination.models);
+    expect(find.textContaining('1.0 GB of 2.0 GB'), findsNWidgets(2));
+    expect(find.text(t.problem.network), findsOneWidget);
+    expect(find.text(t.models.damaged), findsOneWidget);
+    await tester.tap(find.text(t.models.pause));
+    await tester.tap(find.text(t.models.resume));
+    await tester.tap(find.text(t.models.cancel).last);
+    await tester.pumpAndSettle();
+    expect(api.modelActions, ['pause irodori-v5-small', 'install paused']);
+    await tester.tap(find.text(t.models.cancel).last);
+    await tester.pumpAndSettle();
+    expect(api.modelActions.last, 'cancel paused');
+
+    api.modelEvents.add(_model(phase: ModelPhase.converting, done: 1));
+    await tester.pumpAndSettle();
+    expect(find.text(t.models.converting), findsOneWidget);
   });
 
   testWidgets('an empty library says how to add assets', (tester) async {
@@ -521,6 +640,96 @@ void main() {
     );
   });
 }
+
+ModelEntry _model({
+  String id = 'irodori-v5-small',
+  ModelPhase phase = ModelPhase.notInstalled,
+  int done = 0,
+  Problem? problem,
+}) => ModelEntry(
+  id: id,
+  name: 'Irodori-TTS v5 Small',
+  descriptionJson: '{"zh":"日语语音合成","en":"Japanese speech synthesis"}',
+  engineId: 'test',
+  baseModel: 'irodori-v5-small',
+  languages: const ['ja'],
+  downloadBytes: BigInt.from(2 << 30),
+  installedBytes: BigInt.from(3 << 30),
+  diskBytes: BigInt.from(5 << 30),
+  converts: true,
+  path: 'C:/Studio/models/irodori-tts-v5-small.gguf',
+  phase: phase,
+  done: BigInt.from(done),
+  total: BigInt.from(2 << 30),
+  bytesPerSecond: BigInt.from(done == 0 ? 0 : 10 << 20),
+  source: 'modelscope',
+  problem: problem,
+);
+
+final _models = [
+  _model(phase: ModelPhase.downloading, done: 1 << 30),
+  _model(
+    id: 'paused',
+    phase: ModelPhase.paused,
+    done: 1 << 30,
+    problem: const Problem(code: ProblemCode.network, detail: _longPath),
+  ),
+  _model(id: 'damaged', phase: ModelPhase.damaged),
+];
+
+TrainingItem _item(
+  String name, {
+  String? path,
+  TrainingState state = TrainingState.ready,
+  String? base = 'irodori-v5-small',
+  bool recommended = false,
+  int step = 100,
+  ExportNeed? need,
+  Problem? problem,
+}) => TrainingItem(
+  path: path ?? 'C:/runs/$name',
+  kind: 'lora',
+  group: 'run',
+  groupName: _longAssetName,
+  name: name,
+  stage: TrainingStage.step,
+  number: BigInt.from(step),
+  baseModel: base,
+  evidence: base == null ? BaseEvidence.none : BaseEvidence.config,
+  state: state,
+  exportNeed: need,
+  problem: problem,
+  recommended: recommended,
+  loraScale: 1,
+  maxLoraScale: 2,
+);
+
+final _training = TrainingScan(
+  root: 'C:/runs',
+  pythons: const ['C:/runs/.venv/Scripts/python.exe'],
+  unreadable: const [_longPath],
+  items: [
+    _item('voice', recommended: true, step: 200),
+    _item('unknown', state: TrainingState.needsBase, base: null),
+    _item(
+      'pytorch',
+      state: TrainingState.needsExport,
+      need: ExportNeed.adapter,
+      problem: const Problem(
+        code: ProblemCode.pytorchFormat,
+        detail: 'adapter_model.bin',
+      ),
+    ),
+    _item(
+      'cut',
+      state: TrainingState.unusable,
+      problem: const Problem(
+        code: ProblemCode.incompleteCheckpoint,
+        detail: 'adapter_config.json',
+      ),
+    ),
+  ],
+);
 
 Future<void> _openStudio(
   WidgetTester tester,
@@ -605,7 +814,14 @@ class _StudioApi implements RustLibApi {
 
   final savedSettings = <String>[];
   final deletedAssets = <String>[];
-  final imports = <AssetImport>[];
+  final references = <String>[];
+  final trainingImports = <TrainingImport>[];
+  final modelActions = <String>[];
+  var models = _models;
+  var engineModels = const <EngineModel>[];
+  final modelEvents = StreamController<ModelEntry>.broadcast();
+  var training = _training;
+  final wrongBases = {'irodori-v4-large'};
   var assetProblems = const ['$_longPath 无法解析'];
   var assets = const [
     AssetEntry(
@@ -666,19 +882,109 @@ class _StudioApi implements RustLibApi {
       AssetLibrary(root: _longPath, assets: assets, problems: assetProblems);
 
   @override
-  Future<AssetEntry> crateApiAssetsImportAsset({
-    required AssetImport request,
+  Future<AssetEntry> crateApiAssetsImportReference({
+    required String source,
+    required String name,
+    required String text,
+    required String language,
   }) async {
-    imports.add(request);
+    references.add(source);
     final entry = AssetEntry(
       id: 'imported',
       directory: '$_assetPath-imported',
-      kind: request.kind,
-      name: request.name,
+      kind: 'reference',
+      name: name,
     );
     assets = [...assets, entry];
     return entry;
   }
+
+  @override
+  Future<List<ModelEntry>> crateApiModelsListModels() async => models;
+
+  @override
+  Stream<ModelEntry> crateApiModelsWatchModels() => modelEvents.stream;
+
+  @override
+  List<DownloadSource> crateApiModelsDownloadSources() => const [
+    DownloadSource(id: 'modelscope', nameJson: '{"zh":"魔搭","en":"ModelScope"}'),
+  ];
+
+  @override
+  Future<List<EngineModel>> crateApiModelsEngineModels() async => engineModels;
+
+  @override
+  Future<void> crateApiModelsInstallModel({required String id}) async =>
+      modelActions.add('install $id');
+
+  @override
+  Future<void> crateApiModelsPauseModel({required String id}) async =>
+      modelActions.add('pause $id');
+
+  @override
+  Future<void> crateApiModelsCancelModel({required String id}) async =>
+      modelActions.add('cancel $id');
+
+  @override
+  List<BaseModel> crateApiTrainingBaseModels() => const [
+    BaseModel(id: 'qwen3-tts-12hz-1.7b-base', name: 'Qwen3-TTS 1.7B'),
+    BaseModel(id: 'index-tts-2.5', name: 'IndexTTS 2.5'),
+    BaseModel(id: 'irodori-v5-small', name: 'Irodori-TTS v5 Small'),
+    BaseModel(id: 'irodori-v4-large', name: 'Irodori-TTS v4 Large'),
+  ];
+
+  @override
+  Future<TrainingScan> crateApiTrainingScanTraining({
+    required String path,
+  }) async => training;
+
+  @override
+  void crateApiTrainingCancelTraining() {}
+
+  @override
+  Future<void> crateApiTrainingCloseTraining() async {}
+
+  @override
+  Future<void> crateApiTrainingCheckTrainingBase({
+    required String path,
+    String? inner,
+    required String baseModel,
+  }) async {
+    if (wrongBases.contains(baseModel)) {
+      throw const Problem(
+        code: ProblemCode.structureMismatch,
+        detail: 'Irodori-TTS v4 Large',
+      );
+    }
+  }
+
+  @override
+  Future<AssetEntry> crateApiTrainingImportTraining({
+    required TrainingImport request,
+  }) async {
+    trainingImports.add(request);
+    final entry = AssetEntry(
+      id: request.name,
+      directory: '$_assetPath/${request.name}',
+      kind: 'lora',
+      name: request.name,
+      family: 'irodori_tts',
+      model: request.baseModel,
+    );
+    assets = [...assets, entry];
+    return entry;
+  }
+
+  @override
+  Future<String> crateApiTrainingCheckPython({
+    required String python,
+    required ExportNeed need,
+  }) async => 'Python 3.11, PyTorch 2.7';
+
+  @override
+  Future<TrainingItem> crateApiTrainingExportTraining({
+    required TrainingExport request,
+  }) async => _item('pytorch', path: 'C:/temp/exported');
 
   @override
   Future<void> crateApiAssetsDeleteAsset({required String id}) async =>

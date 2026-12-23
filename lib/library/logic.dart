@@ -17,8 +17,19 @@ class AssetLibraryContent extends _$AssetLibraryContent {
     if (ref.mounted) state = AsyncData(library);
   }
 
-  Future<core.AssetEntry> importAsset(core.AssetImport request) async {
-    final entry = await core.importAsset(request: request);
+  /// Adds a WAV clip and what is said in it.
+  Future<core.AssetEntry> importReference({
+    required String source,
+    required String name,
+    String text = '',
+    String language = '',
+  }) async {
+    final entry = await core.importReference(
+      source: source,
+      name: name,
+      text: text,
+      language: language,
+    );
     if (ref.mounted) await reload();
     return entry;
   }
@@ -29,7 +40,7 @@ class AssetLibraryContent extends _$AssetLibraryContent {
   }
 }
 
-/// Kinds in the order the import menu and the type filter list them.
+/// Kinds in the order the type filter lists them.
 Map<String, String> get assetKinds => {
   'reference': t.library.kindReference,
   'qwen3_voice': t.library.kindQwen3Voice,

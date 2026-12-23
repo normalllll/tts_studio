@@ -7,23 +7,23 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`, `from`
 
 Future<AssetLibrary> listAssets() =>
     RustLib.instance.api.crateApiAssetsListAssets();
 
-/// Reads an import source without changing the library; fails when it is not
-/// a usable source for `kind`.
-Future<AssetSource> inspectAssetSource({
-  required String kind,
+/// Adds a WAV clip with its transcript. An empty name takes the file's.
+Future<AssetEntry> importReference({
   required String source,
-}) => RustLib.instance.api.crateApiAssetsInspectAssetSource(
-  kind: kind,
+  required String name,
+  required String text,
+  required String language,
+}) => RustLib.instance.api.crateApiAssetsImportReference(
   source: source,
+  name: name,
+  text: text,
+  language: language,
 );
-
-Future<AssetEntry> importAsset({required AssetImport request}) =>
-    RustLib.instance.api.crateApiAssetsImportAsset(request: request);
 
 /// Deletes the asset's folder permanently; the UI confirms first.
 Future<void> deleteAsset({required String id}) =>
@@ -87,47 +87,6 @@ class AssetEntry {
           previewPath == other.previewPath;
 }
 
-class AssetImport {
-  final String kind;
-  final String source;
-  final String name;
-
-  /// Transcript of a reference clip.
-  final String text;
-  final String language;
-  final String model;
-
-  const AssetImport({
-    required this.kind,
-    required this.source,
-    required this.name,
-    required this.text,
-    required this.language,
-    required this.model,
-  });
-
-  @override
-  int get hashCode =>
-      kind.hashCode ^
-      source.hashCode ^
-      name.hashCode ^
-      text.hashCode ^
-      language.hashCode ^
-      model.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AssetImport &&
-          runtimeType == other.runtimeType &&
-          kind == other.kind &&
-          source == other.source &&
-          name == other.name &&
-          text == other.text &&
-          language == other.language &&
-          model == other.model;
-}
-
 class AssetLibrary {
   final String root;
   final List<AssetEntry> assets;
@@ -152,25 +111,4 @@ class AssetLibrary {
           root == other.root &&
           assets == other.assets &&
           problems == other.problems;
-}
-
-/// What a chosen import source holds, and the base models to pick from.
-class AssetSource {
-  final String name;
-  final String? model;
-  final List<String> models;
-
-  const AssetSource({required this.name, this.model, required this.models});
-
-  @override
-  int get hashCode => name.hashCode ^ model.hashCode ^ models.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AssetSource &&
-          runtimeType == other.runtimeType &&
-          name == other.name &&
-          model == other.model &&
-          models == other.models;
 }

@@ -12,7 +12,6 @@ import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/production/audio.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
-import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
 import 'package:tts_studio/synthesis/logic.dart';
 import 'package:tts_studio/synthesis/styles.dart';
@@ -139,15 +138,10 @@ Future<void> saveReference(
           final path = await clip();
           final asset = await ref
               .read(assetLibraryContentProvider.notifier)
-              .importAsset(
-                AssetImport(
-                  kind: 'reference',
-                  source: path,
-                  name: label,
-                  text: words.text.trim(),
-                  language: '',
-                  model: '',
-                ),
+              .importReference(
+                source: path,
+                name: label,
+                text: words.text.trim(),
               );
           if (preset) {
             final params = {

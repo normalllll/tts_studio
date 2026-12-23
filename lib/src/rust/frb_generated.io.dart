@@ -6,7 +6,10 @@
 import 'api/assets.dart';
 import 'api/engines.dart';
 import 'api/jianying.dart';
+import 'api/models.dart';
+import 'api/problem.dart';
 import 'api/studio.dart';
+import 'api/training.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -46,19 +49,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<LogLine> dco_decode_StreamSink_log_line_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<ModelEntry> dco_decode_StreamSink_model_entry_Sse(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
   AssetEntry dco_decode_asset_entry(dynamic raw);
 
   @protected
-  AssetImport dco_decode_asset_import(dynamic raw);
-
-  @protected
   AssetLibrary dco_decode_asset_library(dynamic raw);
 
   @protected
-  AssetSource dco_decode_asset_source(dynamic raw);
+  BaseEvidence dco_decode_base_evidence(dynamic raw);
+
+  @protected
+  BaseModel dco_decode_base_model(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
@@ -67,10 +73,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Bootstrap dco_decode_bootstrap(dynamic raw);
 
   @protected
-  AssetImport dco_decode_box_autoadd_asset_import(dynamic raw);
+  ExportNeed dco_decode_box_autoadd_export_need(dynamic raw);
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
   HistoryEntry dco_decode_box_autoadd_history_entry(dynamic raw);
+
+  @protected
+  Problem dco_decode_box_autoadd_problem(dynamic raw);
+
+  @protected
+  TrainingExport dco_decode_box_autoadd_training_export(dynamic raw);
+
+  @protected
+  TrainingImport dco_decode_box_autoadd_training_import(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_u_16(dynamic raw);
@@ -79,13 +97,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  DownloadSource dco_decode_download_source(dynamic raw);
+
+  @protected
   EngineConflict dco_decode_engine_conflict(dynamic raw);
+
+  @protected
+  EngineModel dco_decode_engine_model(dynamic raw);
 
   @protected
   EnginePhase dco_decode_engine_phase(dynamic raw);
 
   @protected
   EngineSnapshot dco_decode_engine_snapshot(dynamic raw);
+
+  @protected
+  ExportMaterials dco_decode_export_materials(dynamic raw);
+
+  @protected
+  ExportNeed dco_decode_export_need(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
@@ -118,7 +151,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AssetEntry> dco_decode_list_asset_entry(dynamic raw);
 
   @protected
+  List<BaseModel> dco_decode_list_base_model(dynamic raw);
+
+  @protected
+  List<DownloadSource> dco_decode_list_download_source(dynamic raw);
+
+  @protected
   List<EngineConflict> dco_decode_list_engine_conflict(dynamic raw);
+
+  @protected
+  List<EngineModel> dco_decode_list_engine_model(dynamic raw);
 
   @protected
   List<EngineSnapshot> dco_decode_list_engine_snapshot(dynamic raw);
@@ -130,7 +172,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<LogLine> dco_decode_list_log_line(dynamic raw);
 
   @protected
+  List<ModelEntry> dco_decode_list_model_entry(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<TrainingItem> dco_decode_list_training_item(dynamic raw);
 
   @protected
   LogLevel dco_decode_log_level(dynamic raw);
@@ -139,10 +187,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LogLine dco_decode_log_line(dynamic raw);
 
   @protected
+  ModelEntry dco_decode_model_entry(dynamic raw);
+
+  @protected
+  ModelPhase dco_decode_model_phase(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  ExportNeed? dco_decode_opt_box_autoadd_export_need(dynamic raw);
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
   HistoryEntry? dco_decode_opt_box_autoadd_history_entry(dynamic raw);
+
+  @protected
+  Problem? dco_decode_opt_box_autoadd_problem(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
@@ -151,10 +214,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
   List<String>? dco_decode_opt_list_String(dynamic raw);
 
   @protected
+  Problem dco_decode_problem(dynamic raw);
+
+  @protected
+  ProblemCode dco_decode_problem_code(dynamic raw);
+
+  @protected
   SynthesisOutcome dco_decode_synthesis_outcome(dynamic raw);
+
+  @protected
+  TrainingExport dco_decode_training_export(dynamic raw);
+
+  @protected
+  TrainingImport dco_decode_training_import(dynamic raw);
+
+  @protected
+  TrainingItem dco_decode_training_item(dynamic raw);
+
+  @protected
+  TrainingScan dco_decode_training_scan(dynamic raw);
+
+  @protected
+  TrainingStage dco_decode_training_stage(dynamic raw);
+
+  @protected
+  TrainingState dco_decode_training_state(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
@@ -195,19 +285,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ModelEntry> sse_decode_StreamSink_model_entry_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
   AssetEntry sse_decode_asset_entry(SseDeserializer deserializer);
 
   @protected
-  AssetImport sse_decode_asset_import(SseDeserializer deserializer);
-
-  @protected
   AssetLibrary sse_decode_asset_library(SseDeserializer deserializer);
 
   @protected
-  AssetSource sse_decode_asset_source(SseDeserializer deserializer);
+  BaseEvidence sse_decode_base_evidence(SseDeserializer deserializer);
+
+  @protected
+  BaseModel sse_decode_base_model(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
@@ -216,10 +311,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Bootstrap sse_decode_bootstrap(SseDeserializer deserializer);
 
   @protected
-  AssetImport sse_decode_box_autoadd_asset_import(SseDeserializer deserializer);
+  ExportNeed sse_decode_box_autoadd_export_need(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
   HistoryEntry sse_decode_box_autoadd_history_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Problem sse_decode_box_autoadd_problem(SseDeserializer deserializer);
+
+  @protected
+  TrainingExport sse_decode_box_autoadd_training_export(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TrainingImport sse_decode_box_autoadd_training_import(
     SseDeserializer deserializer,
   );
 
@@ -230,13 +341,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  DownloadSource sse_decode_download_source(SseDeserializer deserializer);
+
+  @protected
   EngineConflict sse_decode_engine_conflict(SseDeserializer deserializer);
+
+  @protected
+  EngineModel sse_decode_engine_model(SseDeserializer deserializer);
 
   @protected
   EnginePhase sse_decode_engine_phase(SseDeserializer deserializer);
 
   @protected
   EngineSnapshot sse_decode_engine_snapshot(SseDeserializer deserializer);
+
+  @protected
+  ExportMaterials sse_decode_export_materials(SseDeserializer deserializer);
+
+  @protected
+  ExportNeed sse_decode_export_need(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
@@ -269,9 +395,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AssetEntry> sse_decode_list_asset_entry(SseDeserializer deserializer);
 
   @protected
+  List<BaseModel> sse_decode_list_base_model(SseDeserializer deserializer);
+
+  @protected
+  List<DownloadSource> sse_decode_list_download_source(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<EngineConflict> sse_decode_list_engine_conflict(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<EngineModel> sse_decode_list_engine_model(SseDeserializer deserializer);
 
   @protected
   List<EngineSnapshot> sse_decode_list_engine_snapshot(
@@ -287,7 +424,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<LogLine> sse_decode_list_log_line(SseDeserializer deserializer);
 
   @protected
+  List<ModelEntry> sse_decode_list_model_entry(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<TrainingItem> sse_decode_list_training_item(
+    SseDeserializer deserializer,
+  );
 
   @protected
   LogLevel sse_decode_log_level(SseDeserializer deserializer);
@@ -296,12 +441,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LogLine sse_decode_log_line(SseDeserializer deserializer);
 
   @protected
+  ModelEntry sse_decode_model_entry(SseDeserializer deserializer);
+
+  @protected
+  ModelPhase sse_decode_model_phase(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  ExportNeed? sse_decode_opt_box_autoadd_export_need(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
   HistoryEntry? sse_decode_opt_box_autoadd_history_entry(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Problem? sse_decode_opt_box_autoadd_problem(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
@@ -310,10 +472,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
   List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
 
   @protected
+  Problem sse_decode_problem(SseDeserializer deserializer);
+
+  @protected
+  ProblemCode sse_decode_problem_code(SseDeserializer deserializer);
+
+  @protected
   SynthesisOutcome sse_decode_synthesis_outcome(SseDeserializer deserializer);
+
+  @protected
+  TrainingExport sse_decode_training_export(SseDeserializer deserializer);
+
+  @protected
+  TrainingImport sse_decode_training_import(SseDeserializer deserializer);
+
+  @protected
+  TrainingItem sse_decode_training_item(SseDeserializer deserializer);
+
+  @protected
+  TrainingScan sse_decode_training_scan(SseDeserializer deserializer);
+
+  @protected
+  TrainingStage sse_decode_training_stage(SseDeserializer deserializer);
+
+  @protected
+  TrainingState sse_decode_training_state(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
@@ -361,19 +550,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_model_entry_Sse(
+    RustStreamSink<ModelEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
   void sse_encode_asset_entry(AssetEntry self, SseSerializer serializer);
 
   @protected
-  void sse_encode_asset_import(AssetImport self, SseSerializer serializer);
-
-  @protected
   void sse_encode_asset_library(AssetLibrary self, SseSerializer serializer);
 
   @protected
-  void sse_encode_asset_source(AssetSource self, SseSerializer serializer);
+  void sse_encode_base_evidence(BaseEvidence self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_base_model(BaseModel self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
@@ -382,14 +577,32 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bootstrap(Bootstrap self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_asset_import(
-    AssetImport self,
+  void sse_encode_box_autoadd_export_need(
+    ExportNeed self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_history_entry(
     HistoryEntry self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_problem(Problem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_training_export(
+    TrainingExport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_training_import(
+    TrainingImport self,
     SseSerializer serializer,
   );
 
@@ -400,10 +613,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_source(
+    DownloadSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_engine_conflict(
     EngineConflict self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_engine_model(EngineModel self, SseSerializer serializer);
 
   @protected
   void sse_encode_engine_phase(EnginePhase self, SseSerializer serializer);
@@ -413,6 +638,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     EngineSnapshot self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_export_materials(
+    ExportMaterials self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_export_need(ExportNeed self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
@@ -451,8 +685,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_base_model(
+    List<BaseModel> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_download_source(
+    List<DownloadSource> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_engine_conflict(
     List<EngineConflict> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_engine_model(
+    List<EngineModel> self,
     SseSerializer serializer,
   );
 
@@ -472,8 +724,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_log_line(List<LogLine> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_model_entry(
+    List<ModelEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_training_item(
+    List<TrainingItem> self,
     SseSerializer serializer,
   );
 
@@ -484,11 +748,32 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_log_line(LogLine self, SseSerializer serializer);
 
   @protected
+  void sse_encode_model_entry(ModelEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_model_phase(ModelPhase self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_export_need(
+    ExportNeed? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_history_entry(
     HistoryEntry? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_problem(
+    Problem? self,
     SseSerializer serializer,
   );
 
@@ -499,13 +784,46 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_problem(Problem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_problem_code(ProblemCode self, SseSerializer serializer);
 
   @protected
   void sse_encode_synthesis_outcome(
     SynthesisOutcome self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_training_export(
+    TrainingExport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_training_import(
+    TrainingImport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_training_item(TrainingItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_training_scan(TrainingScan self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_training_stage(TrainingStage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_training_state(TrainingState self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);

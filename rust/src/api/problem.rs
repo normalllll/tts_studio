@@ -1,0 +1,217 @@
+use std::fmt;
+
+/// Why an operation failed, in a form the interface explains in its own
+/// language. `Other` carries text from the system or a library.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProblemCode {
+    Other,
+    Cancelled,
+    NotFound,
+    PermissionDenied,
+    /// `needed` and `available` are set.
+    DiskFull,
+    // Model downloads.
+    Network,
+    SourceChanged,
+    HashMismatch,
+    ModelFileExists,
+    ConverterMissing,
+    ConversionFailed,
+    // Model files chosen by the user.
+    NotAModel,
+    ForeignModel,
+    IncompleteModel,
+    WrongEngine,
+    UnusableVariant,
+    // Training results.
+    MissingFile,
+    MissingSpeakerEmbedding,
+    DamagedFile,
+    IncompleteCheckpoint,
+    FullModel,
+    BaseModelFolder,
+    UnsupportedVersion,
+    UnknownLora,
+    NotTrainingResult,
+    /// `detail` names the base model the files belong to.
+    BaseMismatch,
+    /// The files do not have the structure of the chosen base model.
+    StructureMismatch,
+    InvalidConfig,
+    InvalidScale,
+    PytorchFormat,
+    // Exports that borrow the training project's Python.
+    PythonUnusable,
+    PythonTooOld,
+    ModulesMissing,
+    UnsafePytorchFile,
+    /// The original model a speaker embedding is computed with.
+    BaseFolderUnusable,
+    AudioUnusable,
+    ExportFailed,
+}
+
+#[derive(Debug, Clone)]
+pub struct Problem {
+    pub code: ProblemCode,
+    /// The file, model, version or system message the problem is about.
+    pub detail: String,
+    pub needed: Option<u64>,
+    pub available: Option<u64>,
+}
+
+impl Problem {
+    pub(crate) fn new(code: ProblemCode, detail: impl Into<String>) -> Self {
+        Self {
+            code,
+            detail: detail.into(),
+            needed: None,
+            available: None,
+        }
+    }
+
+    pub(crate) fn disk_full(needed: u64, available: u64) -> Self {
+        Self {
+            needed: Some(needed),
+            available: Some(available),
+            ..Self::new(ProblemCode::DiskFull, "")
+        }
+    }
+
+    /// The problem an error was raised with, or the closest code for a
+    /// system error.
+    pub(crate) fn from_error(error: anyhow::Error) -> Self {
+        for cause in error.chain() {
+            if let Some(problem) = cause.downcast_ref::<Problem>() {
+                return problem.clone();
+            }
+        }
+        let code = error
+            .chain()
+            .find_map(|cause| cause.downcast_ref::<std::io::Error>())
+            .map_or(ProblemCode::Other, |io| match io.kind() {
+                std::io::ErrorKind::NotFound => ProblemCode::NotFound,
+                std::io::ErrorKind::PermissionDenied => ProblemCode::PermissionDenied,
+                std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => {
+                    ProblemCode::DiskFull
+                }
+                _ => ProblemCode::Other,
+            });
+        let detail = match code {
+            // Which file it was is all that helps; the code says the rest.
+            ProblemCode::NotFound | ProblemCode::PermissionDenied => error
+                .chain()
+                .take_while(|cause| !cause.is::<std::io::Error>())
+                .last()
+                .map(|cause| cause.to_string())
+                .and_then(|text| {
+                    let path = text.strip_prefix("cannot ")?.split_once(' ')?.1;
+                    Some(path.to_owned())
+                }),
+            _ => None,
+        };
+        Self::new(code, detail.unwrap_or_else(|| format!("{error:#}")))
+    }
+}
+
+/// English text for logs, the command line and the gateway.
+impl fmt::Display for Problem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let detail = &self.detail;
+        match self.code {
+            ProblemCode::Other => f.write_str(detail),
+            ProblemCode::Cancelled => f.write_str("cancelled"),
+            ProblemCode::NotFound => write!(f, "not found: {detail}"),
+            ProblemCode::PermissionDenied => write!(f, "access denied: {detail}"),
+            ProblemCode::DiskFull => match (self.needed, self.available) {
+                (Some(needed), Some(available)) => write!(
+                    f,
+                    "not enough disk space: {needed} bytes needed, {available} available"
+                ),
+                _ => write!(f, "the disk is full: {detail}"),
+            },
+            ProblemCode::Network => write!(f, "no download source answered: {detail}"),
+            ProblemCode::SourceChanged => {
+                write!(f, "the download sources no longer offer {detail}")
+            }
+            ProblemCode::HashMismatch => {
+                write!(f, "{detail} does not match its published checksum")
+            }
+            ProblemCode::ModelFileExists => write!(f, "{detail} already exists"),
+            ProblemCode::ConverterMissing => write!(f, "the model converter is missing: {detail}"),
+            ProblemCode::ConversionFailed => write!(f, "the model conversion failed: {detail}"),
+            ProblemCode::NotAModel => write!(f, "{detail} is not a GGUF model"),
+            ProblemCode::ForeignModel => {
+                write!(f, "{detail} is a GGUF made for another program")
+            }
+            ProblemCode::IncompleteModel => write!(f, "{detail} is incomplete"),
+            ProblemCode::WrongEngine => write!(f, "the model belongs to another engine: {detail}"),
+            ProblemCode::UnusableVariant => {
+                write!(f, "this variant of the model cannot be used: {detail}")
+            }
+            ProblemCode::MissingFile => write!(f, "missing file {detail}"),
+            ProblemCode::MissingSpeakerEmbedding => {
+                write!(f, "missing file {detail}, which holds the speaker's voice")
+            }
+            ProblemCode::DamagedFile => write!(f, "{detail} is damaged or incomplete"),
+            ProblemCode::IncompleteCheckpoint => {
+                write!(f, "the checkpoint was not completely written: {detail}")
+            }
+            ProblemCode::FullModel => f.write_str(
+                "this is a fully fine-tuned model, not a LoRA; full models are not supported",
+            ),
+            ProblemCode::BaseModelFolder => {
+                f.write_str("this is an original base model, not a training result")
+            }
+            ProblemCode::UnsupportedVersion => {
+                write!(f, "trained on an unsupported model version: {detail}")
+            }
+            ProblemCode::UnknownLora => {
+                f.write_str("the base model of this LoRA is not recognized")
+            }
+            ProblemCode::NotTrainingResult => write!(f, "{detail} is not a training result"),
+            ProblemCode::BaseMismatch => write!(f, "the files were trained on {detail}"),
+            ProblemCode::StructureMismatch => {
+                write!(f, "the files do not have the structure of {detail}")
+            }
+            ProblemCode::InvalidConfig => write!(f, "invalid configuration: {detail}"),
+            ProblemCode::InvalidScale => write!(f, "the LoRA scale must be in [0, {detail}]"),
+            ProblemCode::PytorchFormat => {
+                write!(f, "{detail} is a PyTorch file and must be exported first")
+            }
+            ProblemCode::PythonUnusable => write!(f, "this Python cannot be used: {detail}"),
+            ProblemCode::PythonTooOld => write!(f, "this Python is too old: {detail}"),
+            ProblemCode::ModulesMissing => write!(f, "this Python lacks modules: {detail}"),
+            ProblemCode::UnsafePytorchFile => {
+                write!(f, "{detail} holds more than tensors and was not opened")
+            }
+            ProblemCode::BaseFolderUnusable => {
+                write!(
+                    f,
+                    "not a folder with the original Qwen3-TTS base model: {detail}"
+                )
+            }
+            ProblemCode::AudioUnusable => write!(f, "the audio cannot be used: {detail}"),
+            ProblemCode::ExportFailed => write!(f, "the export failed: {detail}"),
+        }
+    }
+}
+
+impl std::error::Error for Problem {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use anyhow::Context;
+
+    #[test]
+    fn a_missing_file_is_named_without_the_system_message() {
+        let error = std::fs::read("no such file")
+            .context("cannot open C:\\my models\\a.gguf")
+            .context("while listing")
+            .unwrap_err();
+        let problem = Problem::from_error(error);
+        assert_eq!(problem.code, ProblemCode::NotFound);
+        assert_eq!(problem.detail, "C:\\my models\\a.gguf");
+    }
+}

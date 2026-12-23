@@ -41,7 +41,7 @@ final class SettingsProvider
   }
 }
 
-String _$settingsHash() => r'bad0a9325fe3510b948d672ef3d35bebc0837c2c';
+String _$settingsHash() => r'baf8bf79a02c1070ef31b883e2c807fa69463ca8';
 
 abstract class _$Settings extends $Notifier<StudioSettings> {
   StudioSettings build();
