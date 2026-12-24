@@ -92,6 +92,7 @@ TTS Studio 是 Windows 上的语音合成软件：用你训练的 LoRA 模型，
 - [不开窗口使用](docs/headless_zh.md)
 - [引擎](docs/engines_zh.md)
 - [引擎协议与插件编写](docs/engine-protocol_zh.md)
+- [语音检查程序](docs/speech-check_zh.md)
 - [资产格式](docs/assets_zh.md)
 - [代码结构](docs/architecture_zh.md)
 - [构建](docs/building_zh.md)

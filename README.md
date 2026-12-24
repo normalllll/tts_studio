@@ -92,6 +92,7 @@ A model you already have as a GGUF file is chosen under "Use a model file you ha
 - [Using Studio without the window](docs/headless.md)
 - [Engines](docs/engines.md)
 - [Engine protocol and plugin authoring](docs/engine-protocol.md)
+- [Speech check program](docs/speech-check.md)
 - [Asset format](docs/assets.md)
 - [Code structure](docs/architecture.md)
 - [Building](docs/building.md)
