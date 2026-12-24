@@ -9,7 +9,8 @@
     "en": "Multilingual speech synthesis (12Hz Base model). Supports zero-shot and LoRA."
   },
   "launch": {
-    "command": "${studio_dir}/bin/qwen3tts/qwen3tts.exe",
+    "command": "${studio_dir}/bin/engines/qwen3tts.exe",
+    "args": ["--params", "${engine_dir}/params.json"],
     "cwd": "${studio_dir}"
   },
   "homepage": "https://github.com/QwenLM/Qwen3-TTS",

@@ -9,7 +9,7 @@
     "en": "Japanese speech synthesis. Supports zero-shot, LoRA, speaker embeddings, and voice and style descriptions."
   },
   "launch": {
-    "command": "${studio_dir}/bin/irodori/irodori.exe",
+    "command": "${studio_dir}/bin/engines/irodori.exe",
     "args": ["--params", "${engine_dir}/params.json", "--generation", "v5"],
     "cwd": "${studio_dir}"
   },

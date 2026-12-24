@@ -34,7 +34,7 @@ def main():
             return response.read(), json.loads(response.headers.get("X-TTS-Metadata", "{}"))
 
     start = time.perf_counter()
-    process = subprocess.Popen(["bin/qwen3tts/qwen3tts.exe"], env={
+    process = subprocess.Popen(["bin/engines/qwen3tts.exe", "--params", "engines/qwen3tts/params.json"], env={
         **os.environ, "TTS_STUDIO_PORT": str(port),
         "TTS_STUDIO_SETTINGS": json.dumps({"base_model": args.model})})
     try:

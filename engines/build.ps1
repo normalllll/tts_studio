@@ -1,3 +1,11 @@
+<#
+.SYNOPSIS
+Builds every engine program and the libraries they share into one folder.
+
+.DESCRIPTION
+Run it from a Visual Studio Developer PowerShell with CMake, Ninja and git on PATH. A build with -Cuda
+also runs on the CPU: without ggml-cuda.dll and the two cuBLAS files its output is the CPU version.
+#>
 param(
     [switch]$Cuda,
     [string]$CudaArchitectures = "native",
@@ -7,15 +15,15 @@ param(
     [int]$Jobs = 8,
     # An audio.cpp tree to build from as it is, instead of the submodule.
     [string]$AudioCppDir,
-    # Where to install the engine; defaults to bin/indextts under the repository.
+    # Where to install the programs; defaults to bin/engines under the repository.
     [string]$InstallDir,
     # Build the CPU kernels for generic x86-64 with AVX2 instead of for the build machine, so the binaries run on other machines.
     [switch]$PortableCpu
 )
 
 $ErrorActionPreference = "Stop"
-$studioDir = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-. (Join-Path $PSScriptRoot '../audio-cpp.ps1')
+$studioDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+. (Join-Path $PSScriptRoot 'audio-cpp.ps1')
 
 # Puts a checkout of $repository at exactly $revision, never discarding local changes.
 function Sync-Source([string]$path, [string]$repository, [string]$revision) {
@@ -42,11 +50,12 @@ $backend = if ($Cuda) { 'cuda' } else { 'cpu' }
 if ($PortableCpu) { $backend += '-portable' }
 if ($AudioCppDir) {
     $source = (Resolve-Path -LiteralPath $AudioCppDir).Path
-    $build = Join-Path $studioDir "build/indextts/$backend-local"
+    $backend += '-local'
 } else {
     $source = Get-AudioCppSource $studioDir
-    $build = Join-Path $studioDir "build/indextts/$backend"
 }
+$build = Join-Path $studioDir "build/engines/$backend"
+$install = if ($InstallDir) { [IO.Path]::GetFullPath($InstallDir, (Get-Location).ProviderPath) } else { Join-Path $studioDir 'bin/engines' }
 
 # libsoxr 0.1.3. audio.cpp loads soxr.dll at run time to resample reference audio.
 $soxrSource = Join-Path $studioDir 'build/soxr/source'
@@ -57,14 +66,15 @@ cmake -S $soxrSource -B $soxrBuild -G Ninja -DCMAKE_BUILD_TYPE=Release '-DCMAKE_
 if ($LASTEXITCODE) { throw "Cannot configure libsoxr" }
 cmake --build $soxrBuild --target soxr --parallel $Jobs
 if ($LASTEXITCODE) { throw "Cannot build libsoxr" }
+$soxr = Get-ChildItem -LiteralPath $soxrBuild -Recurse -Filter soxr.dll | Select-Object -First 1
+if (-not $soxr) { throw "The libsoxr build produced no soxr.dll" }
 
-$enableCuda = if ($Cuda) { 'ON' } else { 'OFF' }
-$install = if ($InstallDir) { [IO.Path]::GetFullPath($InstallDir, (Get-Location).ProviderPath) } else { Join-Path $studioDir 'bin/indextts' }
 $options = @(
     '-DCMAKE_BUILD_TYPE=Release',
     '-DENGINE_ENABLE_VULKAN=OFF',
-    "-DENGINE_ENABLE_CUDA=$enableCuda",
-    "-DAUDIOCPP_SOURCE_DIR=$($source -replace '\\', '/')"
+    "-DENGINE_ENABLE_CUDA=$($Cuda ? 'ON' : 'OFF')",
+    "-DAUDIOCPP_SOURCE_DIR=$($source -replace '\\', '/')",
+    "-DSTUDIO_SOXR_DLL=$($soxr.FullName -replace '\\', '/')"
 )
 if ($PortableCpu) { $options += '-DENGINE_ENABLE_NATIVE_CPU=OFF' }
 if ($Cuda) {
@@ -78,11 +88,18 @@ if ($Cuda) {
     $options += "-DCUDAToolkit_ROOT=$($root -replace '\\', '/')"
 }
 cmake -S $PSScriptRoot -B $build -G Ninja @options
-if ($LASTEXITCODE) { throw "Cannot configure the IndexTTS engine" }
-cmake --build $build --target indextts --parallel $Jobs
-if ($LASTEXITCODE) { throw "Cannot build the IndexTTS engine" }
+if ($LASTEXITCODE) { throw "Cannot configure the engines" }
+cmake --build $build --parallel $Jobs
+if ($LASTEXITCODE) { throw "Cannot build the engines" }
+# A CPU build leaves no CUDA library of an earlier build behind, which its programs would not accept.
+if (-not $Cuda) {
+    foreach ($pattern in 'ggml-cuda.dll', 'cublas64_*.dll', 'cublasLt64_*.dll') {
+        Remove-Item -Path (Join-Path $install $pattern) -ErrorAction SilentlyContinue
+    }
+}
 cmake --install $build --prefix $install
-if ($LASTEXITCODE) { throw "Cannot install the IndexTTS engine" }
-$soxr = Get-ChildItem -LiteralPath $soxrBuild -Recurse -Filter soxr.dll | Select-Object -First 1
-if (-not $soxr) { throw "The libsoxr build produced no soxr.dll" }
-Copy-Item -LiteralPath $soxr.FullName -Destination $install
+if ($LASTEXITCODE) { throw "Cannot install the engines" }
+foreach ($program in Get-ChildItem -LiteralPath $install -Filter *.exe) {
+    & $program.FullName --check-libraries | Out-Null
+    if ($LASTEXITCODE) { throw "$($program.Name) does not accept the libraries in $install" }
+}

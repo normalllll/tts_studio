@@ -160,7 +160,9 @@ class EngineProblemBanner extends ConsumerWidget {
             ),
           retry,
         ];
-      case ProblemCode.driverOutdated:
+      case ProblemCode.driverMissing ||
+          ProblemCode.driverOutdated ||
+          ProblemCode.gpuUnusable:
         return [
           action(l.openDrivers, () => openInBrowser(driverDownloads)),
           retry,
@@ -191,7 +193,23 @@ class EngineProblemBanner extends ConsumerWidget {
             ),
           ),
         ];
-      case ProblemCode.engineMissing:
+      case ProblemCode.gpuUnsupported:
+        return [
+          if (offers('device', 'cpu'))
+            action(
+              l.useCpu,
+              () => _change(
+                context,
+                ref,
+                (values) => {...values, 'device': 'cpu'},
+              ),
+            ),
+        ];
+      case ProblemCode.engineMissing ||
+          ProblemCode.engineLibraryMissing ||
+          ProblemCode.engineLibraryMismatch ||
+          ProblemCode.cudaLibraryMissing ||
+          ProblemCode.cudaLibraryMismatch:
         return [
           retry,
           FrostButton.outlined(

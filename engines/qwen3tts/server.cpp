@@ -1,4 +1,5 @@
 #include "synth.h"
+#include "libraries.h"
 #include "httplib.h"
 
 #include <algorithm>
@@ -126,6 +127,7 @@ private:
     void run(const Json &settings, const fs::path &parameters, const fs::path &trace) {
         std::shared_ptr<Synthesizer> engine;
         try {
+            load_libraries();
             engine = std::make_shared<Synthesizer>(settings, json::parse_file(parameters));
         } catch (const std::exception &error) {
             const std::lock_guard lock(mutex_);
@@ -216,6 +218,14 @@ void apply_tf32_setting(const Json &settings) {
     }
 }
 
+// The parameter declarations come from the engine's folder, because the programs share theirs.
+fs::path parse_arguments(int argc, char **argv) {
+    if (argc != 3 || std::string(argv[1]) != "--params") {
+        throw std::invalid_argument("usage: --params <params.json> | --check-libraries");
+    }
+    return fs::u8path(argv[2]);
+}
+
 void send_json(httplib::Response &response, Json body, int status = 200) {
     response.status = status;
     response.set_content(json::stringify(body), "application/json; charset=utf-8");
@@ -240,8 +250,13 @@ Json parse_body(const httplib::Request &request) {
 
 int main(int argc, char **argv) {
     try {
+        restrict_library_search();
+        if (argc == 2 && std::string(argv[1]) == "--check-libraries") {
+            std::cout << check_libraries() << std::endl;
+            return 0;
+        }
         json::enable_serialized_json_parsing();
-        if (argc < 1) return 1;
+        const auto parameters = parse_arguments(argc, argv);
         const auto port_text = env("TTS_STUDIO_PORT");
         std::size_t parsed = 0;
         const auto port = std::stoi(port_text, &parsed);
@@ -254,8 +269,7 @@ int main(int argc, char **argv) {
         if (!server.bind_to_port("127.0.0.1", port)) throw std::runtime_error("cannot listen on the local engine port");
         auto settings = json::parse(env("TTS_STUDIO_SETTINGS"));
         apply_tf32_setting(settings);
-        const auto directory = fs::absolute(fs::u8path(argv[0])).parent_path();
-        Worker worker(std::move(settings), directory / "params.json", fs::u8path(env("TTS_STUDIO_QWEN_FRAME_TRACE")));
+        Worker worker(std::move(settings), parameters, fs::u8path(env("TTS_STUDIO_QWEN_FRAME_TRACE")));
         server.Get("/health", [&](const auto &, auto &response) { send_json(response, worker.health()); });
         server.Get("/describe", [&](const auto &, auto &response) { send_json(response, worker.describe()); });
         server.Post("/synthesize", [&](const auto &request, auto &response) {

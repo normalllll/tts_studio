@@ -28,7 +28,7 @@
 | `validate` | 托管 Ubuntu | 从 `pubspec.yaml` 的 `x.y.z+n` 取出版本 `x.y.z`。推送 tag 时，tag 必须等于 `v` 加完整的 pubspec 版本。 |
 | `build-windows-cpu` | 托管 `windows-2025` | `tts-studio-<x.y.z>-windows-x64-cpu.zip` 和 `tts-studio-convert-<x.y.z>-windows-x64.zip`，均由 `tool/package.ps1 -Variant cpu` 产出。 |
 | `build-convert-linux` | 托管 Ubuntu | `tts-studio-convert-<x.y.z>-linux-x64.tar.gz`，由 `tool/convert/build.py` 和 `tool/convert/package.py` 构建。job 会解压归档，并运行其中的 `audiocpp_gguf --help` 和 `convert.py --help`。 |
-| `publish` | 托管 Ubuntu | 只在推送 tag 时运行，或在 tag 上手动触发且 `publish_release` 为真时运行。检查三个资产都存在且非空，然后用它们创建**草稿** GitHub Release。CUDA 包随后再加入草稿（见下文）。 |
+| `publish` | 托管 Ubuntu | 只在推送 tag 时运行，或在 tag 上手动触发且 `publish_release` 为真时运行。检查三个资产都存在且非空，然后用它们创建**草稿** GitHub Release。CUDA 包随后与同一次构建的 CPU 包一起加入草稿（见下文）。 |
 
 发布正文取自 `docs/release-notes/<x.y.z>.md`（文件存在时），否则是一行占位文字。Release 一律创建为草稿，由人工发布。
 
@@ -37,22 +37,22 @@
 ## 发布步骤
 
 1. 在 `pubspec.yaml` 中写 `version: x.y.z+n`，并在 `rust/Cargo.toml` 中写相同的 `x.y.z`。
-2. 添加 `docs/release-notes/<x.y.z>.md` 和 `docs/release-notes/<x.y.z>_zh.md`。
+2. 添加 `docs/release-notes/<x.y.z>.md` 和 `docs/release-notes/<x.y.z>_zh.md`，以那里的 `unreleased.md` 和 `unreleased_zh.md` 为起点（其中收集了下个版本里用户必须知道的事），然后删掉这两个文件。
 3. 提交并推送到 `main`，等待检查工作流通过。
 4. 给该提交打上 `vx.y.z` tag 并推送。
-5. 工作流结束后，按“CUDA 包”一节构建并上传 CUDA 包。
+5. 工作流结束后，按“程序包”一节构建并上传两个程序包。
 6. 打开草稿 Release，检查四个资产和说明，然后发布。
 
 不打 tag 的演练方式：在 Actions 页面运行发布工作流，或执行 `gh workflow run release.yml -f publish_release=false`。
 
-## CUDA 包
+## 程序包
 
-CUDA 包在 Windows 机器上本地构建，不由工作流构建：编译 CUDA 内核约需两小时，超过托管 runner 的时限。工作流根据推送的 tag 创建草稿 Release（含 CPU 包和转换器）后，在该 tag 的干净检出中构建并上传 CUDA 包：
+CUDA 包在 Windows 机器上本地构建，不由工作流构建，因为托管 runner 没有 CUDA Toolkit。同一次构建也产出 CPU 包，并替换工作流上传的那个，这样两个包里的引擎程序完全相同。工作流根据推送的 tag 创建草稿 Release 后，在该 tag 的干净检出中构建并上传这两个包：
 
 ```powershell
 git checkout v<x.y.z+n>
 git submodule update --init --recursive
-./tool/package.ps1 -Variant cuda -ReleaseTag v<x.y.z+n>
+./tool/package.ps1 -Variant all -ReleaseTag v<x.y.z+n>
 ```
 
 在 Visual Studio Developer PowerShell 中运行。机器需要：
@@ -65,4 +65,4 @@ git submodule update --init --recursive
 - Python 3.10 或更高
 - GitHub CLI `gh`，已登录且对仓库有写权限
 
-带 `-ReleaseTag` 时，`tool/package.ps1` 只在下列条件全部满足时才开始：HEAD 是该 tag 指向的提交，没有已跟踪文件被修改，tag 等于 `v` 加完整的 pubspec 版本，且存在该 tag 的 GitHub Release。随后照常构建，再把 `tts-studio-<x.y.z>-windows-x64-cuda.zip` 上传到该 Release，同名资产会被替换。归档超过 2 GiB（Release 资产的大小上限）时拒绝上传。转换器包不会重复上传，工作流已附上它们。
+带 `-ReleaseTag` 时，`tool/package.ps1` 只在下列条件全部满足时才开始：HEAD 是该 tag 指向的提交，没有已跟踪文件被修改，tag 等于 `v` 加完整的 pubspec 版本，且存在该 tag 的 GitHub Release。随后照常构建，再把 `tts-studio-<x.y.z>-windows-x64-cuda.zip` 和 `tts-studio-<x.y.z>-windows-x64-cpu.zip` 上传到该 Release，同名资产会被替换。归档超过 2 GiB（Release 资产的大小上限）时拒绝上传。转换器包不会重复上传，工作流已附上它们。

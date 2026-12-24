@@ -26,6 +26,7 @@ import 'package:tts_studio/models/tile.dart';
 import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
+import 'package:tts_studio/src/rust/api/engines.dart' show EnginePhase;
 import 'package:tts_studio/src/rust/api/models.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/training.dart' show baseModels;
@@ -204,6 +205,12 @@ class _GuideViewState extends ConsumerState<GuideView> {
       '${index + 1}. ${steps[index].label}',
       role: FrostTextRole.title2,
     );
+    // The engine speaks, but without the graphics card.
+    final engineId = progress.model?.engine.engineId;
+    final engine = engineId == null
+        ? null
+        : ref.watch(engineStateProvider(engineId));
+    final limit = engine?.phase == EnginePhase.ready ? engine?.problem : null;
     final (Object?, Widget?) notice = switch ((_problem, _error)) {
       (final problem?, _) => (
         problem,
@@ -216,6 +223,14 @@ class _GuideViewState extends ConsumerState<GuideView> {
       (_, final error?) => (
         error,
         FrostInlineBanner(tone: FrostBannerTone.negative, message: error),
+      ),
+      _ when limit != null && !_working => (
+        (engineId, limit.code, limit.detail),
+        EngineProblemBanner(
+          engineId: engineId!,
+          problem: limit,
+          tone: FrostBannerTone.caution,
+        ),
       ),
       _ => (null, null),
     };

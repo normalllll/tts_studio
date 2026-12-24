@@ -549,6 +549,26 @@ void main() {
         () => [t.engines.problem.openDrivers, t.engines.problem.startAgain],
       ),
       (
+        ProblemCode.driverMissing,
+        'the NVIDIA driver is not installed',
+        () => [t.engines.problem.openDrivers, t.engines.problem.startAgain],
+      ),
+      (
+        ProblemCode.gpuUnusable,
+        'the NVIDIA driver offers no usable GPU',
+        () => [t.engines.problem.openDrivers, t.engines.problem.startAgain],
+      ),
+      (
+        ProblemCode.engineLibraryMissing,
+        'ggml.dll',
+        () => [t.engines.problem.startAgain, t.engines.problem.openFolder],
+      ),
+      (
+        ProblemCode.cudaLibraryMismatch,
+        'ggml-cuda.dll',
+        () => [t.engines.problem.startAgain, t.engines.problem.openFolder],
+      ),
+      (
         ProblemCode.gpuUnavailable,
         'cannot read CUDA device information',
         () => [t.engines.problem.autoDevice, t.engines.problem.startAgain],
@@ -599,6 +619,41 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  for (final locale in AppLocale.values) {
+    testWidgets('an engine that runs without the graphics card says why in '
+        '${locale.name}', (tester) async {
+      LocaleSettings.setLocaleSync(locale);
+      const problem = Problem(
+        code: ProblemCode.cudaLibraryMissing,
+        detail: 'ggml-cuda.dll',
+      );
+      api
+        ..engines = _precisionEngine
+        ..gateway = const GatewayStatus(phase: GatewayPhase.running)
+        ..snapshots = [_snapshot(EnginePhase.starting)];
+      await _openStudio(tester, const Size(1360, 900));
+      final before = _places(tester);
+      api.enter(EnginePhase.ready, problem: problem);
+      await _frames(tester);
+      final status = find.text(t.app.engineOnCpu(name: 'Test engine'));
+      expect(find.text(problemText(problem)), findsOneWidget);
+      expect(status, findsOneWidget);
+      _expectSteady(tester, before, 'the notice appeared');
+
+      await _navigate(tester, Destination.production);
+      await _frames(tester);
+      expect(status, findsOneWidget);
+      await tester.tap(status);
+      await _frames(tester);
+      expect(find.text(problemText(problem)), findsOneWidget);
+
+      api.enter(EnginePhase.stopped);
+      await _frames(tester);
+      expect(status, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('a way out changes the settings and starts the engine', (
@@ -1671,15 +1726,17 @@ const _description = '''
         ]}
         ''';
 
-EngineSnapshot _snapshot(EnginePhase phase) => EngineSnapshot(
-  id: 'test',
-  phase: phase,
-  busy: false,
-  waiting: phase == EnginePhase.ready ? 12 : 0,
-  baseUrl: phase == EnginePhase.ready ? 'http://127.0.0.1:51234' : null,
-  processId: phase == EnginePhase.ready ? 4242 : null,
-  descriptionJson: phase == EnginePhase.ready ? _description : null,
-);
+EngineSnapshot _snapshot(EnginePhase phase, {Problem? problem}) =>
+    EngineSnapshot(
+      id: 'test',
+      phase: phase,
+      problem: problem,
+      busy: false,
+      waiting: phase == EnginePhase.ready ? 12 : 0,
+      baseUrl: phase == EnginePhase.ready ? 'http://127.0.0.1:51234' : null,
+      processId: phase == EnginePhase.ready ? 4242 : null,
+      descriptionJson: phase == EnginePhase.ready ? _description : null,
+    );
 
 EngineSnapshot _failedSnapshot(
   ProblemCode code,
@@ -2007,8 +2064,8 @@ class _StudioApi implements RustLibApi {
   }) async => const [];
 
   /// Replaces the state of the only engine and tells the app.
-  void enter(EnginePhase phase) {
-    snapshots = [_snapshot(phase)];
+  void enter(EnginePhase phase, {Problem? problem}) {
+    snapshots = [_snapshot(phase, problem: problem)];
     engineEvents.add(snapshots.single);
   }
 

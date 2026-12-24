@@ -10,7 +10,8 @@
   },
   "homepage": "https://github.com/index-tts/index-tts",
   "launch": {
-    "command": "${studio_dir}/bin/indextts/indextts.exe",
+    "command": "${studio_dir}/bin/engines/indextts.exe",
+    "args": ["--params", "${engine_dir}/params.json"],
     "cwd": "${studio_dir}"
   },
   "startup_timeout_secs": 600,

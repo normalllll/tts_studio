@@ -60,7 +60,7 @@ python tool/check.py
 | `flutter` | `lib/`, `test/`, `assets/`, `hook/`, `windows/`, `pubspec.yaml` and the analysis and build configuration | `flutter analyze` and `flutter test`; the translations are regenerated and compared first when `lib/intl/` changed |
 | `converter` | `tool/convert/` except `build.py` | `py_compile` and `convert.py --help`; needs no compiler or submodule |
 | `converter-native` | `tool/convert/build.py`, `.gitmodules`, `third_party/audio.cpp` | builds the native writer and smoke-tests it. Also runs `converter`. |
-| `engines` | engine sources, `CMakeLists.txt` and `build.ps1`, `engines/common/`, `engines/audio-cpp.ps1`, `tool/msvc.ps1`, `.gitmodules`, `third_party/audio.cpp` | CPU build of each affected engine (Windows only) |
+| `engines` | engine sources, `engines/CMakeLists.txt`, `engines/build.ps1`, `engines/common/`, `engines/audio-cpp.ps1`, `tool/msvc.ps1`, `.gitmodules`, `third_party/audio.cpp` | CPU build of the engine programs (Windows only) |
 | `docs` | `*.md` | `tool/ci/check_doc_pairs.py` |
 | `sdk` | `sdk/` | `py_compile` over the SDK sources |
 | `icons` | `tool/icon_font/`, `tool/generate_ui_icons.py` | `py_compile` of `tool/generate_ui_icons.py`, then the icon font generator's tests, with the interpreter in `tool/icon_font/.venv`; skipped when that environment does not exist |
@@ -107,25 +107,29 @@ A missing translation falls back to English. Engine names, descriptions and para
 
 ## Build the engines
 
-Every engine has a script, `engines/<engine>/build.ps1`, for `qwen3tts`, `indextts` and `irodori`. (`irodori-v5` runs the `irodori` program and has no script of its own.) The scripts configure and build with CMake and Ninja against the `third_party/audio.cpp` submodule, build libsoxr, and install into `bin/<engine>/`.
+`engines/build.ps1` builds the programs `qwen3tts`, `indextts` and `irodori` (which also runs `irodori-v5`) and the libraries they share: ggml with its CPU and CUDA backends, cuBLAS and libsoxr. It uses CMake and Ninja against the `third_party/audio.cpp` submodule and installs everything into `bin/engines/`.
 
 ```powershell
-./engines/qwen3tts/build.ps1
-./engines/qwen3tts/build.ps1 -Cuda
-./engines/irodori/build.ps1 -Cuda -CudaArchitectures "75;80;86;89;120" -InstallDir D:\out\irodori
+./engines/build.ps1
+./engines/build.ps1 -Cuda
+./engines/build.ps1 -Cuda -CudaArchitectures "75;80;86;89;120" -InstallDir D:\out\engines
 ```
+
+The programs accept only the library files of their own build: `engines/common/library_list.cmake` compiles the size and the PE header fields of every file into them, and `engines/common/libraries.cpp` compares them before loading anything. Replace the whole folder, never single files. `<program>.exe --check-libraries` verifies the files and prints `cuda` or `cpu`.
+
+A CUDA build also runs on the CPU. Without `ggml-cuda.dll`, `cublas64_13.dll` and `cublasLt64_13.dll` its folder is the CPU version.
 
 | Option | Meaning |
 |---|---|
-| `-Cuda` | Build the NVIDIA CUDA backend. Uses the toolkit in `CUDA_PATH` or `-CudaRoot`. The cuBLAS DLLs are installed next to the executable, so deploy the whole folder. |
+| `-Cuda` | Build the NVIDIA CUDA backend. Uses the toolkit in `CUDA_PATH` or `-CudaRoot`. |
 | `-CudaArchitectures` | CUDA architectures to compile for, as a CMake list. The default `native` targets the GPU in the build machine. |
 | `-CudaRoot` | CUDA Toolkit root, the folder that contains `bin/nvcc.exe`. |
-| `-InstallDir` | Install folder. Defaults to `bin/<engine>` under the repository. |
+| `-InstallDir` | Install folder. Defaults to `bin/engines` under the repository. |
 | `-PortableCpu` | Build the CPU kernels for generic x86-64 with AVX2 instead of for the build machine, so the binaries run on other machines. |
 | `-Jobs` | Parallel build jobs. |
-| `-AudioCppDir` | Build from another audio.cpp tree instead of the submodule (`irodori` and `indextts`). |
+| `-AudioCppDir` | Build from another audio.cpp tree instead of the submodule. |
 
-If the submodule is checked out at a different commit than the repository records, the scripts build it as it is and warn.
+If the submodule is checked out at a different commit than the repository records, the script builds it as it is and warns.
 
 ## Build the model converter
 
@@ -135,15 +139,16 @@ If the submodule is checked out at a different commit than the repository record
 
 ```powershell
 ./tool/package.ps1 -Variant cpu
-./tool/package.ps1 -Variant cuda
+./tool/package.ps1 -Variant all
 ```
 
-The script builds the application, `studio-server`, `studio-mcp`, the three engine programs and the converter, copies the MSVC runtime beside every executable, checks with `dumpbin` that every dependency is in the package (only Windows system libraries and the NVIDIA driver may be missing), and writes these archives to `build/package/`:
+The script builds the application, `studio-server`, `studio-mcp`, the engine programs and the converter, copies the MSVC runtime beside every executable, checks with `dumpbin` that every dependency is in the package (only Windows system libraries and the NVIDIA driver may be missing), lets the engine programs verify their libraries, and writes these archives to `build/package/`:
 
-- `tts-studio-<version>-windows-x64-<variant>.zip`
+- `tts-studio-<version>-windows-x64-cpu.zip`
+- `tts-studio-<version>-windows-x64-cuda.zip` (`-Variant all`)
 - `tts-studio-convert-<version>-windows-x64.zip`
 
-Options include `-Version` (default: from `pubspec.yaml`), `-OutDir`, `-CudaArchitectures` (default `75;80;86;89;120`), `-CudaRoot`, `-Jobs`, `-Python` and `-KeepStaging`. Engines are built with `-PortableCpu`. The CUDA variant takes about two hours. CI runs the same script; see [release.md](release.md).
+Options include `-Version` (default: from `pubspec.yaml`), `-OutDir`, `-CudaArchitectures` (default `75;80;86;89;120`), `-CudaRoot`, `-Jobs`, `-Python` and `-KeepStaging`. Engines are built with `-PortableCpu`. `-Variant all` needs the CUDA Toolkit and makes both packages from one build; they differ only by the three CUDA files. Compiling the CUDA kernels takes most of its time. CI runs the same script; see [release.md](release.md).
 
 ## Jianying injector
 

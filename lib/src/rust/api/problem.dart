@@ -92,10 +92,26 @@ enum ProblemCode {
   /// `detail` is the missing file.
   modelNotInstalled,
   outOfMemory,
+  driverMissing,
   driverOutdated,
 
   /// The chosen CUDA device does not exist or cannot be used.
   gpuUnavailable,
+
+  /// There is an NVIDIA GPU, but its driver offers no usable one.
+  gpuUnusable,
+
+  /// The GPU is older than the engine supports.
+  gpuUnsupported,
+
+  /// The next four are about a file beside the engine's program; `detail`
+  /// is its name.
+  cudaLibraryMissing,
+
+  /// The file belongs to another build or is damaged.
+  cudaLibraryMismatch,
+  engineLibraryMissing,
+  engineLibraryMismatch,
   precisionUnsupported,
 
   /// `detail` names the base model the voice was trained on, when known.

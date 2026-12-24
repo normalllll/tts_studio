@@ -56,9 +56,21 @@ pub enum ProblemCode {
     /// `detail` is the missing file.
     ModelNotInstalled,
     OutOfMemory,
+    DriverMissing,
     DriverOutdated,
     /// The chosen CUDA device does not exist or cannot be used.
     GpuUnavailable,
+    /// There is an NVIDIA GPU, but its driver offers no usable one.
+    GpuUnusable,
+    /// The GPU is older than the engine supports.
+    GpuUnsupported,
+    /// The next four are about a file beside the engine's program; `detail`
+    /// is its name.
+    CudaLibraryMissing,
+    /// The file belongs to another build or is damaged.
+    CudaLibraryMismatch,
+    EngineLibraryMissing,
+    EngineLibraryMismatch,
     PrecisionUnsupported,
     /// `detail` names the base model the voice was trained on, when known.
     VoiceMismatch,
@@ -242,6 +254,38 @@ impl fmt::Display for Problem {
                 f,
                 "the GPU is out of memory; close other programs that use it or choose a smaller \
                  weight precision ({detail})"
+            ),
+            ProblemCode::DriverMissing => write!(
+                f,
+                "there is no driver for the NVIDIA GPU; install it and start the engine again \
+                 ({detail})"
+            ),
+            ProblemCode::GpuUnusable => write!(
+                f,
+                "the NVIDIA GPU cannot be used; update its driver, restart the computer and \
+                 start the engine again ({detail})"
+            ),
+            ProblemCode::GpuUnsupported => write!(
+                f,
+                "the engines need a GeForce GTX 16 or RTX 20 series GPU or newer ({detail})"
+            ),
+            ProblemCode::CudaLibraryMissing => write!(
+                f,
+                "the CUDA library {detail} is missing; extract the complete CUDA package again"
+            ),
+            ProblemCode::CudaLibraryMismatch => write!(
+                f,
+                "the CUDA library {detail} is damaged or from another version; extract the \
+                 complete CUDA package again"
+            ),
+            ProblemCode::EngineLibraryMissing => write!(
+                f,
+                "the engine library {detail} is missing; extract the complete package again"
+            ),
+            ProblemCode::EngineLibraryMismatch => write!(
+                f,
+                "the engine library {detail} is damaged or from another version; extract the \
+                 complete package again"
             ),
             ProblemCode::DriverOutdated => write!(
                 f,

@@ -123,8 +123,17 @@ String problemText(Problem problem) {
     ProblemCode.exportFailed => l.exportFailed(detail: detail),
     ProblemCode.modelNotInstalled => l.modelNotInstalled(detail: detail),
     ProblemCode.outOfMemory => l.outOfMemory,
+    ProblemCode.driverMissing => l.driverMissing,
     ProblemCode.driverOutdated => l.driverOutdated,
     ProblemCode.gpuUnavailable => l.gpuUnavailable,
+    ProblemCode.gpuUnusable => l.gpuUnusable,
+    ProblemCode.gpuUnsupported => l.gpuUnsupported,
+    ProblemCode.cudaLibraryMissing => l.cudaLibraryMissing(detail: detail),
+    ProblemCode.cudaLibraryMismatch => l.cudaLibraryMismatch(detail: detail),
+    ProblemCode.engineLibraryMissing => l.engineLibraryMissing(detail: detail),
+    ProblemCode.engineLibraryMismatch => l.engineLibraryMismatch(
+      detail: detail,
+    ),
     ProblemCode.precisionUnsupported => l.precisionUnsupported,
     ProblemCode.voiceMismatch =>
       detail.isEmpty ? l.voiceMismatchPlain : l.voiceMismatch(detail: detail),

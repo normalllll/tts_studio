@@ -463,6 +463,10 @@ class Translations$app$en {
   /// en: 'Loading $name'
   String engineLoading({required Object name}) => 'Loading ${name}';
 
+  /// en: '$name cannot use the graphics card'
+  String engineOnCpu({required Object name}) =>
+      '${name} cannot use the graphics card';
+
   /// en: 'The local gateway did not start'
   String get gatewayFailed => 'The local gateway did not start';
 }
@@ -1303,6 +1307,10 @@ class Translations$problem$en {
   String get outOfMemory =>
       'The graphics card is out of memory. Close other programs that use it and try again, or switch to settings that need less memory.';
 
+  /// en: 'The driver of your NVIDIA graphics card is not installed, so the engine cannot use the card and runs on the CPU or not at all. Install the NVIDIA driver, then start the engine again.'
+  String get driverMissing =>
+      'The driver of your NVIDIA graphics card is not installed, so the engine cannot use the card and runs on the CPU or not at all. Install the NVIDIA driver, then start the engine again.';
+
   /// en: 'The graphics driver is too old, so the engine cannot use the graphics card and runs on the CPU or not at all. Update the NVIDIA driver, then start the engine again.'
   String get driverOutdated =>
       'The graphics driver is too old, so the engine cannot use the graphics card and runs on the CPU or not at all. Update the NVIDIA driver, then start the engine again.';
@@ -1310,6 +1318,30 @@ class Translations$problem$en {
   /// en: 'The engine cannot use the graphics card chosen in its settings. Set the device to Auto; without a usable NVIDIA card it runs on the CPU, which is slower.'
   String get gpuUnavailable =>
       'The engine cannot use the graphics card chosen in its settings. Set the device to Auto; without a usable NVIDIA card it runs on the CPU, which is slower.';
+
+  /// en: 'The engine cannot use your NVIDIA graphics card and is running on the CPU, which is slower. Update the NVIDIA driver, restart the computer, then start the engine again.'
+  String get gpuUnusable =>
+      'The engine cannot use your NVIDIA graphics card and is running on the CPU, which is slower. Update the NVIDIA driver, restart the computer, then start the engine again.';
+
+  /// en: 'The engine does not support this NVIDIA graphics card and can only use the CPU, which is slower. It needs a GTX 16 or RTX 20 series card or newer.'
+  String get gpuUnsupported =>
+      'The engine does not support this NVIDIA graphics card and can only use the CPU, which is slower. It needs a GTX 16 or RTX 20 series card or newer.';
+
+  /// en: 'Program files are incomplete: $detail is missing, so the engine cannot use the graphics card and runs on the CPU or not at all. Quit TTS Studio and extract the CUDA package into its folder again, replacing the existing files. If it happens again, add the folder to the antivirus exclusions.'
+  String cudaLibraryMissing({required Object detail}) =>
+      'Program files are incomplete: ${detail} is missing, so the engine cannot use the graphics card and runs on the CPU or not at all. Quit TTS Studio and extract the CUDA package into its folder again, replacing the existing files. If it happens again, add the folder to the antivirus exclusions.';
+
+  /// en: '$detail is damaged or from another version, so the engine cannot use the graphics card and runs on the CPU or not at all. Quit TTS Studio and extract the CUDA package into its folder again, replacing the existing files.'
+  String cudaLibraryMismatch({required Object detail}) =>
+      '${detail} is damaged or from another version, so the engine cannot use the graphics card and runs on the CPU or not at all. Quit TTS Studio and extract the CUDA package into its folder again, replacing the existing files.';
+
+  /// en: 'Program files are incomplete: $detail is missing, so the engine cannot start. Quit TTS Studio and extract the package into its folder again, replacing the existing files. If it happens again, add the folder to the antivirus exclusions.'
+  String engineLibraryMissing({required Object detail}) =>
+      'Program files are incomplete: ${detail} is missing, so the engine cannot start. Quit TTS Studio and extract the package into its folder again, replacing the existing files. If it happens again, add the folder to the antivirus exclusions.';
+
+  /// en: '$detail is damaged or from another version, so the engine cannot start. Quit TTS Studio and extract the package into its folder again, replacing the existing files.'
+  String engineLibraryMismatch({required Object detail}) =>
+      '${detail} is damaged or from another version, so the engine cannot start. Quit TTS Studio and extract the package into its folder again, replacing the existing files.';
 
   /// en: 'This graphics card does not support the chosen precision (BF16 and TF32 need an RTX 30 series card or newer). Restore the default precision and start again.'
   String get precisionUnsupported =>
@@ -3512,6 +3544,9 @@ extension on Translations {
             required Object name,
           }) => '${name} did not start',
           'app.engineLoading' => ({required Object name}) => 'Loading ${name}',
+          'app.engineOnCpu' => ({
+            required Object name,
+          }) => '${name} cannot use the graphics card',
           'app.gatewayFailed' => 'The local gateway did not start',
           'logs.source' => 'Log source',
           'logs.all' => 'All',
@@ -3919,8 +3954,23 @@ extension on Translations {
             required Object detail,
           }) => 'This model is not installed yet; there is no file ${detail}. Download it, or choose a model file you already have.',
           'problem.outOfMemory' => 'The graphics card is out of memory. Close other programs that use it and try again, or switch to settings that need less memory.',
+          'problem.driverMissing' => 'The driver of your NVIDIA graphics card is not installed, so the engine cannot use the card and runs on the CPU or not at all. Install the NVIDIA driver, then start the engine again.',
           'problem.driverOutdated' => 'The graphics driver is too old, so the engine cannot use the graphics card and runs on the CPU or not at all. Update the NVIDIA driver, then start the engine again.',
           'problem.gpuUnavailable' => 'The engine cannot use the graphics card chosen in its settings. Set the device to Auto; without a usable NVIDIA card it runs on the CPU, which is slower.',
+          'problem.gpuUnusable' => 'The engine cannot use your NVIDIA graphics card and is running on the CPU, which is slower. Update the NVIDIA driver, restart the computer, then start the engine again.',
+          'problem.gpuUnsupported' => 'The engine does not support this NVIDIA graphics card and can only use the CPU, which is slower. It needs a GTX 16 or RTX 20 series card or newer.',
+          'problem.cudaLibraryMissing' => ({
+            required Object detail,
+          }) => 'Program files are incomplete: ${detail} is missing, so the engine cannot use the graphics card and runs on the CPU or not at all. Quit TTS Studio and extract the CUDA package into its folder again, replacing the existing files. If it happens again, add the folder to the antivirus exclusions.',
+          'problem.cudaLibraryMismatch' => ({
+            required Object detail,
+          }) => '${detail} is damaged or from another version, so the engine cannot use the graphics card and runs on the CPU or not at all. Quit TTS Studio and extract the CUDA package into its folder again, replacing the existing files.',
+          'problem.engineLibraryMissing' => ({
+            required Object detail,
+          }) => 'Program files are incomplete: ${detail} is missing, so the engine cannot start. Quit TTS Studio and extract the package into its folder again, replacing the existing files. If it happens again, add the folder to the antivirus exclusions.',
+          'problem.engineLibraryMismatch' => ({
+            required Object detail,
+          }) => '${detail} is damaged or from another version, so the engine cannot start. Quit TTS Studio and extract the package into its folder again, replacing the existing files.',
           'problem.precisionUnsupported' => 'This graphics card does not support the chosen precision (BF16 and TF32 need an RTX 30 series card or newer). Restore the default precision and start again.',
           'problem.voiceMismatch' => ({
             required Object detail,
@@ -4118,6 +4168,9 @@ extension on Translations {
           'jianying.stepInjected' => 'Jianying injected',
           'jianying.interface' => 'Endpoints',
           'jianying.stopGateway' => 'Stop gateway',
+          _ => null,
+        } ??
+        switch (path) {
           'jianying.startGateway' => 'Start gateway',
           'jianying.injected' => 'Injected',
           'jianying.injecting' => 'Injecting',
@@ -4126,9 +4179,6 @@ extension on Translations {
           'jianying.injection' => 'Jianying injection',
           'jianying.process' => 'Jianying process',
           'jianying.port' => 'Gateway port',
-          _ => null,
-        } ??
-        switch (path) {
           'jianying.reinject' => 'Inject again',
           'jianying.inject' => 'Inject into Jianying',
           'jianying.voiceEngine' => 'Engine',

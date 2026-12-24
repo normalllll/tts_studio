@@ -1,16 +1,18 @@
 #requires -Version 7
 <#
 .SYNOPSIS
-Builds the portable Windows package and the model converter package.
+Builds the portable Windows packages and the model converter package.
 
 .DESCRIPTION
 Run it from a Visual Studio Developer PowerShell with Flutter, Rust, CMake, Ninja and git on PATH
-(and the CUDA Toolkit for the cuda variant). It writes
-  tts-studio-<version>-windows-x64-<variant>.zip
+(and the CUDA Toolkit for -Variant all). It writes
+  tts-studio-<version>-windows-x64-cuda.zip      (-Variant all)
+  tts-studio-<version>-windows-x64-cpu.zip
   tts-studio-convert-<version>-windows-x64.zip
-to -OutDir. The package is built without the Jianying injector.
-The engines are built for generic x86-64 with AVX2 so the package runs on other machines.
-With -ReleaseTag the application zip is uploaded to the existing draft release of that tag, after
+to -OutDir. Both application packages come from one build: the CPU package is the CUDA package
+without ggml-cuda.dll and the two cuBLAS files. They are built without the Jianying injector.
+The engines are built for generic x86-64 with AVX2 so the packages run on other machines.
+With -ReleaseTag the application packages are uploaded to the existing draft release of that tag, after
 checking that HEAD is the tag's commit, the tracked files are unmodified and the tag matches the
 pubspec version.
 
@@ -20,14 +22,14 @@ D:\VisualStudio\IDE\Common7\Tools\Launch-VsDevShell.ps1 -Arch amd64 -HostArch am
 #>
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('cpu', 'cuda')]
+    [ValidateSet('cpu', 'all')]
     [string]$Variant,
     # x.y.z; defaults to the version in pubspec.yaml.
     [string]$Version,
     [string]$OutDir = 'build/package',
-    # cuda variant: the GPU architectures to compile for.
+    # all: the GPU architectures to compile for.
     [string]$CudaArchitectures = '75;80;86;89;120',
-    # CUDA Toolkit root for the cuda variant.
+    # all: the CUDA Toolkit root.
     [string]$CudaRoot = $env:CUDA_PATH,
     [ValidateRange(1, 64)]
     [int]$Jobs = 8,
@@ -35,7 +37,7 @@ param(
     [string]$Python,
     # Keep the staging folder next to the archives.
     [switch]$KeepStaging,
-    # Upload the application package to the existing GitHub release with this tag (v<version>).
+    # Upload the application packages to the existing GitHub release with this tag (v<version>).
     # Needs a clean checkout of the tag and a signed-in gh.
     [string]$ReleaseTag
 )
@@ -70,7 +72,7 @@ if ($ReleaseTag) {
     if ($LASTEXITCODE) { throw "No GitHub release exists for $ReleaseTag, or gh is not signed in; the draft release is created by CI when the tag is pushed" }
 }
 Assert-MsvcEnvironment
-if ($Variant -eq 'cuda') {
+if ($Variant -eq 'all') {
     if (-not $CudaRoot -or -not (Test-Path -LiteralPath (Join-Path $CudaRoot 'bin/nvcc.exe'))) {
         throw 'No CUDA Toolkit: pass -CudaRoot or set CUDA_PATH to a folder with bin/nvcc.exe'
     }
@@ -86,9 +88,8 @@ if (-not $Python) {
 }
 
 $OutDir = [IO.Path]::GetFullPath($OutDir, (Get-Location).ProviderPath)
-$name = "tts-studio-$Version-windows-x64-$Variant"
 $work = Join-Path $OutDir 'work'
-$stage = Join-Path $work $name
+$stage = Join-Path $work 'package'
 if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
 
@@ -112,14 +113,13 @@ try {
     if (Test-Path -LiteralPath $hookCache) { Remove-Item -LiteralPath $hookCache -Recurse -Force }
 }
 
-# Engines. irodori-v5 runs the irodori binary.
+# Engines. irodori-v5 runs the irodori program.
+$engineDir = Join-Path $stage 'bin/engines'
 $engineOptions = @{ PortableCpu = $true; Jobs = $Jobs }
-if ($Variant -eq 'cuda') {
+if ($Variant -eq 'all') {
     $engineOptions += @{ Cuda = $true; CudaArchitectures = $CudaArchitectures; CudaRoot = $CudaRoot }
 }
-foreach ($engine in 'qwen3tts', 'indextts', 'irodori') {
-    & (Join-Path $studioDir "engines/$engine/build.ps1") -InstallDir (Join-Path $stage "bin/$engine") @engineOptions
-}
+& (Join-Path $studioDir 'engines/build.ps1') -InstallDir $engineDir @engineOptions
 
 # Model converter, in the layout of its own package.
 $converterBuild = Join-Path $work 'converter-build'
@@ -202,20 +202,46 @@ if ($problems.Count) {
 }
 Write-Host 'Dependency check passed'
 
-# Archive with a single top folder; empty folders are kept.
-$archive = Join-Path $OutDir "$name.zip"
-if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::CreateFromDirectory($stage, $archive, [IO.Compression.CompressionLevel]::Optimal, $true)
-$size = (Get-Item -LiteralPath $archive).Length
-Write-Host ("{0}: {1:N1} MiB" -f $archive, ($size / 1MB))
-if ($size -ge 2GB) {
-    Write-Warning 'The package is larger than 2 GiB, the limit for a GitHub release asset'
+# Every engine starts a program of the package.
+foreach ($manifest in Get-ChildItem -Path (Join-Path $stage 'engines/*/engine.json')) {
+    $command = (Get-Content -LiteralPath $manifest.FullName -Raw | ConvertFrom-Json).launch.command
+    $program = $command.Replace('${studio_dir}', $stage)
+    if (-not (Test-Path -LiteralPath $program)) { throw "The package lacks $command of $($manifest.Directory.Name)" }
 }
+
+# The programs verify that the library files are complete and of their own build, and name the package
+# those make up. Then the staging folder is archived with a single top folder; empty folders are kept.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+function New-Package([string]$kind) {
+    foreach ($program in Get-ChildItem -LiteralPath $engineDir -Filter *.exe) {
+        $found = & $program.FullName --check-libraries
+        if ($LASTEXITCODE -or $found -ne $kind) {
+            throw "$($program.Name) does not find the libraries of the $kind package: $found"
+        }
+    }
+    $name = "tts-studio-$Version-windows-x64-$kind"
+    $folder = Join-Path $work $name
+    $archive = Join-Path $OutDir "$name.zip"
+    if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
+    Move-Item -LiteralPath $stage -Destination $folder
+    [IO.Compression.ZipFile]::CreateFromDirectory($folder, $archive, [IO.Compression.CompressionLevel]::Optimal, $true)
+    Move-Item -LiteralPath $folder -Destination $stage
+    $size = (Get-Item -LiteralPath $archive).Length
+    Write-Host ("{0}: {1:N1} MiB" -f $archive, ($size / 1MB))
+    if ($size -ge 2GB) { throw "$archive is larger than 2 GiB, the limit for a GitHub release asset" }
+    $archive
+}
+$archives = @()
+if ($Variant -eq 'all') {
+    $archives += New-Package 'cuda'
+    foreach ($pattern in 'ggml-cuda.dll', 'cublas64_*.dll', 'cublasLt64_*.dll') {
+        Remove-Item -Path (Join-Path $engineDir $pattern)
+    }
+}
+$archives += New-Package 'cpu'
 if (-not $KeepStaging) { Remove-Item -LiteralPath $work -Recurse -Force }
 
 if ($ReleaseTag) {
-    if ($size -gt 2147483648) { throw "$archive is larger than 2 GiB and cannot be uploaded as a release asset" }
-    Invoke-Native 'gh release upload' gh release upload $ReleaseTag $archive --clobber
-    Write-Host "Uploaded $name.zip to the release $ReleaseTag"
+    Invoke-Native 'gh release upload' gh release upload $ReleaseTag @archives --clobber
+    Write-Host "Uploaded $($archives | Split-Path -Leaf | Join-String -Separator ' and ') to the release $ReleaseTag"
 }

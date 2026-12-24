@@ -2,6 +2,7 @@
 
 #include "asset.h"
 #include "cuda_capability.h"
+#include "libraries.h"
 #include "weight_precision.h"
 #include "engine/framework/audio/wav_reader.h"
 #include <utf8proc.h>
@@ -179,23 +180,10 @@ Synthesizer::Synthesizer(const Json &settings, Json parameters)
     const auto &size = assets_->config.tts_model_size;
     model_ = "qwen3-tts-12hz-" + (size == "1b7" ? std::string("1.7b") : size == "0b6" ? std::string("0.6b") : size) +
         "-base";
-    const auto device = json::optional_string(settings, "device", "auto");
+    const auto device = select_device(json::optional_string(settings, "device", "auto"));
     auto &backend = options_.backend;
-    if (device == "auto") {
-        const auto devices = engine::core::list_backend_devices();
-        const auto cuda = std::find_if(devices.begin(), devices.end(), [](const auto &item) {
-            return item.backend_option == "cuda";
-        });
-        if (cuda != devices.end()) {
-            backend.type = engine::core::BackendType::Cuda;
-            backend.device = cuda->index;
-        }
-    } else if (device == "cuda:0" || device == "cuda:1") {
-        backend.type = engine::core::BackendType::Cuda;
-        backend.device = device.back() - '0';
-    } else if (device != "cpu") {
-        throw std::invalid_argument("device must be auto, cpu, cuda:0 or cuda:1");
-    }
+    backend.type = device.type;
+    backend.device = device.index;
     const auto threads = json::optional_i64(settings, "threads", 8);
     if (threads < 1 || threads > 64) throw std::invalid_argument("threads must be 1–64");
     backend.threads = static_cast<int>(threads);

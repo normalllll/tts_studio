@@ -372,6 +372,8 @@ class _Translations$app$zh_CN extends Translations$app$en {
   @override
   String engineLoading({required Object name}) => '正在加载「${name}」';
   @override
+  String engineOnCpu({required Object name}) => '「${name}」用不了显卡';
+  @override
   String get gatewayFailed => '本地网关没有启动';
 }
 
@@ -968,11 +970,32 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   @override
   String get outOfMemory => '显存不足。请关闭正在使用显卡的其他程序后重试，或改用更省显存的设置。';
   @override
+  String get driverMissing =>
+      '电脑里有 NVIDIA 显卡，但没有安装显卡驱动，引擎用不了显卡，只能用 CPU 或无法启动。请安装 NVIDIA 驱动，然后重新启动引擎。';
+  @override
   String get driverOutdated =>
       '显卡驱动版本太旧，引擎用不了显卡，只能用 CPU 或无法启动。请更新 NVIDIA 驱动，然后重新启动引擎。';
   @override
   String get gpuUnavailable =>
       '引擎用不了设置里选择的显卡。请把设备改为「自动」；没有可用的 NVIDIA 显卡时会用 CPU，速度较慢。';
+  @override
+  String get gpuUnusable =>
+      '引擎用不了这张 NVIDIA 显卡，正在使用 CPU，速度较慢。请更新 NVIDIA 驱动并重启电脑，然后重新启动引擎。';
+  @override
+  String get gpuUnsupported =>
+      '引擎不支持这张 NVIDIA 显卡，只能用 CPU，速度较慢。需要 GTX 16 系、RTX 20 系或更新的显卡。';
+  @override
+  String cudaLibraryMissing({required Object detail}) =>
+      '软件文件不完整，缺少 ${detail}，引擎用不了显卡，只能用 CPU 或无法启动。请退出软件，把 CUDA 版安装包重新解压到软件文件夹并覆盖原有文件；如果还是这样，把软件文件夹加入杀毒软件的信任列表。';
+  @override
+  String cudaLibraryMismatch({required Object detail}) =>
+      '${detail} 已损坏或来自其他版本，引擎用不了显卡，只能用 CPU 或无法启动。请退出软件，把 CUDA 版安装包重新解压到软件文件夹并覆盖原有文件。';
+  @override
+  String engineLibraryMissing({required Object detail}) =>
+      '软件文件不完整，缺少 ${detail}，引擎无法启动。请退出软件，把安装包重新解压到软件文件夹并覆盖原有文件；如果还是这样，把软件文件夹加入杀毒软件的信任列表。';
+  @override
+  String engineLibraryMismatch({required Object detail}) =>
+      '${detail} 已损坏或来自其他版本，引擎无法启动。请退出软件，把安装包重新解压到软件文件夹并覆盖原有文件。';
   @override
   String get precisionUnsupported =>
       '这张显卡不支持所选的精度（BF16 和 TF32 需要 RTX 30 系及以后的显卡）。可以恢复默认精度后再启动。';
@@ -2499,6 +2522,7 @@ extension on TranslationsZhCn {
           'app.gateway' => '本地网关',
           'app.engineFailed' => ({required Object name}) => '「${name}」没有启动成功',
           'app.engineLoading' => ({required Object name}) => '正在加载「${name}」',
+          'app.engineOnCpu' => ({required Object name}) => '「${name}」用不了显卡',
           'app.gatewayFailed' => '本地网关没有启动',
           'logs.source' => '日志来源',
           'logs.all' => '全部',
@@ -2862,10 +2886,27 @@ extension on TranslationsZhCn {
             required Object detail,
           }) => '还没有安装这个模型，找不到文件：${detail}。请下载它，或选择电脑里已有的模型文件。',
           'problem.outOfMemory' => '显存不足。请关闭正在使用显卡的其他程序后重试，或改用更省显存的设置。',
+          'problem.driverMissing' => '电脑里有 NVIDIA 显卡，但没有安装显卡驱动，引擎用不了显卡，只能用 CPU 或无法启动。请安装 NVIDIA 驱动，然后重新启动引擎。',
           'problem.driverOutdated' =>
             '显卡驱动版本太旧，引擎用不了显卡，只能用 CPU 或无法启动。请更新 NVIDIA 驱动，然后重新启动引擎。',
           'problem.gpuUnavailable' =>
             '引擎用不了设置里选择的显卡。请把设备改为「自动」；没有可用的 NVIDIA 显卡时会用 CPU，速度较慢。',
+          'problem.gpuUnusable' =>
+            '引擎用不了这张 NVIDIA 显卡，正在使用 CPU，速度较慢。请更新 NVIDIA 驱动并重启电脑，然后重新启动引擎。',
+          'problem.gpuUnsupported' =>
+            '引擎不支持这张 NVIDIA 显卡，只能用 CPU，速度较慢。需要 GTX 16 系、RTX 20 系或更新的显卡。',
+          'problem.cudaLibraryMissing' => ({
+            required Object detail,
+          }) => '软件文件不完整，缺少 ${detail}，引擎用不了显卡，只能用 CPU 或无法启动。请退出软件，把 CUDA 版安装包重新解压到软件文件夹并覆盖原有文件；如果还是这样，把软件文件夹加入杀毒软件的信任列表。',
+          'problem.cudaLibraryMismatch' => ({
+            required Object detail,
+          }) => '${detail} 已损坏或来自其他版本，引擎用不了显卡，只能用 CPU 或无法启动。请退出软件，把 CUDA 版安装包重新解压到软件文件夹并覆盖原有文件。',
+          'problem.engineLibraryMissing' => ({
+            required Object detail,
+          }) => '软件文件不完整，缺少 ${detail}，引擎无法启动。请退出软件，把安装包重新解压到软件文件夹并覆盖原有文件；如果还是这样，把软件文件夹加入杀毒软件的信任列表。',
+          'problem.engineLibraryMismatch' => ({
+            required Object detail,
+          }) => '${detail} 已损坏或来自其他版本，引擎无法启动。请退出软件，把安装包重新解压到软件文件夹并覆盖原有文件。',
           'problem.precisionUnsupported' =>
             '这张显卡不支持所选的精度（BF16 和 TF32 需要 RTX 30 系及以后的显卡）。可以恢复默认精度后再启动。',
           'problem.voiceMismatch' => ({
@@ -3053,6 +3094,9 @@ extension on TranslationsZhCn {
           'jianying.stepInjected' => '剪映已注入',
           'jianying.interface' => '接口',
           'jianying.stopGateway' => '停止网关',
+          _ => null,
+        } ??
+        switch (path) {
           'jianying.startGateway' => '启动网关',
           'jianying.injected' => '已注入',
           'jianying.injecting' => '注入中',
@@ -3061,9 +3105,6 @@ extension on TranslationsZhCn {
           'jianying.injection' => '剪映注入',
           'jianying.process' => '剪映进程',
           'jianying.port' => '网关端口',
-          _ => null,
-        } ??
-        switch (path) {
           'jianying.reinject' => '重新注入',
           'jianying.inject' => '注入剪映',
           'jianying.voiceEngine' => '引擎',

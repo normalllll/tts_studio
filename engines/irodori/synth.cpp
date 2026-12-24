@@ -2,6 +2,7 @@
 
 #include "asset.h"
 #include "cuda_capability.h"
+#include "libraries.h"
 #include "engine/framework/assets/tensor_source.h"
 #include "engine/framework/audio/wav_reader.h"
 #include "engine/framework/runtime/spec_backed_model.h"
@@ -64,23 +65,10 @@ Synthesizer::Synthesizer(const Json &settings, Json parameters, Generation gener
     if (!fs::is_regular_file(model)) {
         throw std::invalid_argument("model file not found: " + model.u8string());
     }
-    const auto device = json::optional_string(settings, "device", "auto");
+    const auto device = select_device(json::optional_string(settings, "device", "auto"));
     auto &backend = options_.backend;
-    if (device == "auto") {
-        const auto devices = engine::core::list_backend_devices();
-        const auto cuda = std::find_if(devices.begin(), devices.end(), [](const auto &item) {
-            return item.backend_option == "cuda";
-        });
-        if (cuda != devices.end()) {
-            backend.type = engine::core::BackendType::Cuda;
-            backend.device = cuda->index;
-        }
-    } else if (device == "cuda:0" || device == "cuda:1") {
-        backend.type = engine::core::BackendType::Cuda;
-        backend.device = device.back() - '0';
-    } else if (device != "cpu") {
-        throw std::invalid_argument("device must be auto, cpu, cuda:0 or cuda:1");
-    }
+    backend.type = device.type;
+    backend.device = device.index;
     const auto threads = json::optional_i64(settings, "threads", 8);
     if (threads < 1 || threads > 64) throw std::invalid_argument("threads must be 1–64");
     backend.threads = static_cast<int>(threads);

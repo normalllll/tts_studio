@@ -1,0 +1,9 @@
+[English](unreleased.md)
+
+# 下个版本
+
+## 升级
+
+- 引擎程序现在都放在 `bin/engines/`，共用一份 CUDA 动态库，安装包和安装后的体积都小了很多。
+- 把这个版本解压覆盖到旧版本后，可以删除 `bin/qwen3tts/`、`bin/indextts/` 和 `bin/irodori/` 三个文件夹。它们已不再使用，CUDA 版中约占 2 GB。设置、LoRA 模型、参考音频、历史记录和底模都不在里面。
+- 从 CUDA 版换成 CPU 版时，请先删除 `bin/engines/` 再解压，否则旧版本的 CUDA 动态库会留在那里。

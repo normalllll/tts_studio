@@ -1,4 +1,5 @@
 #include "synth.h"
+#include "libraries.h"
 #include "httplib.h"
 
 #include <algorithm>
@@ -132,6 +133,7 @@ private:
     void run(const Json &settings, const EngineOptions &options) {
         std::shared_ptr<Synthesizer> engine;
         try {
+            load_libraries();
             engine = std::make_shared<Synthesizer>(
                 settings, json::parse_file(options.parameters), options.generation);
         } catch (const std::exception &error) {
@@ -209,9 +211,9 @@ void apply_tf32_setting(const Json &settings) {
     }
 }
 
-// Without arguments the engine serves v4 with the params.json installed beside it.
+// The parameter declarations come from the engine's folder, because the programs share theirs.
 EngineOptions parse_arguments(int argc, char **argv) {
-    EngineOptions options{fs::absolute(fs::u8path(argv[0])).parent_path() / "params.json"};
+    EngineOptions options;
     for (int index = 1; index < argc; index += 2) {
         const std::string name = argv[index];
         if (index + 1 >= argc) throw std::invalid_argument("missing value for command-line argument: " + name);
@@ -224,6 +226,7 @@ EngineOptions parse_arguments(int argc, char **argv) {
             throw std::invalid_argument("unrecognized command-line argument: " + name + " " + value);
         }
     }
+    if (options.parameters.empty()) throw std::invalid_argument("missing command-line argument: --params");
     return options;
 }
 
@@ -251,8 +254,12 @@ Json parse_body(const httplib::Request &request) {
 
 int main(int argc, char **argv) {
     try {
+        restrict_library_search();
+        if (argc == 2 && std::string(argv[1]) == "--check-libraries") {
+            std::cout << check_libraries() << std::endl;
+            return 0;
+        }
         json::enable_serialized_json_parsing();
-        if (argc < 1) return 1;
         auto options = parse_arguments(argc, argv);
         const auto port_text = env("TTS_STUDIO_PORT");
         std::size_t parsed = 0;

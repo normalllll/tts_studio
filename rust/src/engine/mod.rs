@@ -121,7 +121,7 @@ struct Slot {
     printed: Printed,
 }
 
-type Printed = Arc<Mutex<Option<Problem>>>;
+type Printed = Arc<Mutex<diagnose::Printed>>;
 
 #[derive(Default)]
 struct Registry {
@@ -417,7 +417,7 @@ pub async fn start(id: &str, origin: Origin) -> Result<u64> {
             let child = process::spawn(&installed, &launch, port, &values, {
                 let printed = printed.clone();
                 move |line| {
-                    diagnose::observe(&mut printed.lock().unwrap(), line);
+                    printed.lock().unwrap().observe(line);
                 }
             })
             .map_err(fail)?;
@@ -489,7 +489,7 @@ async fn explain(id: &str, generation: u64, answered: &str, exited: bool) -> Opt
     tokio::time::sleep(Duration::from_millis(150)).await;
     let (printed, starting) = with_slot(id, |slot| {
         ensure!(slot.generation == generation, "a later run");
-        let printed = slot.printed.lock().unwrap().clone();
+        let printed = slot.printed.lock().unwrap().problem.clone();
         Ok((printed, slot.snapshot.phase == EnginePhase::Starting))
     })
     .ok()?;
@@ -515,10 +515,18 @@ async fn monitor(
 ) {
     tokio::select! {
         status = child.wait() => {
-            // The loader refuses a program that lacks one of its libraries.
+            // Windows refuses a program whose libraries are missing, damaged
+            // or of another version.
             const DLL_NOT_FOUND: i32 = 0xC000_0135_u32 as i32;
-            let incomplete =
-                matches!(&status, Ok(status) if status.code() == Some(DLL_NOT_FOUND));
+            const ENTRYPOINT_NOT_FOUND: i32 = 0xC000_0139_u32 as i32;
+            const INVALID_IMAGE: i32 = 0xC000_007B_u32 as i32;
+            let incomplete = matches!(
+                &status,
+                Ok(status) if matches!(
+                    status.code(),
+                    Some(DLL_NOT_FOUND | ENTRYPOINT_NOT_FOUND | INVALID_IMAGE)
+                )
+            );
             let detail = match status {
                 Ok(status) => status.code().map_or_else(|| "the process exited".to_owned(), |code| format!("the process exited (code {code})")),
                 Err(error) => format!("process status unknown: {error}"),
@@ -635,12 +643,7 @@ async fn supervise(id: String, generation: u64, url: String, timeout: Duration, 
                 slot.snapshot.phase = EnginePhase::Ready;
                 slot.snapshot.message = None;
                 // An engine that picks its device falls back to the CPU.
-                slot.snapshot.problem = slot
-                    .printed
-                    .lock()
-                    .unwrap()
-                    .clone()
-                    .filter(|problem| problem.code == ProblemCode::DriverOutdated);
+                slot.snapshot.problem = slot.printed.lock().unwrap().while_ready();
                 slot.snapshot.description_json = json;
             }) {
                 logs::info(&id, "engine is ready");
@@ -1052,8 +1055,8 @@ pub async fn synthesize(
     // Memory that ran out earlier says nothing about this request.
     with_slot(id, |slot| {
         let mut printed = slot.printed.lock().unwrap();
-        if matches!(&*printed, Some(problem) if problem.code == ProblemCode::OutOfMemory) {
-            *printed = None;
+        if matches!(&printed.problem, Some(problem) if problem.code == ProblemCode::OutOfMemory) {
+            printed.problem = None;
         }
         Ok(())
     })?;

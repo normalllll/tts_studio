@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
@@ -9,6 +10,7 @@ import 'package:tts_studio/app/navigation.dart';
 import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/engines/page.dart';
+import 'package:tts_studio/engines/selection.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/history/page.dart';
 import 'package:tts_studio/intl/translations.g.dart';
@@ -219,8 +221,9 @@ class DestinationPages extends ConsumerWidget {
   }
 }
 
-/// What needs attention, in the title row: an engine that is loading or did
-/// not start, or a service that did not start. Empty while all is well.
+/// What needs attention, in the title row: an engine that is loading, did not
+/// start or cannot use the graphics card, or a service that did not start.
+/// Empty while all is well.
 class _TitleStatus extends ConsumerWidget {
   const _TitleStatus();
 
@@ -234,6 +237,10 @@ class _TitleStatus extends ConsumerWidget {
         engines.where((engine) => states[engine.id]?.phase == phase);
     final failed = inPhase(EnginePhase.failed).firstOrNull;
     final loading = inPhase(EnginePhase.starting).firstOrNull;
+    // A running engine with a problem works on the CPU instead.
+    final slow = inPhase(EnginePhase.ready)
+        .where((engine) => states[engine.id]?.problem != null)
+        .firstOrNull;
     final (tone, label, destination) = loading != null
         ? (
             FrostStatusTone.accent,
@@ -248,6 +255,12 @@ class _TitleStatus extends ConsumerWidget {
           )
         : gateway.phase == core.GatewayPhase.failed
         ? (FrostStatusTone.negative, t.app.gatewayFailed, Destination.settings)
+        : slow != null
+        ? (
+            FrostStatusTone.caution,
+            t.app.engineOnCpu(name: slow.name),
+            Destination.engines,
+          )
         : (null, '', null);
     if (tone == null) return const SizedBox.shrink();
     // The title row centres its content slot; the status sits at its end,
@@ -258,7 +271,15 @@ class _TitleStatus extends ConsumerWidget {
         message: destination!.label,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => ref.read(destinationProvider.notifier).go(destination),
+          onTap: () {
+            final engine = loading ?? failed ?? slow;
+            if (destination == Destination.engines && engine != null) {
+              unawaited(
+                ref.read(engineSelectionProvider.notifier).select(engine.id),
+              );
+            }
+            ref.read(destinationProvider.notifier).go(destination);
+          },
           child: FrostStatusDot(tone: tone, label: label),
         ),
       ),

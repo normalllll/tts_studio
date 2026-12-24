@@ -32,7 +32,6 @@ WINDOWS = os.name == "nt"
 
 GROUPS = ["bridge", "rust", "flutter", "converter", "converter-native", "engines", "docs", "sdk",
           "icons", "package"]
-ENGINES = ["qwen3tts", "indextts", "irodori"]
 
 # Path rules, matched in this order; a file may hit several groups. `**` crosses folders, `*` does
 # not; a pattern starting with `!` removes matching files from its group. `all` is not a check of
@@ -48,8 +47,8 @@ RULES: list[tuple[str, list[str]]] = [
     ("converter", ["tool/convert/**", "!tool/convert/build.py"]),
     ("converter-native", ["tool/convert/build.py", ".gitmodules", "third_party/audio.cpp"]),
     # Engine builds depend on sources and build files only.
-    ("engines", ["engines/**/*.cpp", "engines/**/*.h", "engines/**/CMakeLists.txt",
-                 "engines/**/build.ps1", "engines/common/**", "engines/audio-cpp.ps1",
+    ("engines", ["engines/**/*.cpp", "engines/**/*.h", "engines/CMakeLists.txt",
+                 "engines/build.ps1", "engines/common/**", "engines/audio-cpp.ps1",
                  "tool/msvc.ps1", "third_party/audio.cpp", ".gitmodules"]),
     ("docs", ["**/*.md"]),
     ("sdk", ["sdk/**"]),
@@ -385,37 +384,16 @@ def check_converter_native(plan: Plan) -> None:
     run([sys.executable, "tool/convert/convert.py", "--converter", exe, "--help"])
 
 
-def affected_engines(plan: Plan) -> list[str]:
-    if "engines" in plan.full:
-        return list(ENGINES)
-    found: set[str] = set()
-    for path in plan.files["engines"]:
-        parts = path.split("/")
-        if parts[0] == "engines" and len(parts) > 2 and parts[1] in ENGINES + ["irodori-v5"]:
-            found.add("irodori" if parts[1] == "irodori-v5" else parts[1])
-        else:
-            return list(ENGINES)   # shared code, the audio.cpp submodule or an unknown folder
-    return [e for e in ENGINES if e in found] or list(ENGINES)
-
-
 def check_engines(plan: Plan) -> None:
     if not WINDOWS:
-        raise Skip("the engine build scripts are PowerShell scripts for Windows")
-    pwsh = shutil.which("pwsh")
-    if not pwsh:
+        raise Skip("the engine build script is a PowerShell script for Windows")
+    if not shutil.which("pwsh"):
         raise Failure("pwsh (PowerShell 7) is required to build the engines")
-    failures = []
-    for engine in affected_engines(plan):
-        say(f"Engine: {engine}")
-        script = (f". '{ROOT / 'tool/ci/vs-shell.ps1'}' | Out-Null; "
-                  f"& '{ROOT / 'engines' / engine / 'build.ps1'}' -PortableCpu "
-                  f"-InstallDir 'build/check/{engine}'; exit $LASTEXITCODE")
-        try:
-            run(["pwsh", "-NoProfile", "-NonInteractive", "-Command", script])
-        except Failure as error:
-            failures.append(f"{engine}: {error}")
-    if failures:
-        raise Failure("; ".join(failures))
+    # The script ends by running every program against the installed libraries.
+    run(["pwsh", "-NoProfile", "-NonInteractive", "-Command",
+         f". '{ROOT / 'tool/ci/vs-shell.ps1'}' | Out-Null; "
+         f"& '{ROOT / 'engines/build.ps1'}' -PortableCpu -InstallDir 'build/check/engines'; "
+         "exit $LASTEXITCODE"])
 
 
 def check_docs(plan: Plan) -> None:

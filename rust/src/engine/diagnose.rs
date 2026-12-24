@@ -12,6 +12,35 @@ use crate::{
 pub fn diagnose(text: &str) -> Option<Problem> {
     let lower = text.to_lowercase();
     let problem = |code| Some(Problem::new(code, text));
+    for (report, code) in [
+        (
+            "engine library missing: ",
+            ProblemCode::EngineLibraryMissing,
+        ),
+        (
+            "engine library from another build: ",
+            ProblemCode::EngineLibraryMismatch,
+        ),
+        ("CUDA library missing: ", ProblemCode::CudaLibraryMissing),
+        (
+            "CUDA library from another build: ",
+            ProblemCode::CudaLibraryMismatch,
+        ),
+    ] {
+        if let Some((_, file)) = text.split_once(report) {
+            let file = file.split_whitespace().next().unwrap_or_default();
+            return Some(Problem::new(code, file));
+        }
+    }
+    if lower.contains("the nvidia driver is not installed") {
+        return problem(ProblemCode::DriverMissing);
+    }
+    if lower.contains("the nvidia driver offers no usable gpu") {
+        return problem(ProblemCode::GpuUnusable);
+    }
+    if lower.contains("the gpu is too old for this engine") {
+        return problem(ProblemCode::GpuUnsupported);
+    }
     if lower.contains("driver version is insufficient") {
         // CUDA says the same when there is no driver at all.
         return problem(if nvidia_driver_installed() {
@@ -47,17 +76,47 @@ pub fn diagnose(text: &str) -> Option<Problem> {
     None
 }
 
-/// Keeps the problem that a printed `line` reports. A missing GPU is what an
-/// outdated driver, printed before it, leads to.
-pub fn observe(printed: &mut Option<Problem>, line: &str) {
-    let Some(problem) = diagnose(line) else {
-        return;
-    };
-    if !printed
-        .as_ref()
-        .is_some_and(|first| causes(first, &problem))
-    {
-        *printed = Some(problem);
+/// What the output of a run reported.
+#[derive(Debug, Clone, Default)]
+pub struct Printed {
+    /// The last known problem.
+    pub problem: Option<Problem>,
+    /// Why an engine that picks its device works on the CPU although the
+    /// computer has an NVIDIA GPU. No reason for a later failure.
+    pub fallback: Option<Problem>,
+}
+
+impl Printed {
+    /// Keeps the problem that a printed `line` reports. A missing GPU is what
+    /// an outdated driver, printed before it, leads to.
+    pub fn observe(&mut self, line: &str) {
+        if let Some((_, reason)) = line.split_once("using the CPU: ") {
+            self.fallback = Some(match diagnose(reason) {
+                // Nobody chose that GPU.
+                Some(problem) if problem.code != ProblemCode::GpuUnavailable => problem,
+                _ => Problem::new(ProblemCode::GpuUnusable, reason),
+            });
+            return;
+        }
+        let Some(problem) = diagnose(line) else {
+            return;
+        };
+        if !self
+            .problem
+            .as_ref()
+            .is_some_and(|first| causes(first, &problem))
+        {
+            self.problem = Some(problem);
+        }
+    }
+
+    /// What a run that became ready goes on without.
+    pub fn while_ready(&self) -> Option<Problem> {
+        self.fallback.clone().or_else(|| {
+            self.problem
+                .clone()
+                .filter(|problem| problem.code == ProblemCode::DriverOutdated)
+        })
     }
 }
 
@@ -162,6 +221,70 @@ mod tests {
     }
 
     #[test]
+    fn names_the_library_that_is_missing_or_from_another_build() {
+        for (text, code, file) in [
+            (
+                "engine library missing: ggml.dll",
+                ProblemCode::EngineLibraryMissing,
+                "ggml.dll",
+            ),
+            (
+                "engine library from another build: ggml-cpu.dll",
+                ProblemCode::EngineLibraryMismatch,
+                "ggml-cpu.dll",
+            ),
+            (
+                "the model failed to load: CUDA library missing: cublas64_13.dll",
+                ProblemCode::CudaLibraryMissing,
+                "cublas64_13.dll",
+            ),
+            (
+                "CUDA library from another build: ggml-cuda.dll",
+                ProblemCode::CudaLibraryMismatch,
+                "ggml-cuda.dll",
+            ),
+        ] {
+            let problem = diagnose(text).unwrap();
+            assert_eq!((problem.code, problem.detail.as_str()), (code, file));
+        }
+    }
+
+    #[test]
+    fn a_fallback_to_the_cpu_is_shown_but_explains_no_failure() {
+        for (reason, code) in [
+            (
+                "CUDA library missing: ggml-cuda.dll",
+                ProblemCode::CudaLibraryMissing,
+            ),
+            (
+                "the NVIDIA driver is not installed",
+                ProblemCode::DriverMissing,
+            ),
+            (
+                "the NVIDIA driver offers no usable GPU",
+                ProblemCode::GpuUnusable,
+            ),
+            (
+                "the GPU is too old for this engine: NVIDIA GeForce GTX 1080",
+                ProblemCode::GpuUnsupported,
+            ),
+            (
+                "cannot read CUDA device information from the NVIDIA driver",
+                ProblemCode::GpuUnusable,
+            ),
+            ("something new", ProblemCode::GpuUnusable),
+        ] {
+            let mut printed = Printed::default();
+            printed.observe(&format!("using the CPU: {reason}"));
+            assert_eq!(printed.while_ready().map(|p| p.code), Some(code));
+            assert!(printed.problem.is_none());
+        }
+        let mut printed = Printed::default();
+        printed.observe(NO_MEMORY);
+        assert!(printed.while_ready().is_none());
+    }
+
+    #[test]
     fn leaves_other_failures_alone() {
         for text in [
             "text is empty",
@@ -196,9 +319,15 @@ mod tests {
             conclusion("the process exited (code 3)", full(), true),
             Some(ProblemCode::OutOfMemory)
         );
-        let mut printed = old();
-        observe(&mut printed, NO_DEVICE);
-        assert_eq!(printed.map(|p| p.code), Some(ProblemCode::DriverOutdated));
+        let mut printed = Printed {
+            problem: old(),
+            ..Default::default()
+        };
+        printed.observe(NO_DEVICE);
+        assert_eq!(
+            printed.problem.map(|p| p.code),
+            Some(ProblemCode::DriverOutdated)
+        );
         // The engine went on without the GPU; this is another failure.
         assert_eq!(conclusion("text is empty", old(), false), None);
     }
