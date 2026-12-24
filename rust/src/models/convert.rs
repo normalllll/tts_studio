@@ -1,6 +1,6 @@
 //! Converts original Irodori weights to the model file an engine loads: the
 //! configuration in the weights' metadata becomes files inside the model, and
-//! the bundled converter packs them with the tokenizer and the codec.
+//! `audiocpp_gguf` packs them with the tokenizer and the codec.
 
 use super::{codec, download, set, Catalog, Folders, Model};
 use crate::{
@@ -8,7 +8,7 @@ use crate::{
         models::ModelPhase,
         problem::{Problem, ProblemCode},
     },
-    engine::process,
+    engine::{diagnose::diagnose, process},
     files::{Gguf, Safetensors},
     logs,
 };
@@ -147,7 +147,8 @@ async fn run(
         if crate::files::free_space(output).is_some_and(|free| free < 64 << 20) {
             bail!(Problem::new(ProblemCode::DiskFull, last));
         }
-        bail!(Problem::new(ProblemCode::ConversionFailed, last));
+        // It refuses to run with missing or foreign libraries.
+        bail!(diagnose(&last).unwrap_or_else(|| Problem::new(ProblemCode::ConversionFailed, last)));
     }
     Ok(())
 }

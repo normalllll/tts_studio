@@ -31,8 +31,6 @@ TTS Studio 是 Windows 上的语音合成软件：用你训练的 LoRA 模型，
 |---|---|
 | `tts-studio-<version>-windows-x64-cuda.zip` | 带 NVIDIA GPU 引擎的完整程序。有受支持的 NVIDIA 显卡时选它。 |
 | `tts-studio-<version>-windows-x64-cpu.zip` | 只用 CPU 的完整程序。慢得多，但任何机器都能运行。 |
-| `tts-studio-convert-<version>-windows-x64.zip` | 单独的模型转换工具，用于在另一台 Windows 机器上转换你自己的权重。程序包的 `tool/convert/` 里已经带有它。 |
-| `tts-studio-convert-<version>-linux-x64.tar.gz` | Linux x64 的模型转换工具，例如放在训练 LoRA 的机器上使用。 |
 
 - Windows 10 或 11，x64。
 - CUDA 包：计算能力 7.5 或更高的 NVIDIA 显卡（GeForce RTX 20 系、GTX 16 系及更新的型号），驱动 580 或更新。包内带有 CUDA 运行库，不需要安装 CUDA Toolkit。
@@ -73,7 +71,7 @@ TTS Studio 是 Windows 上的语音合成软件：用你训练的 LoRA 模型，
 
 ## 使用自己的模型文件
 
-已经有 GGUF 模型文件时，在「模型」页的「使用已有的模型文件」里选择它。「模型」页没有提供的权重，例如你自己完整微调的模型，用[转换工具](tool/convert/README_zh.md)转换。它在命令行里运行，也有 Linux 版，需要 Python；只有 IndexTTS 和 Irodori-TTS 的转换还需要 PyTorch，Qwen3-TTS 不需要。
+已经有 GGUF 模型文件时，在「模型」页的「使用已有的模型文件」里选择它。「模型」页没有提供的权重，例如你自己完整微调的模型，用 TTS Studio 工具箱转换。它是单独下载的命令行工具，自带 Python，不需要 PyTorch；编写 Python 引擎的 SDK 也在里面。
 
 ## 给脚本和 Agent 使用
 
@@ -82,7 +80,7 @@ TTS Studio 是 Windows 上的语音合成软件：用你训练的 LoRA 模型，
 
 ## 从源码构建
 
-[docs/building_zh.md](docs/building_zh.md) 列出了构建程序、引擎、转换工具和发布包所需的环境和命令。
+[docs/building_zh.md](docs/building_zh.md) 列出了构建程序、引擎和发布包所需的环境和命令。
 
 ## 更多文档
 

@@ -31,8 +31,6 @@ Get the files from the GitHub [release page](https://github.com/normalllll/tts_s
 |---|---|
 | `tts-studio-<version>-windows-x64-cuda.zip` | The application with NVIDIA GPU engines. Pick this if you have a supported NVIDIA GPU. |
 | `tts-studio-<version>-windows-x64-cpu.zip` | The application with CPU-only engines. Much slower, works on any machine. |
-| `tts-studio-convert-<version>-windows-x64.zip` | The model converter alone, for converting your own weights on another Windows machine. The application packages already contain it in `tool/convert/`. |
-| `tts-studio-convert-<version>-linux-x64.tar.gz` | The model converter for Linux x64, for example on a machine where you train LoRAs. |
 
 - Windows 10 or 11, x64.
 - CUDA package: an NVIDIA GPU of compute capability 7.5 or newer (GeForce RTX 20 series, GTX 16 series, or newer) with driver 580 or newer. The package carries the CUDA runtime libraries; no CUDA Toolkit is needed.
@@ -73,7 +71,7 @@ To upgrade, unzip the new package over the old folder and keep `user/`, `library
 
 ## Your own model files
 
-A model you already have as a GGUF file is chosen under "Use a model file you have" on the Models page. To convert weights that the page does not offer, such as your own full fine-tune, use the [converter](tool/convert/README.md). It runs on the command line, also on Linux, and needs Python; only the IndexTTS and Irodori-TTS conversions need PyTorch as well, the Qwen3-TTS one does not.
+A model you already have as a GGUF file is chosen under "Use a model file you have" on the Models page. To convert weights that the page does not offer, such as your own full fine-tune, use TTS Studio Tools, a separate download for the command line. It brings its own Python and needs no PyTorch. It also has the SDK for writing engines in Python.
 
 ## Scripts and agents
 
@@ -82,7 +80,7 @@ A model you already have as a GGUF file is chosen under "Use a model file you ha
 
 ## Build from source
 
-[docs/building.md](docs/building.md) lists the prerequisites and the commands for building the application, the engines, the converter and the release packages.
+[docs/building.md](docs/building.md) lists the prerequisites and the commands for building the application, the engines and the release packages.
 
 ## More documentation
 

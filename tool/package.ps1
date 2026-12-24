@@ -1,14 +1,13 @@
 #requires -Version 7
 <#
 .SYNOPSIS
-Builds the portable Windows packages and the model converter package.
+Builds the portable Windows packages.
 
 .DESCRIPTION
 Run it from a Visual Studio Developer PowerShell with Flutter, Rust, CMake, Ninja and git on PATH
 (and the CUDA Toolkit for -Variant all). It writes
   tts-studio-<version>-windows-x64-cuda.zip      (-Variant all)
   tts-studio-<version>-windows-x64-cpu.zip
-  tts-studio-convert-<version>-windows-x64.zip
 to -OutDir. Both application packages come from one build: the CPU package is the CUDA package
 without ggml-cuda.dll and the two cuBLAS files. They are built without the Jianying injector.
 The engines are built for generic x86-64 with AVX2 so the packages run on other machines.
@@ -33,8 +32,6 @@ param(
     [string]$CudaRoot = $env:CUDA_PATH,
     [ValidateRange(1, 64)]
     [int]$Jobs = 8,
-    # Interpreter that runs tool/convert/package.py; any Python 3.10 or newer.
-    [string]$Python,
     # Keep the staging folder next to the archives.
     [switch]$KeepStaging,
     # Upload the application packages to the existing GitHub release with this tag (v<version>).
@@ -77,16 +74,6 @@ if ($Variant -eq 'all') {
         throw 'No CUDA Toolkit: pass -CudaRoot or set CUDA_PATH to a folder with bin/nvcc.exe'
     }
 }
-if (-not $Python) {
-    foreach ($candidate in 'python', 'python3', 'py') {
-        $command = Get-Command $candidate -ErrorAction SilentlyContinue
-        if (-not $command) { continue }
-        & $command.Source -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>$null
-        if ($LASTEXITCODE -eq 0) { $Python = $command.Source; break }
-    }
-    if (-not $Python) { throw 'No Python 3.10 or newer found; pass -Python' }
-}
-
 $OutDir = [IO.Path]::GetFullPath($OutDir, (Get-Location).ProviderPath)
 $work = Join-Path $OutDir 'work'
 $stage = Join-Path $work 'package'
@@ -121,18 +108,6 @@ if ($Variant -eq 'all') {
 }
 & (Join-Path $studioDir 'engines/build.ps1') -InstallDir $engineDir @engineOptions
 
-# Model converter, in the layout of its own package.
-$converterBuild = Join-Path $work 'converter-build'
-Invoke-Native 'build.py' $Python (Join-Path $studioDir 'tool/convert/build.py') $converterBuild --jobs $Jobs
-Invoke-Native 'package.py' $Python (Join-Path $studioDir 'tool/convert/package.py') `
-    --converter-dir $converterBuild --version $Version --platform windows-x64 --out $OutDir
-$converterZip = Join-Path $OutDir "tts-studio-convert-$Version-windows-x64.zip"
-$converterExtract = Join-Path $work 'converter'
-Expand-Archive -LiteralPath $converterZip -DestinationPath $converterExtract
-New-Item -ItemType Directory -Force (Join-Path $stage 'tool') | Out-Null
-Move-Item -LiteralPath (Get-ChildItem -LiteralPath $converterExtract -Directory | Select-Object -First 1).FullName `
-    -Destination (Join-Path $stage 'tool/convert')
-
 # Assemble the rest of the package.
 $release = Join-Path $studioDir 'build/windows/x64/runner/Release'
 Copy-Item -Path (Join-Path $release '*') -Destination $stage -Recurse -Force
@@ -161,9 +136,9 @@ New-Item -ItemType Directory -Force (Join-Path $stage 'models'), (Join-Path $sta
 $runtimeFolders = @($stage) + @(Get-ChildItem -LiteralPath (Join-Path $stage 'bin') -Directory | ForEach-Object FullName)
 foreach ($folder in $runtimeFolders) { Copy-MsvcRuntime $folder }
 
-# Installing Irodori-TTS models in the application runs the converter's writer.
-if (-not (Test-Path -LiteralPath (Join-Path $stage 'tool/convert/audiocpp_gguf.exe'))) {
-    throw 'The package lacks tool/convert/audiocpp_gguf.exe'
+# The application itself runs these.
+foreach ($program in 'qwen3tts.exe', 'audiocpp_gguf.exe') {
+    if (-not (Test-Path -LiteralPath (Join-Path $engineDir $program))) { throw "The package lacks bin/engines/$program" }
 }
 
 # Every dependency of every executable and library must sit beside it; only Windows itself and the
@@ -216,6 +191,7 @@ function New-Package([string]$kind) {
             throw "$($program.Name) does not find the libraries of the $kind package: $found"
         }
     }
+    & (Join-Path $PSScriptRoot 'check-package.ps1') $stage
     $name = "tts-studio-$Version-windows-x64-$kind"
     $folder = Join-Path $work $name
     $archive = Join-Path $OutDir "$name.zip"

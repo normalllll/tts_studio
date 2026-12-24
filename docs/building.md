@@ -14,7 +14,7 @@ This page builds TTS Studio on Windows x64 from source. Release packages are pro
 | PowerShell | 7 or newer |
 | Git | With submodule support |
 | CUDA Toolkit | 13, only for CUDA engines; `CUDA_PATH` points at it, or pass `-CudaRoot` |
-| Python | 3.10 or newer, for `tool/package.ps1` and the converter |
+| Python | 3.10 or newer, for the checks and the other scripts in `tool/`; building and packaging do not need it |
 
 Run the engine and packaging scripts from a Visual Studio Developer PowerShell (`Launch-VsDevShell.ps1 -Arch amd64 -HostArch amd64`) so the MSVC tools are on `PATH`.
 
@@ -58,12 +58,11 @@ python tool/check.py
 | `bridge` | `rust/src/api/`, the generated bridge files, `flutter_rust_bridge.yaml`, `pubspec.yaml` | `flutter_rust_bridge_codegen generate`, then fails if the generated files differ. Also runs `rust` and `flutter`. |
 | `rust` | `rust/`, engine `engine.json` and `params.json` manifests | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` |
 | `flutter` | `lib/`, `test/`, `assets/`, `hook/`, `windows/`, `pubspec.yaml` and the analysis and build configuration | `flutter analyze` and `flutter test`; the translations are regenerated and compared first when `lib/intl/` changed |
-| `converter` | `tool/convert/` except `build.py` | `py_compile` and `convert.py --help`; needs no compiler or submodule |
-| `converter-native` | `tool/convert/build.py`, `.gitmodules`, `third_party/audio.cpp` | builds the native writer and smoke-tests it. Also runs `converter`. |
 | `engines` | engine sources, `engines/CMakeLists.txt`, `engines/build.ps1`, `engines/common/`, `engines/audio-cpp.ps1`, `tool/msvc.ps1`, `.gitmodules`, `third_party/audio.cpp` | CPU build of the engine programs (Windows only) |
 | `docs` | `*.md` | `tool/ci/check_doc_pairs.py` |
 | `icons` | `tool/icon_font/`, `tool/generate_ui_icons.py` | `py_compile` of `tool/generate_ui_icons.py`, then the icon font generator's tests, with the interpreter in `tool/icon_font/.venv`; skipped when that environment does not exist |
-| `package` | `tool/package.ps1` | nothing locally; verified by the release workflow |
+| `scripts` | `tool/*.py` | `py_compile` |
+| `package` | `tool/package.ps1`, `tool/check-package.ps1` | nothing locally; verified by the release workflow |
 
 A change to the check script, either workflow or the CI actions, or to a file that no rule covers, runs every group. Dart tests use a mock bridge, so the Rust library is not built for them unless Rust or `hook/` changed. If the changed files cannot be determined (no upstream branch and no `origin/main`, or shallow history), every group runs. Engine builds reuse `build/<engine>/` and `build/soxr/`, so unchanged sources are not compiled again.
 
@@ -106,7 +105,7 @@ A missing translation falls back to English. Engine names, descriptions and para
 
 ## Build the engines
 
-`engines/build.ps1` builds the programs `qwen3tts`, `indextts` and `irodori` (which also runs `irodori-v5`) and the libraries they share: ggml with its CPU and CUDA backends, cuBLAS and libsoxr. It uses CMake and Ninja against the `third_party/audio.cpp` submodule and installs everything into `bin/engines/`.
+`engines/build.ps1` builds the programs `qwen3tts`, `indextts` and `irodori` (which also runs `irodori-v5`), `speech-check`, the GGUF writer `audiocpp_gguf` that installs Irodori-TTS models, and the libraries they share: ggml with its CPU and CUDA backends, cuBLAS and libsoxr. It uses CMake and Ninja against the `third_party/audio.cpp` submodule and installs everything into `bin/engines/`.
 
 ```powershell
 ./engines/build.ps1
@@ -130,10 +129,6 @@ A CUDA build also runs on the CPU. Without `ggml-cuda.dll`, `cublas64_13.dll` an
 
 If the submodule is checked out at a different commit than the repository records, the script builds it as it is and warns.
 
-## Build the model converter
-
-`python tool/convert/build.py tool/convert` builds the native `audiocpp_gguf` writer (needs CMake, Ninja and a C++17 compiler; on Windows it finds Visual Studio itself) next to `convert.py`. Usage is in [tool/convert/README.md](../tool/convert/README.md).
-
 ## Release packages
 
 ```powershell
@@ -141,13 +136,12 @@ If the submodule is checked out at a different commit than the repository record
 ./tool/package.ps1 -Variant all
 ```
 
-The script builds the application, `studio-server`, `studio-mcp`, the engine programs and the converter, copies the MSVC runtime beside every executable, checks with `dumpbin` that every dependency is in the package (only Windows system libraries and the NVIDIA driver may be missing), lets the engine programs verify their libraries, and writes these archives to `build/package/`:
+The script builds the application, `studio-server`, `studio-mcp`, and the engine programs, copies the MSVC runtime beside every executable, checks with `dumpbin` that every dependency is in the package (only Windows system libraries and the NVIDIA driver may be missing), lets the engine programs verify their libraries, checks that the package contains no Python (`tool/check-package.ps1`), and writes these archives to `build/package/`:
 
 - `tts-studio-<version>-windows-x64-cpu.zip`
 - `tts-studio-<version>-windows-x64-cuda.zip` (`-Variant all`)
-- `tts-studio-convert-<version>-windows-x64.zip`
 
-Options include `-Version` (default: from `pubspec.yaml`), `-OutDir`, `-CudaArchitectures` (default `75;80;86;89;120`), `-CudaRoot`, `-Jobs`, `-Python` and `-KeepStaging`. Engines are built with `-PortableCpu`. `-Variant all` needs the CUDA Toolkit and makes both packages from one build; they differ only by the three CUDA files. Compiling the CUDA kernels takes most of its time. CI runs the same script; see [release.md](release.md).
+Options include `-Version` (default: from `pubspec.yaml`), `-OutDir`, `-CudaArchitectures` (default `75;80;86;89;120`), `-CudaRoot`, `-Jobs` and `-KeepStaging`. Engines are built with `-PortableCpu`. `-Variant all` needs the CUDA Toolkit and makes both packages from one build; they differ only by the three CUDA files. Compiling the CUDA kernels takes most of its time. CI runs the same script; see [release.md](release.md).
 
 ## Jianying injector
 

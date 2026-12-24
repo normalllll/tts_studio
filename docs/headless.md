@@ -17,13 +17,12 @@ Windows x64 only. Choose the CUDA package for an NVIDIA GPU, or the CPU package 
 | `models/` | Where the GGUF models go. Empty in the package. |
 | `library/` | The asset library: LoRAs, reference audio ([assets.md](assets.md)). |
 | `user/` | `settings.json` and the synthesis outputs. |
-| `tool/convert/` | The model converter. |
 
 `tts_studio.exe` and its DLLs and `data/` folder belong to the window and can be ignored.
 
 ## Set up the models
 
-The engines load GGUF files. The easiest way to get them is the Models page of the window, on this or another machine; copy the files from its `models/` folder. Without the window, create them from the original weights with the converter in `tool/convert/`. Run it from the Studio folder so the output lands in `models/`; the command lines, the downloads each model needs and the Python requirements are in [tool/convert/README.md](../tool/convert/README.md).
+The engines load GGUF files. The easiest way to get them is the Models page of the window, on this or another machine; copy the files from its `models/` folder. Without the window, create them from the original weights with TTS Studio Tools, a separate package for the command line. Its README has the command lines and the downloads each model needs. Run it in the Studio folder so the output lands in `models/`.
 
 Each engine reads this file by default (relative paths resolve against the Studio folder):
 
@@ -190,7 +189,7 @@ A failed request returns a non-2xx status with a JSON body that names the fix. T
 
 ## Assets
 
-Without the window, put each asset folder into `library/` (the `asset_dir` setting) by hand: one subfolder per asset, holding `asset.json` and its files. The folder name is the asset id and may contain only ASCII letters, digits, `-` and `_`. The format, the kinds and how to write `asset.json` are in [assets.md](assets.md). `tool/convert/export_voice.py` writes a trained Qwen3 LoRA in this format.
+Without the window, put each asset folder into `library/` (the `asset_dir` setting) by hand: one subfolder per asset, holding `asset.json` and its files. The folder name is the asset id and may contain only ASCII letters, digits, `-` and `_`. The format, the kinds and how to write `asset.json` are in [assets.md](assets.md). `export-voice` of TTS Studio Tools writes a trained Qwen3 LoRA in this format.
 
 `GET /assets` lists the assets with their `id`, `kind`, `name`, `base_model` and `path`. Pass `engine=<id>` for a running engine to get only the assets that it accepts. A request refers to an asset by that `path`: put it into the engine's asset parameter, for example `"params": {"reference": "<path>"}` or `"lora": "<path>"`. The parameters an engine takes, and the asset kinds each accepts, are in [agents.md](agents.md#loras-and-reference-audio). A `reference` parameter also accepts the absolute path of a WAV file.
 

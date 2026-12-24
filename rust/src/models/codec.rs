@@ -1,6 +1,6 @@
 //! Turns the published Irodori codec weights into safetensors. The PyTorch
 //! file is identified by its SHA-256 and read through an index of where its
-//! tensors lie (written by tool/convert/codec_index.py), so its pickle is
+//! tensors lie (written by tool/codec_index.py), so its pickle is
 //! never interpreted.
 
 use crate::{

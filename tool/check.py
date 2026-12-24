@@ -30,8 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = os.name == "nt"
 
-GROUPS = ["bridge", "rust", "flutter", "converter", "converter-native", "engines", "docs",
-          "icons", "package"]
+GROUPS = ["bridge", "rust", "flutter", "engines", "docs", "icons", "scripts", "package"]
 
 # Path rules, matched in this order; a file may hit several groups. `**` crosses folders, `*` does
 # not; a pattern starting with `!` removes matching files from its group. `all` is not a check of
@@ -43,16 +42,14 @@ RULES: list[tuple[str, list[str]]] = [
     ("rust", ["rust/**", "engines/*/engine.json", "engines/*/params.json", "engines/irodori-v5/**"]),
     ("flutter", ["lib/**", "test/**", "assets/**", "hook/**", "windows/**", "pubspec.yaml",
                  "analysis_options.yaml", "build.yaml", "tool/automation_entry.dart"]),
-    # The Python converter needs no compiler; building audiocpp_gguf is the native group.
-    ("converter", ["tool/convert/**", "!tool/convert/build.py"]),
-    ("converter-native", ["tool/convert/build.py", ".gitmodules", "third_party/audio.cpp"]),
     # Engine builds depend on sources and build files only.
     ("engines", ["engines/**/*.cpp", "engines/**/*.h", "engines/CMakeLists.txt",
                  "engines/build.ps1", "engines/common/**", "engines/audio-cpp.ps1",
                  "tool/msvc.ps1", "third_party/audio.cpp", ".gitmodules"]),
     ("docs", ["**/*.md"]),
     ("icons", ["tool/icon_font/**", "tool/generate_ui_icons.py"]),
-    ("package", ["tool/package.ps1"]),
+    ("scripts", ["tool/*.py"]),
+    ("package", ["tool/package.ps1", "tool/check-package.ps1"]),
     ("all", ["tool/check.py", ".github/workflows/check.yml", ".github/workflows/release.yml",
              ".github/actions/**", "tool/ci/**"]),
 ]
@@ -60,9 +57,8 @@ RULES: list[tuple[str, list[str]]] = [
 # Files that need no check.
 IGNORED = [".gitignore", ".gitattributes", ".metadata", "tool/icons/**"]
 
-# A bridge change implies the Rust and Flutter checks; a native converter change also runs the
-# Python checks.
-IMPLIES = {"bridge": ["rust", "flutter"], "converter-native": ["converter"]}
+# A bridge change implies the Rust and Flutter checks.
+IMPLIES = {"bridge": ["rust", "flutter"]}
 
 
 def glob_regex(pattern: str) -> re.Pattern[str]:
@@ -369,20 +365,6 @@ def check_flutter(plan: Plan) -> None:
         raise Failure("; ".join(failures))
 
 
-def check_converter(plan: Plan) -> None:
-    files = sorted((ROOT / "tool/convert").glob("*.py"))
-    run([sys.executable, "-m", "py_compile", *(f.relative_to(ROOT).as_posix() for f in files)])
-    run([sys.executable, "tool/convert/convert.py", "--help"])
-
-
-def check_converter_native(plan: Plan) -> None:
-    out = "build/convert-out"
-    run([sys.executable, "tool/convert/build.py", out])
-    exe = f"{out}/audiocpp_gguf" + (".exe" if WINDOWS else "")
-    run([exe, "--help"])
-    run([sys.executable, "tool/convert/convert.py", "--converter", exe, "--help"])
-
-
 def check_engines(plan: Plan) -> None:
     if not WINDOWS:
         raise Skip("the engine build script is a PowerShell script for Windows")
@@ -408,6 +390,11 @@ def check_icons(plan: Plan) -> None:
     run([str(python), "-m", "unittest", "discover", "-s", "tool/icon_font"])
 
 
+def check_scripts(plan: Plan) -> None:
+    files = sorted((ROOT / "tool").glob("*.py"))
+    run([sys.executable, "-m", "py_compile", *(f.relative_to(ROOT).as_posix() for f in files)])
+
+
 def check_package(plan: Plan) -> None:
     say("Packaging is verified by the release workflow, or locally with "
         "`pwsh tool/package.ps1 -Variant cpu`.")
@@ -418,11 +405,10 @@ RUNNERS = {
     "bridge": check_bridge,
     "rust": check_rust,
     "flutter": check_flutter,
-    "converter": check_converter,
-    "converter-native": check_converter_native,
     "engines": check_engines,
     "docs": check_docs,
     "icons": check_icons,
+    "scripts": check_scripts,
     "package": check_package,
 }
 

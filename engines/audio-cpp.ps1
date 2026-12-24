@@ -1,4 +1,4 @@
-# Dot-sourced by the engine build and conversion scripts.
+# Dot-sourced by the engine build script.
 
 # The audio.cpp submodule, fetched on first use. A checkout at a commit other
 # than the recorded one is used as it is, with a warning, so work in progress

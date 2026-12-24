@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the tensor index Studio uses to read the Irodori codec weights without PyTorch.
 
-  python tool/convert/codec_index.py <weights.pth> rust/src/models/codec.json
+  python tool/codec_index.py <weights.pth> rust/src/models/codec.json
 
 Studio converts one published file, identified by its SHA-256. The index lists where each tensor
 lies in it, so the conversion copies byte ranges and never interprets the pickle. Run this again

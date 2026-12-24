@@ -70,7 +70,7 @@ runs:
         echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
         echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
         echo "SCCACHE_GHA_VERSION=tts-studio-v1-${{ inputs.platform }}" >> "$GITHUB_ENV"
-        # CMake builds of the engines and the converter go through the same cache.
+        # CMake builds of the engines go through the same cache.
         echo "CMAKE_C_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"
         echo "CMAKE_CXX_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"
 

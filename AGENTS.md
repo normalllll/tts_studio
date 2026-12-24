@@ -1,6 +1,6 @@
 # Agent instructions
 
-TTS Studio is a Windows desktop app: a Flutter UI (`lib/`), a Rust core (`rust/`) joined to it by flutter_rust_bridge, and C++ inference engines (`engines/`) built from the `third_party/audio.cpp` submodule. The Python converter in `tool/convert/` also builds on Linux.
+TTS Studio is a Windows desktop app: a Flutter UI (`lib/`), a Rust core (`rust/`) joined to it by flutter_rust_bridge, and C++ inference engines (`engines/`) built from the `third_party/audio.cpp` submodule. The application contains and runs no Python; the Python scripts in `tool/` serve development.
 
 ## Checks
 

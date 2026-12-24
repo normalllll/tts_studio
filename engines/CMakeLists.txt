@@ -84,6 +84,17 @@ endforeach()
 target_sources(qwen3tts PRIVATE qwen3tts/speaker.cpp)
 studio_program(speech-check speech-check/main.cpp)
 
+# audio.cpp's own GGUF writer behind the check of the libraries. audio.cpp has a target and an output
+# file of the same name.
+add_library(gguf_tool OBJECT "${AUDIOCPP_SOURCE_DIR}/app/gguf/main.cpp")
+target_compile_features(gguf_tool PRIVATE cxx_std_17)
+target_compile_definitions(gguf_tool PRIVATE main=audiocpp_gguf_main)
+target_include_directories(gguf_tool PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/audiocpp/generated")
+target_link_libraries(gguf_tool PRIVATE engine_runtime)
+studio_program(gguf_writer gguf/main.cpp $<TARGET_OBJECTS:gguf_tool>)
+set_target_properties(gguf_writer PROPERTIES OUTPUT_NAME audiocpp_gguf
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/gguf")
+
 foreach(target IN LISTS library_targets)
     install(FILES "$<TARGET_FILE:${target}>" DESTINATION .)
 endforeach()

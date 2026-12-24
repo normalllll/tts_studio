@@ -2,7 +2,7 @@
 
 [简体中文](engines_zh.md)
 
-The four built-in engines are independent C++ programs built on audio.cpp (GGML) and need no Python at run time. The programs and the libraries they share are in `bin/engines/`; each engine still runs in a process of its own. Each one loads a single-file GGUF model in native precision, installed on the Models page or created with the [converter](../tool/convert/README.md). The engine's launch settings (model file, device, precision) are edited on the Engines page before starting it. Parameters are declared by the engines themselves, so this page describes behavior rather than listing them.
+The four built-in engines are independent C++ programs built on audio.cpp (GGML) and need no Python at run time. The programs and the libraries they share are in `bin/engines/`; each engine still runs in a process of its own. Each one loads a single-file GGUF model in native precision, installed on the Models page or created with TTS Studio Tools. The engine's launch settings (model file, device, precision) are edited on the Engines page before starting it. Parameters are declared by the engines themselves, so this page describes behavior rather than listing them.
 
 Engines read reference audio, LoRAs and other user files as library assets ([asset format](assets.md)). An asset whose kind, family or base model does not match the engine is rejected with an explanation. Parameters that accept reference audio also accept a plain WAV file.
 

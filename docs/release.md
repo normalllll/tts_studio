@@ -12,12 +12,11 @@ Two GitHub Actions workflows live in `.github/workflows/`.
 |---|---|---|
 | `rust` | `windows-2025` | `rust`, plus the bridge code generation check when the bridge changed. Rust build output is cached with `Swatinem/rust-cache`; the code generator is installed at the version pinned in `pubspec.yaml`. |
 | `flutter` | `windows-2025` | `flutter`. Rust compilation goes through sccache. |
-| `converter-linux` | hosted Ubuntu | `converter-native`. Compilation goes through sccache. |
 | `engines` | `windows-2025` | `engines`, under the Visual Studio developer shell. Compilation goes through sccache. |
 | `docs` | hosted Ubuntu | `docs` |
-| `tools` | hosted Ubuntu | `sdk`, `icons` and `converter`; no submodules or compiler. The icon tests run only where `tool/icon_font/.venv` exists, so they are skipped here. |
+| `tools` | hosted Ubuntu | `icons` and `scripts`; no submodules or compiler. The icon tests run only where `tool/icon_font/.venv` exists, so they are skipped here. |
 
-Only the converter and engine jobs check out submodules. sccache is keyed by file content, so unchanged `audio.cpp` sources are cache hits in a fresh checkout. If the base commit is unknown, every group runs.
+Only the engine job checks out submodules. sccache is keyed by file content, so unchanged `audio.cpp` sources are cache hits in a fresh checkout. If the base commit is unknown, every group runs.
 
 ## Release workflow
 
@@ -26,9 +25,8 @@ Only the converter and engine jobs check out submodules. sccache is keyed by fil
 | Job | Runner | Output |
 |---|---|---|
 | `validate` | hosted Ubuntu | The version `x.y.z` taken from the `x.y.z+n` in `pubspec.yaml`. For a tag push the tag must be `v` plus the full pubspec version. |
-| `build-windows-cpu` | hosted `windows-2025` | `tts-studio-<x.y.z>-windows-x64-cpu.zip` and `tts-studio-convert-<x.y.z>-windows-x64.zip`, both from `tool/package.ps1 -Variant cpu`. |
-| `build-convert-linux` | hosted Ubuntu | `tts-studio-convert-<x.y.z>-linux-x64.tar.gz`, built with `tool/convert/build.py` and `tool/convert/package.py`. The job extracts the archive and runs `audiocpp_gguf --help` and `convert.py --help` from it. |
-| `publish` | hosted Ubuntu | Runs only for a tag push, or a dispatch on a tag with `publish_release` set. Checks that all three assets exist and are non-empty, then creates a **draft** GitHub Release with them. The CUDA package is added to the draft afterwards, together with the CPU package of the same build (see below). |
+| `build-windows-cpu` | hosted `windows-2025` | `tts-studio-<x.y.z>-windows-x64-cpu.zip`, from `tool/package.ps1 -Variant cpu`. |
+| `publish` | hosted Ubuntu | Runs only for a tag push, or a dispatch on a tag with `publish_release` set. Checks that the package exists and is not empty, then creates a **draft** GitHub Release with it. The CUDA package is added to the draft afterwards, together with the CPU package of the same build (see below). |
 
 The release body is `docs/release-notes/<x.y.z>.md` when that file exists, otherwise a one-line placeholder. Releases are always created as drafts and published by hand.
 
@@ -41,7 +39,7 @@ The workflows check out with `submodules: recursive`; the relative submodule URL
 3. Commit and push to `main`; wait for the check workflow to pass.
 4. Tag the commit `vx.y.z` and push the tag.
 5. When the workflow is done, build and upload the application packages as described under "Application packages".
-6. Open the draft release, check the four assets and the notes, and publish it.
+6. Open the draft release, check the two packages and the notes, and publish it.
 
 To rehearse without tagging, run the release workflow from the Actions tab or with `gh workflow run release.yml -f publish_release=false`.
 
@@ -62,7 +60,6 @@ Run it in a Visual Studio Developer PowerShell. The machine needs:
 - Flutter at the version pinned in `.github/actions/setup/action.yml`
 - Rust (`rustup` and `cargo`); `rustup` fetches the toolchain named in `rust/rust-toolchain.toml`
 - `git`
-- Python 3.10 or newer
 - the GitHub CLI `gh`, signed in with write access to the repository
 
-With `-ReleaseTag`, `tool/package.ps1` refuses to start unless HEAD is the commit of the tag, no tracked file is modified, the tag equals `v` plus the full pubspec version, and a GitHub release with that tag exists. It builds as usual, then uploads `tts-studio-<x.y.z>-windows-x64-cuda.zip` and `tts-studio-<x.y.z>-windows-x64-cpu.zip` to that release, replacing assets of the same name. It refuses an archive over 2 GiB, the size limit of a release asset. The converter packages are not uploaded again; the workflow has attached them.
+With `-ReleaseTag`, `tool/package.ps1` refuses to start unless HEAD is the commit of the tag, no tracked file is modified, the tag equals `v` plus the full pubspec version, and a GitHub release with that tag exists. It builds as usual, then uploads `tts-studio-<x.y.z>-windows-x64-cuda.zip` and `tts-studio-<x.y.z>-windows-x64-cpu.zip` to that release, replacing assets of the same name. It refuses an archive over 2 GiB, the size limit of a release asset.

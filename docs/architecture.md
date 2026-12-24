@@ -35,7 +35,7 @@ The Studio folder holds `engines/`, `bin/` (engine programs), and the user data:
 | `bin/studio-server.rs` | Headless server |
 | `bin/studio-mcp.rs` | MCP server over stdio |
 
-The download list pins each file by revision, size and SHA-256, and every source must serve the same bytes. Hashing is the final check of a download; a file gets its final name only afterwards. The PyTorch codec of Irodori-TTS is identified by its SHA-256 and read through `codec.json`, an index of its tensors written by `tool/convert/codec_index.py`, so its pickle is never interpreted. Conversion then runs `tool/convert/audiocpp_gguf.exe`.
+The download list pins each file by revision, size and SHA-256, and every source must serve the same bytes. Hashing is the final check of a download; a file gets its final name only afterwards. The PyTorch codec of Irodori-TTS is identified by its SHA-256 and read through `codec.json`, an index of its tensors written by `tool/codec_index.py`, so its pickle is never interpreted. Conversion then runs `bin/engines/audiocpp_gguf.exe`.
 
 Background tasks (the gateway, process monitors, stream forwarders) run on the core's own tokio runtime, independent of the lifetime of any single FRB call. Engine state carries a generation number, so a start or monitor task that finishes late cannot overwrite the state of a newer run.
 

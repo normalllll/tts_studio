@@ -14,7 +14,7 @@
 | PowerShell | 7 或更高版本 |
 | Git | 需要支持子模块 |
 | CUDA Toolkit | 13，仅构建 CUDA 引擎时需要；用 `CUDA_PATH` 指向它，或传 `-CudaRoot` |
-| Python | 3.10 或更高版本，用于 `tool/package.ps1` 和转换工具 |
+| Python | 3.10 或更高版本，用于检查和 `tool/` 里的其他脚本；构建和打包不需要 |
 
 引擎和打包脚本要在 Visual Studio Developer PowerShell（`Launch-VsDevShell.ps1 -Arch amd64 -HostArch amd64`）里运行，这样 MSVC 工具才在 `PATH` 中。
 
@@ -58,12 +58,11 @@ python tool/check.py
 | `bridge` | `rust/src/api/`、生成的桥接文件、`flutter_rust_bridge.yaml`、`pubspec.yaml` | `flutter_rust_bridge_codegen generate`，生成文件与现有文件不同则失败。同时运行 `rust` 和 `flutter` |
 | `rust` | `rust/`、引擎的 `engine.json` 和 `params.json` 清单 | `cargo fmt --check`、`cargo clippy -D warnings`、`cargo test` |
 | `flutter` | `lib/`、`test/`、`assets/`、`hook/`、`windows/`、`pubspec.yaml` 及分析和构建配置 | `flutter analyze` 和 `flutter test`；`lib/intl/` 有改动时先重新生成翻译并比较 |
-| `converter` | `tool/convert/`（`build.py` 除外） | `py_compile` 和 `convert.py --help`；不需要编译器和子模块 |
-| `converter-native` | `tool/convert/build.py`、`.gitmodules`、`third_party/audio.cpp` | 构建原生写入器并做冒烟测试。同时运行 `converter` |
 | `engines` | 引擎源码、`engines/CMakeLists.txt`、`engines/build.ps1`、`engines/common/`、`engines/audio-cpp.ps1`、`tool/msvc.ps1`、`.gitmodules`、`third_party/audio.cpp` | 对引擎程序做 CPU 构建（仅 Windows） |
 | `docs` | `*.md` | `tool/ci/check_doc_pairs.py` |
 | `icons` | `tool/icon_font/`、`tool/generate_ui_icons.py` | 对 `tool/generate_ui_icons.py` 运行 `py_compile`，然后用 `tool/icon_font/.venv` 里的解释器运行图标字体生成器的测试；该环境不存在时跳过 |
-| `package` | `tool/package.ps1` | 本地不运行；由发布工作流验证 |
+| `scripts` | `tool/*.py` | `py_compile` |
+| `package` | `tool/package.ps1`、`tool/check-package.ps1` | 本地不运行；由发布工作流验证 |
 
 改动检查脚本、任一工作流或 CI actions，或没有任何规则覆盖的文件时，会运行所有组。Dart 测试使用模拟桥接，所以除非 Rust 或 `hook/` 有改动，否则不会为它们构建 Rust 库。无法确定改动的文件时（没有上游分支也没有 `origin/main`，或历史被截断），运行所有组。引擎构建复用 `build/<engine>/` 和 `build/soxr/`，没有变化的源码不会重新编译。
 
@@ -106,7 +105,7 @@ python tool/studio_benchmark.py VOICE_A VOICE_B REFERENCE.wav "TRANSCRIPT" --rel
 
 ## 构建引擎
 
-`engines/build.ps1` 构建 `qwen3tts`、`indextts`、`irodori`（也运行 `irodori-v5`）三个程序，以及它们共用的动态库：ggml 及其 CPU、CUDA 后端，cuBLAS 和 libsoxr。脚本用 CMake 和 Ninja 基于子模块 `third_party/audio.cpp` 构建，全部安装到 `bin/engines/`。
+`engines/build.ps1` 构建 `qwen3tts`、`indextts`、`irodori`（也运行 `irodori-v5`）三个引擎程序，质检程序 `speech-check`，安装 Irodori-TTS 时写出 GGUF 的 `audiocpp_gguf`，以及它们共用的动态库：ggml 及其 CPU、CUDA 后端，cuBLAS 和 libsoxr。脚本用 CMake 和 Ninja 基于子模块 `third_party/audio.cpp` 构建，全部安装到 `bin/engines/`。
 
 ```powershell
 ./engines/build.ps1
@@ -130,10 +129,6 @@ CUDA 构建也能用 CPU 运行。去掉 `ggml-cuda.dll`、`cublas64_13.dll` 和
 
 子模块不在仓库记录的提交上时，脚本照常构建并给出警告。
 
-## 构建模型转换工具
-
-`python tool/convert/build.py tool/convert` 会在 `convert.py` 旁边构建原生的 `audiocpp_gguf`（需要 CMake、Ninja 和支持 C++17 的编译器；Windows 上会自行找到 Visual Studio）。用法见 [tool/convert/README_zh.md](../tool/convert/README_zh.md)。
-
 ## 发布包
 
 ```powershell
@@ -141,13 +136,12 @@ CUDA 构建也能用 CPU 运行。去掉 `ggml-cuda.dll`、`cublas64_13.dll` 和
 ./tool/package.ps1 -Variant all
 ```
 
-脚本构建程序、`studio-server`、`studio-mcp`、引擎程序和转换工具，把 MSVC 运行库复制到每个可执行文件旁边，用 `dumpbin` 检查每个依赖都在包里（只允许缺少 Windows 系统库和 NVIDIA 驱动），让引擎程序校验各自的动态库，然后把下面的压缩包写到 `build/package/`：
+脚本构建程序、`studio-server`、`studio-mcp` 和引擎程序，把 MSVC 运行库复制到每个可执行文件旁边，用 `dumpbin` 检查每个依赖都在包里（只允许缺少 Windows 系统库和 NVIDIA 驱动），让引擎程序校验各自的动态库，检查包里没有 Python（`tool/check-package.ps1`），然后把下面的压缩包写到 `build/package/`：
 
 - `tts-studio-<version>-windows-x64-cpu.zip`
 - `tts-studio-<version>-windows-x64-cuda.zip`（`-Variant all`）
-- `tts-studio-convert-<version>-windows-x64.zip`
 
-可用选项有 `-Version`（默认取自 `pubspec.yaml`）、`-OutDir`、`-CudaArchitectures`（默认 `75;80;86;89;120`）、`-CudaRoot`、`-Jobs`、`-Python` 和 `-KeepStaging`。引擎使用 `-PortableCpu` 构建。`-Variant all` 需要 CUDA Toolkit，从同一次构建得到两个包，它们只差三个 CUDA 文件；大部分时间用于编译 CUDA 内核。CI 运行的是同一个脚本，见 [release_zh.md](release_zh.md)。
+可用选项有 `-Version`（默认取自 `pubspec.yaml`）、`-OutDir`、`-CudaArchitectures`（默认 `75;80;86;89;120`）、`-CudaRoot`、`-Jobs` 和 `-KeepStaging`。引擎使用 `-PortableCpu` 构建。`-Variant all` 需要 CUDA Toolkit，从同一次构建得到两个包，它们只差三个 CUDA 文件；大部分时间用于编译 CUDA 内核。CI 运行的是同一个脚本，见 [release_zh.md](release_zh.md)。
 
 ## 剪映注入器
 

@@ -147,10 +147,7 @@ impl Folders {
         let studio = settings::studio_dir();
         Self {
             models: studio.join("models"),
-            converter: studio
-                .join("tool")
-                .join("convert")
-                .join(format!("audiocpp_gguf{}", std::env::consts::EXE_SUFFIX)),
+            converter: settings::engine_program("audiocpp_gguf"),
         }
     }
     fn target(&self, model: &Model) -> PathBuf {

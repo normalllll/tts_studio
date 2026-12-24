@@ -35,7 +35,7 @@ Studio 文件夹里有 `engines/`、`bin/`（引擎程序），以及用户数�
 | `bin/studio-server.rs` | 无头服务器 |
 | `bin/studio-mcp.rs` | 基于 stdio 的 MCP 服务器 |
 
-下载清单固定了每个文件的版本、大小和 SHA-256，所有下载源必须提供相同的内容。下载的最后一步是校验哈希，通过后文件才得到正式名称。Irodori-TTS 的 PyTorch 编解码器按 SHA-256 识别，再按 `codec.json` 读取；它是 `tool/convert/codec_index.py` 写出的张量索引，所以不会解释其中的 pickle。转换随后运行 `tool/convert/audiocpp_gguf.exe`。
+下载清单固定了每个文件的版本、大小和 SHA-256，所有下载源必须提供相同的内容。下载的最后一步是校验哈希，通过后文件才得到正式名称。Irodori-TTS 的 PyTorch 编解码器按 SHA-256 识别，再按 `codec.json` 读取；它是 `tool/codec_index.py` 写出的张量索引，所以不会解释其中的 pickle。转换随后运行 `bin/engines/audiocpp_gguf.exe`。
 
 后台任务（网关、进程监控、流转发）都运行在核心自己的 tokio runtime 上，不受单次 FRB 调用生命周期的影响。引擎状态带有 generation 编号：旧的启动或监控任务完成得晚时，不会覆盖新一轮运行的状态。
 

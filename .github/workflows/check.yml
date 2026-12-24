@@ -24,11 +24,10 @@ jobs:
       bridge: ${{ steps.plan.outputs.bridge }}
       rust: ${{ steps.plan.outputs.rust }}
       flutter: ${{ steps.plan.outputs.flutter }}
-      converter: ${{ steps.plan.outputs.converter }}
-      converter-native: ${{ steps.plan.outputs.converter-native }}
       engines: ${{ steps.plan.outputs.engines }}
       docs: ${{ steps.plan.outputs.docs }}
       icons: ${{ steps.plan.outputs.icons }}
+      scripts: ${{ steps.plan.outputs.scripts }}
       scope: ${{ steps.plan.outputs.scope }}
     steps:
       - uses: actions/checkout@v6
@@ -137,30 +136,6 @@ jobs:
       - name: Run Flutter checks
         run: python tool/check.py --only flutter ${{ needs.changes.outputs.scope }}
 
-  converter-linux:
-    name: Converter (Linux)
-    needs: changes
-    if: needs.changes.outputs.converter-native == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          submodules: recursive
-
-      - name: Install build tools
-        run: sudo apt-get install -y ninja-build
-
-      - name: Cache C++ compilation
-        uses: ./.github/actions/cmake-cache
-        with:
-          platform: ubuntu-converter
-
-      - name: Run native converter checks
-        run: python3 tool/check.py --only converter-native ${{ needs.changes.outputs.scope }}
-
   engines:
     name: Engines
     needs: changes
@@ -199,9 +174,9 @@ jobs:
         run: python3 tool/check.py --only docs ${{ needs.changes.outputs.scope }}
 
   tools:
-    name: Icon and converter tools
+    name: Icon tools and scripts
     needs: changes
-    if: needs.changes.outputs.icons == 'true' || needs.changes.outputs.converter == 'true'
+    if: needs.changes.outputs.icons == 'true' || needs.changes.outputs.scripts == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -210,5 +185,5 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Run icon and Python converter checks
-        run: python3 tool/check.py --only icons,converter ${{ needs.changes.outputs.scope }}
+      - name: Run icon and script checks
+        run: python3 tool/check.py --only icons,scripts ${{ needs.changes.outputs.scope }}

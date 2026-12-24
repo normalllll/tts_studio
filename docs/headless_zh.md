@@ -17,13 +17,12 @@
 | `models/` | 存放 GGUF 模型。安装包里是空的。 |
 | `library/` | 资产库：LoRA、参考音频（[assets_zh.md](assets_zh.md)）。 |
 | `user/` | `settings.json` 和合成输出。 |
-| `tool/convert/` | 模型转换工具。 |
 
 `tts_studio.exe` 及其 DLL 和 `data/` 文件夹属于窗口版，可以忽略。
 
 ## 准备模型
 
-引擎加载 GGUF 文件。最简单的办法是在本机或另一台机器的窗口里用「模型」页安装，再复制它 `models/` 里的文件。不用窗口时，用 `tool/convert/` 里的转换工具从原始权重生成。请在 Studio 文件夹里运行，输出才会落在 `models/`；命令行、各模型需要下载的内容和 Python 依赖见 [tool/convert/README_zh.md](../tool/convert/README_zh.md)。
+引擎加载 GGUF 文件。最简单的办法是在本机或另一台机器的窗口里用「模型」页安装，再复制它 `models/` 里的文件。不用窗口时，用 TTS Studio 工具箱从原始权重生成，它是单独下载的命令行工具。命令行和各模型需要下载的内容见它的 README。请在 Studio 文件夹里运行，输出才会落在 `models/`。
 
 每个引擎默认读取下面的文件（相对路径以 Studio 文件夹为基准）：
 
@@ -190,7 +189,7 @@ print(call_json("POST", "/engines/irodori-v5/stop"))
 
 ## 资产
 
-不开窗口时，手动把每个资产文件夹放进 `library/`（即 `asset_dir` 设置）：每个资产一个子文件夹，里面是 `asset.json` 和它的文件。文件夹名就是资产 id，只能包含 ASCII 字母、数字、`-` 和 `_`。格式、种类以及 `asset.json` 的写法见 [assets_zh.md](assets_zh.md)。`tool/convert/export_voice.py` 会把训练好的 Qwen3 音色按这个格式写出来。
+不开窗口时，手动把每个资产文件夹放进 `library/`（即 `asset_dir` 设置）：每个资产一个子文件夹，里面是 `asset.json` 和它的文件。文件夹名就是资产 id，只能包含 ASCII 字母、数字、`-` 和 `_`。格式、种类以及 `asset.json` 的写法见 [assets_zh.md](assets_zh.md)。TTS Studio 工具箱的 `export-voice` 会把训练好的 Qwen3 LoRA 按这个格式写出来。
 
 `GET /assets` 列出资产的 `id`、`kind`、`name`、`base_model` 和 `path`。对一个正在运行的引擎传 `engine=<id>`，只返回它接受的资产。请求通过这个 `path` 引用资产：把它放进引擎的资产参数，例如 `"params": {"reference": "<path>"}` 或 `"lora": "<path>"`。各引擎有哪些参数、每个参数接受哪些资产种类，见 [agents_zh.md](agents_zh.md#lora-与参考音频)。`reference` 参数也接受 WAV 文件的绝对路径。
 

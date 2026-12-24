@@ -12,4 +12,5 @@
 - 引擎程序现在都放在 `bin/engines/`，共用一份 CUDA 动态库，安装包和安装后的体积都小了很多。
 - 把这个版本解压覆盖到旧版本后，可以删除 `bin/qwen3tts/`、`bin/indextts/` 和 `bin/irodori/` 三个文件夹。它们已不再使用，CUDA 版中约占 2 GB。设置、LoRA 模型、参考音频、历史记录和底模都不在里面。
 - 从 CUDA 版换成 CPU 版时，请先删除 `bin/engines/` 再解压，否则旧版本的 CUDA 动态库会留在那里。
+- 软件里不再有 Python。命令行模型转换移到单独下载的 TTS Studio 工具箱，不再提供 `tts-studio-convert-*` 压缩包；「模型」页安装模型不受影响。旧版本留下的 `tool/` 文件夹可以删除。
 - 软件不再带 Python 引擎的 SDK。自己接入的 Python 引擎需要 `tts_studio_engine.py`：把它从 TTS Studio 工具箱的 `sdk/python/` 复制到引擎文件夹。缺少时，「引擎」页会说明放在哪里。旧版本留下的 `sdk/` 文件夹可以删除。
