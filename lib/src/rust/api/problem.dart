@@ -128,6 +128,9 @@ enum ProblemCode {
   engineMissing,
 
   /// The engine's process ended by itself.
+  /// An engine written in Python lacks the SDK file. `detail` is the folder
+  /// of the engine, where the file belongs.
+  engineSdkMissing,
   engineExited,
   engineTimeout,
 

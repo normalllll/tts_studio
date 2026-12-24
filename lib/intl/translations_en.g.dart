@@ -1379,6 +1379,10 @@ class Translations$problem$en {
   String get other =>
       'That did not work. Try again. If it keeps failing, open Logs at the bottom left for the details.';
 
+  /// en: 'This engine lacks tts_studio_engine.py. Copy it from the sdk/python folder of TTS Studio Tools to the engine's folder $detail, then start the engine again.'
+  String engineSdkMissing({required Object detail}) =>
+      'This engine lacks tts_studio_engine.py. Copy it from the sdk/python folder of TTS Studio Tools to the engine\'s folder ${detail}, then start the engine again.';
+
   /// en: 'Program files are incomplete: an engine is missing, possibly removed by antivirus software. Extract the package again. If it happens again, add the program folder to the antivirus exclusions.'
   String get engineMissing =>
       'Program files are incomplete: an engine is missing, possibly removed by antivirus software. Extract the package again. If it happens again, add the program folder to the antivirus exclusions.';
@@ -3558,6 +3562,9 @@ class Translations$engines$problem$en {
 
   /// en: 'Open program folder'
   String get openFolder => 'Open program folder';
+
+  /// en: 'Open engine folder'
+  String get openEngineFolder => 'Open engine folder';
 }
 
 // Path: history.fields
@@ -3906,6 +3913,7 @@ extension on Translations {
             'Restore the default precision and start',
           'engines.problem.startAgain' => 'Start the engine again',
           'engines.problem.openFolder' => 'Open program folder',
+          'engines.problem.openEngineFolder' => 'Open engine folder',
           'engines.scanProblemsHint' => 'They lack files or have invalid content and were skipped. The log has the details.',
           'engines.runtimeInfo' => 'Runtime',
           'library.kindReference' => 'Reference audio',
@@ -4173,6 +4181,9 @@ extension on Translations {
             required Object detail,
           }) => 'Port in use: ${detail} is taken by another program or reserved by Windows. Use another port, or close that program and try again.',
           'problem.other' => 'That did not work. Try again. If it keeps failing, open Logs at the bottom left for the details.',
+          'problem.engineSdkMissing' => ({
+            required Object detail,
+          }) => 'This engine lacks tts_studio_engine.py. Copy it from the sdk/python folder of TTS Studio Tools to the engine\'s folder ${detail}, then start the engine again.',
           'problem.engineMissing' => 'Program files are incomplete: an engine is missing, possibly removed by antivirus software. Extract the package again. If it happens again, add the program folder to the antivirus exclusions.',
           'problem.engineExited' => 'The engine stopped unexpectedly. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory. The log has the details.',
           'problem.engineTimeout' => 'The engine did not start in time. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory.',
@@ -4355,11 +4366,11 @@ extension on Translations {
           'history.warningShort' => 'Listen to check',
           'jianying.title' => 'Jianying dubbing',
           'jianying.intro' => 'Jianying\'s text to speech uses the local engine with the settings below, whichever of its voices you pick.',
-          'jianying.stepGateway' => 'Gateway running',
-          'jianying.stepEngine' => 'Engine ready',
           _ => null,
         } ??
         switch (path) {
+          'jianying.stepGateway' => 'Gateway running',
+          'jianying.stepEngine' => 'Engine ready',
           'jianying.stepInjected' => 'Jianying injected',
           'jianying.interface' => 'Endpoints',
           'jianying.stopGateway' => 'Stop gateway',

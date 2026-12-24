@@ -62,7 +62,6 @@ python tool/check.py
 | `converter-native` | `tool/convert/build.py`, `.gitmodules`, `third_party/audio.cpp` | builds the native writer and smoke-tests it. Also runs `converter`. |
 | `engines` | engine sources, `engines/CMakeLists.txt`, `engines/build.ps1`, `engines/common/`, `engines/audio-cpp.ps1`, `tool/msvc.ps1`, `.gitmodules`, `third_party/audio.cpp` | CPU build of the engine programs (Windows only) |
 | `docs` | `*.md` | `tool/ci/check_doc_pairs.py` |
-| `sdk` | `sdk/` | `py_compile` over the SDK sources |
 | `icons` | `tool/icon_font/`, `tool/generate_ui_icons.py` | `py_compile` of `tool/generate_ui_icons.py`, then the icon font generator's tests, with the interpreter in `tool/icon_font/.venv`; skipped when that environment does not exist |
 | `package` | `tool/package.ps1` | nothing locally; verified by the release workflow |
 

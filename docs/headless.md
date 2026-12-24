@@ -17,7 +17,6 @@ Windows x64 only. Choose the CUDA package for an NVIDIA GPU, or the CPU package 
 | `models/` | Where the GGUF models go. Empty in the package. |
 | `library/` | The asset library: LoRAs, reference audio ([assets.md](assets.md)). |
 | `user/` | `settings.json` and the synthesis outputs. |
-| `sdk/` | The Python SDK for writing your own engines; not needed to use the built-in ones. |
 | `tool/convert/` | The model converter. |
 
 `tts_studio.exe` and its DLLs and `data/` folder belong to the window and can be ignored.

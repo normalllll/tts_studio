@@ -2,7 +2,7 @@
 
 [简体中文](engine-protocol_zh.md)
 
-An engine is a local HTTP service. Studio uses it to query status, fetch the parameter declarations and request synthesis. The engine can be written in any language and run inference any way it likes: a Rust program can implement the protocol itself, and a Python project can use `sdk/python/tts_studio_engine.py` (standard library only).
+An engine is a local HTTP service. Studio uses it to query status, fetch the parameter declarations and request synthesis. The engine can be written in any language and run inference any way it likes: a Rust program can implement the protocol itself, and a Python project can use `sdk/python/tts_studio_engine.py` from TTS Studio Tools (standard library only).
 
 Protocol version: `1`.
 
@@ -39,7 +39,7 @@ Each engine is a folder inside the engine directory (by default `engines/`) with
   |---|---|
   | `${engine_dir}` | The plugin folder |
   | `${studio_dir}` | The Studio folder |
-  | `${sdk_dir}` | `sdk/python` |
+  | `${sdk_dir}` | The plugin folder, which has to contain `tts_studio_engine.py`; without it the engine does not start and Studio asks for the file |
   | `${port}` | The port assigned to this run |
   | `${setting.<key>}` | The value of a launch setting |
 
@@ -54,7 +54,7 @@ A managed process gets these environment variables:
 | `TTS_STUDIO_SETTINGS` | The launch settings as a JSON object |
 | `TTS_STUDIO_ENGINE_DIR` | The plugin folder |
 | `TTS_STUDIO_PARENT_PID` | The Studio process id; the engine should exit when Studio does |
-| `PYTHONPATH` | `sdk/python` first |
+| `PYTHONPATH` | The plugin folder first, if it contains `tts_studio_engine.py` |
 
 On Windows a managed process is placed in a job object, so it and its children end when Studio exits. To stop an engine Studio calls `POST /shutdown` and then ends the whole process tree. stdout and stderr appear line by line in the engine log.
 
@@ -167,6 +167,8 @@ User files such as reference audio, LoRAs, condition vectors and embeddings reac
 Before sending to the engine, Studio checks every non-empty value of a shown field: the path exists, `asset.json` parses, `kind` is in `kinds` and `family` matches. The engine then reads `asset.json` itself to find its files and checks kind, family and base model; this is the only external structure an engine reads.
 
 ## Python SDK
+
+The SDK is one file, `tts_studio_engine.py`, in `sdk/python/` of TTS Studio Tools; Studio does not include it. Copy it into the plugin folder, beside `engine.json`: an engine distributed with it does not need the tools.
 
 ```python
 from tts_studio_engine import Audio, Engine, EngineError, cancel_hook, serve, float_param

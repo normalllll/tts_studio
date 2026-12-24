@@ -30,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = os.name == "nt"
 
-GROUPS = ["bridge", "rust", "flutter", "converter", "converter-native", "engines", "docs", "sdk",
+GROUPS = ["bridge", "rust", "flutter", "converter", "converter-native", "engines", "docs",
           "icons", "package"]
 
 # Path rules, matched in this order; a file may hit several groups. `**` crosses folders, `*` does
@@ -51,7 +51,6 @@ RULES: list[tuple[str, list[str]]] = [
                  "engines/build.ps1", "engines/common/**", "engines/audio-cpp.ps1",
                  "tool/msvc.ps1", "third_party/audio.cpp", ".gitmodules"]),
     ("docs", ["**/*.md"]),
-    ("sdk", ["sdk/**"]),
     ("icons", ["tool/icon_font/**", "tool/generate_ui_icons.py"]),
     ("package", ["tool/package.ps1"]),
     ("all", ["tool/check.py", ".github/workflows/check.yml", ".github/workflows/release.yml",
@@ -400,11 +399,6 @@ def check_docs(plan: Plan) -> None:
     run([sys.executable, "tool/ci/check_doc_pairs.py"])
 
 
-def check_sdk(plan: Plan) -> None:
-    files = sorted((ROOT / "sdk").rglob("*.py"))
-    run([sys.executable, "-m", "py_compile", *(f.relative_to(ROOT).as_posix() for f in files)])
-
-
 def check_icons(plan: Plan) -> None:
     run([sys.executable, "-m", "py_compile", "tool/generate_ui_icons.py"])
     folder = ROOT / "tool" / "icon_font"
@@ -428,7 +422,6 @@ RUNNERS = {
     "converter-native": check_converter_native,
     "engines": check_engines,
     "docs": check_docs,
-    "sdk": check_sdk,
     "icons": check_icons,
     "package": check_package,
 }

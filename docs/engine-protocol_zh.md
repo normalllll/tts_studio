@@ -2,7 +2,7 @@
 
 [English](engine-protocol.md)
 
-引擎是一个本地 HTTP 服务。Studio 通过它查询状态、获取参数声明并请求合成。引擎用什么语言、怎样推理都可以：Rust 程序可以自己实现协议，Python 项目可以使用 `sdk/python/tts_studio_engine.py`（只依赖标准库）。
+引擎是一个本地 HTTP 服务。Studio 通过它查询状态、获取参数声明并请求合成。引擎用什么语言、怎样推理都可以：Rust 程序可以自己实现协议，Python 项目可以使用 TTS Studio 工具箱里的 `sdk/python/tts_studio_engine.py`（只依赖标准库）。
 
 协议版本：`1`。
 
@@ -39,7 +39,7 @@
   |---|---|
   | `${engine_dir}` | 插件文件夹 |
   | `${studio_dir}` | Studio 根目录 |
-  | `${sdk_dir}` | `sdk/python` |
+  | `${sdk_dir}` | 插件文件夹，其中要有 `tts_studio_engine.py`；没有时引擎不会启动，并提示复制它 |
   | `${port}` | 分配给本次运行的端口 |
   | `${setting.<key>}` | 某个启动设置的值 |
 
@@ -54,7 +54,7 @@
 | `TTS_STUDIO_SETTINGS` | 启动设置的 JSON 对象 |
 | `TTS_STUDIO_ENGINE_DIR` | 插件文件夹 |
 | `TTS_STUDIO_PARENT_PID` | Studio 进程 ID；Studio 退出后引擎应随之退出 |
-| `PYTHONPATH` | 最前面是 `sdk/python` |
+| `PYTHONPATH` | 插件文件夹里有 `tts_studio_engine.py` 时，最前面是插件文件夹 |
 
 在 Windows 上，托管进程加入一个 job object，Studio 退出时连同它启动的子进程一起结束。停止引擎时，Studio 先调用 `POST /shutdown`，再结束整个进程树。stdout 和 stderr 按行显示在引擎日志中。
 
@@ -167,6 +167,8 @@ Studio 校验值时会丢弃未声明的键，并把整数值的浮点数转为�
 Studio 在发给引擎之前检查字段显示时的非空值：路径存在，`asset.json` 可解析，`kind` 在 `kinds` 中，`family` 相符。引擎收到路径后自己读 `asset.json` 取文件，并检查类型、引擎族和底模；这是引擎唯一读取的外部结构。
 
 ## Python SDK
+
+SDK 是一个文件 `tts_studio_engine.py`，在 TTS Studio 工具箱的 `sdk/python/` 里，主软件不带。把它复制到插件文件夹，和 `engine.json` 放在一起：随插件一起分发时，用户不需要工具箱。
 
 ```python
 from tts_studio_engine import Audio, Engine, EngineError, cancel_hook, serve, float_param

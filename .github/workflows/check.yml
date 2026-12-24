@@ -28,7 +28,6 @@ jobs:
       converter-native: ${{ steps.plan.outputs.converter-native }}
       engines: ${{ steps.plan.outputs.engines }}
       docs: ${{ steps.plan.outputs.docs }}
-      sdk: ${{ steps.plan.outputs.sdk }}
       icons: ${{ steps.plan.outputs.icons }}
       scope: ${{ steps.plan.outputs.scope }}
     steps:
@@ -200,9 +199,9 @@ jobs:
         run: python3 tool/check.py --only docs ${{ needs.changes.outputs.scope }}
 
   tools:
-    name: SDK, icon and converter tools
+    name: Icon and converter tools
     needs: changes
-    if: needs.changes.outputs.sdk == 'true' || needs.changes.outputs.icons == 'true' || needs.changes.outputs.converter == 'true'
+    if: needs.changes.outputs.icons == 'true' || needs.changes.outputs.converter == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -211,5 +210,5 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Run SDK, icon and Python converter checks
-        run: python3 tool/check.py --only sdk,icons,converter ${{ needs.changes.outputs.scope }}
+      - name: Run icon and Python converter checks
+        run: python3 tool/check.py --only icons,converter ${{ needs.changes.outputs.scope }}

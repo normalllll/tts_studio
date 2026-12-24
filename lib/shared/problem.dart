@@ -137,6 +137,7 @@ String problemText(Problem problem) {
       detail.isEmpty ? l.voiceMismatchPlain : l.voiceMismatch(detail: detail),
     ProblemCode.portInUse => l.portInUse(detail: detail),
     ProblemCode.engineMissing => l.engineMissing,
+    ProblemCode.engineSdkMissing => l.engineSdkMissing(detail: detail),
     ProblemCode.engineExited => l.engineExited,
     ProblemCode.engineTimeout => l.engineTimeout,
     ProblemCode.engineUnreachable => l.engineUnreachable,

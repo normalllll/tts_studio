@@ -10,8 +10,8 @@ pub const MANIFEST_FILE: &str = "engine.json";
 pub const PROTOCOL_VERSION: u32 = 1;
 
 /// How the host starts a managed engine. Strings may contain placeholders:
-/// `${engine_dir}`, `${studio_dir}`, `${sdk_dir}`, `${port}` and
-/// `${setting.<key>}` for any startup setting.
+/// `${engine_dir}`, `${studio_dir}`, `${port}` and `${setting.<key>}` for any
+/// startup setting. `${sdk_dir}` is the engine's folder once it has the SDK.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Launch {
     pub command: String,

@@ -8,7 +8,7 @@ The same Rust core also builds into two programs without a window: `studio-serve
 
 ## Studio folder
 
-The Studio folder holds `engines/`, `bin/` (engine programs), `sdk/`, and the user data: `user/` (settings and outputs), `library/` (assets) and `models/` (with unfinished downloads in `.download/`). It is decided once per process: the `--studio-dir` argument of `studio-server` and `studio-mcp`, else the `TTS_STUDIO_DIR` environment variable, else the folder of the executable if it contains `engines/`, else the current directory. A packaged build matches on its executable; a development build, whose executable is elsewhere, uses the current directory. Relative paths in the settings resolve against this folder.
+The Studio folder holds `engines/`, `bin/` (engine programs), and the user data: `user/` (settings and outputs), `library/` (assets) and `models/` (with unfinished downloads in `.download/`). It is decided once per process: the `--studio-dir` argument of `studio-server` and `studio-mcp`, else the `TTS_STUDIO_DIR` environment variable, else the folder of the executable if it contains `engines/`, else the current directory. A packaged build matches on its executable; a development build, whose executable is elsewhere, uses the current directory. Relative paths in the settings resolve against this folder.
 
 ## Rust core (`rust/src`)
 

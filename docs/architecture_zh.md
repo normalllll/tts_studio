@@ -8,7 +8,7 @@ Studio 分为三层：Flutter 界面、运行在应用进程内的 Rust 核心�
 
 ## Studio 文件夹
 
-Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及用户数据：`user/`（设置和输出）、`library/`（资产）和 `models/`（未完成的下载在 `.download/`）。每个进程只决定一次：`studio-server` 和 `studio-mcp` 的 `--studio-dir` 参数，其次是环境变量 `TTS_STUDIO_DIR`，再其次是程序所在文件夹（其中有 `engines/` 时），最后是当前目录。发布包里的程序匹配程序所在文件夹；开发时的构建产物在别处，使用当前目录。设置中的相对路径以这个文件夹为基准。
+Studio 文件夹里有 `engines/`、`bin/`（引擎程序），以及用户数据：`user/`（设置和输出）、`library/`（资产）和 `models/`（未完成的下载在 `.download/`）。每个进程只决定一次：`studio-server` 和 `studio-mcp` 的 `--studio-dir` 参数，其次是环境变量 `TTS_STUDIO_DIR`，再其次是程序所在文件夹（其中有 `engines/` 时），最后是当前目录。发布包里的程序匹配程序所在文件夹；开发时的构建产物在别处，使用当前目录。设置中的相对路径以这个文件夹为基准。
 
 ## Rust 核心（`rust/src`）
 

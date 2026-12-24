@@ -205,6 +205,14 @@ class EngineProblemBanner extends ConsumerWidget {
               ),
             ),
         ];
+      case ProblemCode.engineSdkMissing:
+        return [
+          action(
+            l.openEngineFolder,
+            () => unawaited(openInExplorer(problem.detail)),
+          ),
+          retry,
+        ];
       case ProblemCode.engineMissing ||
           ProblemCode.engineLibraryMissing ||
           ProblemCode.engineLibraryMismatch ||

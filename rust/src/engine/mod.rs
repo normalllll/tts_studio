@@ -493,7 +493,12 @@ async fn explain(id: &str, generation: u64, answered: &str, exited: bool) -> Opt
         Ok((printed, slot.snapshot.phase == EnginePhase::Starting))
     })
     .ok()?;
-    if let Some(problem) = diagnose::conclude(answered, printed, exited) {
+    if let Some(mut problem) = diagnose::conclude(answered, printed, exited) {
+        if problem.code == ProblemCode::EngineSdkMissing {
+            // Python names the module; the user needs to know where it goes.
+            let engine = installed().into_iter().find(|e| e.manifest.id == id)?;
+            problem.detail = engine.directory.display().to_string();
+        }
         return Some(problem);
     }
     // Reads the file, which can be on a slow disk.

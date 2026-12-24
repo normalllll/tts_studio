@@ -1018,6 +1018,9 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   @override
   String get other => '没有成功。请重试；如果还是这样，点左下角的「日志」查看详细信息。';
   @override
+  String engineSdkMissing({required Object detail}) =>
+      '这个引擎缺少 tts_studio_engine.py。请把它从 TTS Studio 工具箱的 sdk/python 文件夹复制到引擎文件夹 ${detail}，再重新启动引擎。';
+  @override
   String get engineMissing =>
       '软件文件不完整，缺少引擎程序。可能被杀毒软件删除了。请重新解压安装包；如果还是这样，把软件文件夹加入杀毒软件的信任列表。';
   @override
@@ -2482,6 +2485,8 @@ class _Translations$engines$problem$zh_CN
   String get startAgain => '重新启动引擎';
   @override
   String get openFolder => '打开软件文件夹';
+  @override
+  String get openEngineFolder => '打开引擎文件夹';
 }
 
 // Path: history.fields
@@ -2779,6 +2784,7 @@ extension on TranslationsZhCn {
           'engines.problem.defaultPrecision' => '恢复默认精度并启动',
           'engines.problem.startAgain' => '重新启动引擎',
           'engines.problem.openFolder' => '打开软件文件夹',
+          'engines.problem.openEngineFolder' => '打开引擎文件夹',
           'engines.scanProblemsHint' => '它们缺少文件或内容有误，已跳过。详细原因在「日志」里。',
           'engines.runtimeInfo' => '运行信息',
           'library.kindReference' => '参考音频',
@@ -3032,6 +3038,9 @@ extension on TranslationsZhCn {
             required Object detail,
           }) => '端口被占用：${detail} 正被其他程序使用，或被 Windows 保留。请换一个端口，或关闭那个程序后重试。',
           'problem.other' => '没有成功。请重试；如果还是这样，点左下角的「日志」查看详细信息。',
+          'problem.engineSdkMissing' => ({
+            required Object detail,
+          }) => '这个引擎缺少 tts_studio_engine.py。请把它从 TTS Studio 工具箱的 sdk/python 文件夹复制到引擎文件夹 ${detail}，再重新启动引擎。',
           'problem.engineMissing' =>
             '软件文件不完整，缺少引擎程序。可能被杀毒软件删除了。请重新解压安装包；如果还是这样，把软件文件夹加入杀毒软件的信任列表。',
           'problem.engineExited' =>
@@ -3203,11 +3212,11 @@ extension on TranslationsZhCn {
           'history.warningShort' => '请听一遍确认',
           'jianying.title' => '剪映配音',
           'jianying.intro' => '剪映「文本朗读」改用本地引擎生成，使用下方的设置；在剪映里选哪个朗读音色都一样。',
-          'jianying.stepGateway' => '网关运行中',
-          'jianying.stepEngine' => '引擎就绪',
           _ => null,
         } ??
         switch (path) {
+          'jianying.stepGateway' => '网关运行中',
+          'jianying.stepEngine' => '引擎就绪',
           'jianying.stepInjected' => '剪映已注入',
           'jianying.interface' => '接口',
           'jianying.stopGateway' => '停止网关',

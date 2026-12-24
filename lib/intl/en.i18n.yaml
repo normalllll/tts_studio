@@ -241,6 +241,7 @@ engines:
     defaultPrecision: "Restore the default precision and start"
     startAgain: "Start the engine again"
     openFolder: "Open program folder"
+    openEngineFolder: "Open engine folder"
   scanProblemsHint: "They lack files or have invalid content and were skipped. The log has the details."
   runtimeInfo: "Runtime"
 library:
@@ -394,6 +395,7 @@ problem:
   voiceMismatchPlain: "The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on a different one. Switch to the matching base model on the Models page, or choose another one."
   portInUse: "Port in use: $detail is taken by another program or reserved by Windows. Use another port, or close that program and try again."
   other: "That did not work. Try again. If it keeps failing, open Logs at the bottom left for the details."
+  engineSdkMissing: "This engine lacks tts_studio_engine.py. Copy it from the sdk/python folder of TTS Studio Tools to the engine's folder $detail, then start the engine again."
   engineMissing: "Program files are incomplete: an engine is missing, possibly removed by antivirus software. Extract the package again. If it happens again, add the program folder to the antivirus exclusions."
   engineExited: "The engine stopped unexpectedly. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory. The log has the details."
   engineTimeout: "The engine did not start in time. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory."

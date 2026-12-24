@@ -197,9 +197,6 @@ pub fn engine_program(name: &str) -> PathBuf {
     let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
     studio_dir().join("bin").join("engines").join(file)
 }
-pub fn sdk_dir() -> PathBuf {
-    studio_dir().join("sdk").join("python")
-}
 
 struct Store {
     settings: StudioSettings,

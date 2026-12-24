@@ -81,6 +81,9 @@ pub enum ProblemCode {
     /// The engine's program is not there or cannot run. `detail` is its path.
     EngineMissing,
     /// The engine's process ended by itself.
+    /// An engine written in Python lacks the SDK file. `detail` is the folder
+    /// of the engine, where the file belongs.
+    EngineSdkMissing,
     EngineExited,
     EngineTimeout,
     /// An external service does not answer. `detail` is its address.
@@ -317,6 +320,11 @@ impl fmt::Display for Problem {
                 f,
                 "the engine's program is missing or cannot run: {detail}; extract the complete \
                  package again"
+            ),
+            ProblemCode::EngineSdkMissing => write!(
+                f,
+                "the engine needs the Python SDK; copy tts_studio_engine.py from sdk/python in \
+                 TTS Studio Tools to {detail} and start the engine again"
             ),
             ProblemCode::EngineExited => write!(f, "the engine ended unexpectedly: {detail}"),
             ProblemCode::EngineTimeout => write!(f, "the engine did not get ready: {detail}"),

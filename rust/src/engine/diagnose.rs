@@ -32,6 +32,9 @@ pub fn diagnose(text: &str) -> Option<Problem> {
             return Some(Problem::new(code, file));
         }
     }
+    if lower.contains("no module named 'tts_studio_engine'") {
+        return problem(ProblemCode::EngineSdkMissing);
+    }
     if lower.contains("the nvidia driver is not installed") {
         return problem(ProblemCode::DriverMissing);
     }
@@ -191,6 +194,10 @@ mod tests {
                  needed). Set the weight precision to FP32, FP16 or Q8_0"
             ),
             Some(ProblemCode::PrecisionUnsupported)
+        );
+        assert_eq!(
+            code("ModuleNotFoundError: No module named 'tts_studio_engine'"),
+            Some(ProblemCode::EngineSdkMissing)
         );
         assert_eq!(
             code("cannot listen on the local engine port"),

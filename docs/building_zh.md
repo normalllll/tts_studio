@@ -62,7 +62,6 @@ python tool/check.py
 | `converter-native` | `tool/convert/build.py`、`.gitmodules`、`third_party/audio.cpp` | 构建原生写入器并做冒烟测试。同时运行 `converter` |
 | `engines` | 引擎源码、`engines/CMakeLists.txt`、`engines/build.ps1`、`engines/common/`、`engines/audio-cpp.ps1`、`tool/msvc.ps1`、`.gitmodules`、`third_party/audio.cpp` | 对引擎程序做 CPU 构建（仅 Windows） |
 | `docs` | `*.md` | `tool/ci/check_doc_pairs.py` |
-| `sdk` | `sdk/` | 对 SDK 源码运行 `py_compile` |
 | `icons` | `tool/icon_font/`、`tool/generate_ui_icons.py` | 对 `tool/generate_ui_icons.py` 运行 `py_compile`，然后用 `tool/icon_font/.venv` 里的解释器运行图标字体生成器的测试；该环境不存在时跳过 |
 | `package` | `tool/package.ps1` | 本地不运行；由发布工作流验证 |
 

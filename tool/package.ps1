@@ -149,9 +149,6 @@ foreach ($directory in Get-ChildItem -LiteralPath (Join-Path $studioDir 'engines
     New-Item -ItemType Directory -Force $target | Out-Null
     Copy-Item -LiteralPath $manifest, (Join-Path $directory.FullName 'params.json') -Destination $target
 }
-Copy-Item -LiteralPath (Join-Path $studioDir 'sdk/python') -Destination (Join-Path $stage 'sdk/python') -Recurse
-Get-ChildItem -LiteralPath (Join-Path $stage 'sdk') -Recurse -Force -Directory -Filter __pycache__ |
-    Remove-Item -Recurse -Force
 foreach ($document in 'README.md', 'README_zh.md') {
     $path = Join-Path $studioDir $document
     if (Test-Path -LiteralPath $path) { Copy-Item -LiteralPath $path -Destination $stage }

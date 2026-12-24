@@ -9,7 +9,7 @@ use crate::{
 };
 use anyhow::{bail, Context, Result};
 use serde_json::{Map, Value};
-use std::process::Stdio;
+use std::{path::Path, process::Stdio};
 use tokio::{
     io::{AsyncBufReadExt, AsyncRead, BufReader},
     process::{Child, Command},
@@ -18,6 +18,22 @@ use tokio::{
 pub fn free_port() -> Result<u16> {
     let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).context("no free local port")?;
     Ok(listener.local_addr()?.port())
+}
+
+/// The SDK file that engines written in Python import. Studio does not have it.
+const SDK_FILE: &str = "tts_studio_engine.py";
+
+/// The folder with the SDK file, which an engine brings along in its own.
+fn sdk(engine: &InstalledEngine) -> Result<&Path> {
+    let directory = &engine.directory;
+    anyhow::ensure!(
+        directory.join(SDK_FILE).is_file(),
+        Problem::new(
+            ProblemCode::EngineSdkMissing,
+            directory.display().to_string()
+        )
+    );
+    Ok(directory)
 }
 
 fn substitute(
@@ -37,7 +53,7 @@ fn substitute(
         let value = match name {
             "engine_dir" => engine.directory.display().to_string(),
             "studio_dir" => settings::studio_dir().display().to_string(),
-            "sdk_dir" => settings::sdk_dir().display().to_string(),
+            "sdk_dir" => sdk(engine)?.display().to_string(),
             "port" => port.to_string(),
             _ => match name.strip_prefix("setting.") {
                 Some(key) => match values.get(key) {
@@ -80,22 +96,21 @@ pub fn spawn(
         cwd.display()
     );
     command.current_dir(&cwd);
-    let python_path = match std::env::var_os("PYTHONPATH") {
-        Some(existing) => {
-            let mut paths = vec![settings::sdk_dir()];
-            paths.extend(std::env::split_paths(&existing));
-            std::env::join_paths(paths)?
-        }
-        None => settings::sdk_dir().into_os_string(),
-    };
     command
         .env("TTS_STUDIO_PORT", port.to_string())
         .env("TTS_STUDIO_SETTINGS", serde_json::to_string(values)?)
         .env("TTS_STUDIO_ENGINE_DIR", &engine.directory)
         .env("TTS_STUDIO_PARENT_PID", std::process::id().to_string())
-        .env("PYTHONPATH", python_path)
         .env("PYTHONUNBUFFERED", "1")
         .env("PYTHONIOENCODING", "utf-8");
+    // Python looks beside the script it runs, which may lie elsewhere.
+    if let Ok(directory) = sdk(engine) {
+        let existing = std::env::var_os("PYTHONPATH").unwrap_or_default();
+        let paths = [directory.to_owned()]
+            .into_iter()
+            .chain(std::env::split_paths(&existing));
+        command.env("PYTHONPATH", std::env::join_paths(paths)?);
+    }
     for (key, value) in &launch.env {
         command.env(key, render(value)?);
     }
@@ -252,4 +267,33 @@ pub async fn terminate(child: &mut Child) {
             .ok();
     }
     let _ = child.kill().await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::files::testing::Temp;
+    use serde_json::json;
+
+    #[test]
+    fn the_sdk_file_is_taken_from_the_folder_of_the_engine() {
+        let temp = Temp::new();
+        let engine = InstalledEngine {
+            manifest: serde_json::from_value(json!({"protocol": 1, "id": "a", "name": "A"}))
+                .unwrap(),
+            directory: temp.path("engine"),
+        };
+        let folder = engine.directory.display().to_string();
+        let render = |text: &str| substitute(text, &engine, 7, &Map::new());
+        let problem = Problem::from_error(render("${sdk_dir};x").unwrap_err());
+        assert_eq!(problem.code, ProblemCode::EngineSdkMissing);
+        assert_eq!(problem.detail, folder);
+        // Engines that do not ask for it are not concerned.
+        assert_eq!(
+            render("${engine_dir}:${port}").unwrap(),
+            format!("{folder}:7")
+        );
+        temp.write("engine/tts_studio_engine.py", "");
+        assert_eq!(render("${sdk_dir};x").unwrap(), format!("{folder};x"));
+    }
 }

@@ -17,7 +17,6 @@
 | `models/` | 存放 GGUF 模型。安装包里是空的。 |
 | `library/` | 资产库：LoRA、参考音频（[assets_zh.md](assets_zh.md)）。 |
 | `user/` | `settings.json` 和合成输出。 |
-| `sdk/` | 编写自己引擎的 Python SDK；使用内置引擎不需要。 |
 | `tool/convert/` | 模型转换工具。 |
 
 `tts_studio.exe` 及其 DLL 和 `data/` 文件夹属于窗口版，可以忽略。
