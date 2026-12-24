@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.14.0-beta.2";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1047556514;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 488785109;
 
 // Section: executor
 
@@ -282,42 +282,6 @@ fn wire__crate__api__models__check_model_file_impl(
         },
     )
 }
-fn wire__crate__api__training__check_python_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "check_python",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_python = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| async move {
-                transform_result_sse::<_, crate::api::problem::Problem>(
-                    (move || async move {
-                        let output_ok = crate::api::training::check_python(api_python).await?;
-                        std::result::Result::Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
-        },
-    )
-}
 fn wire__crate__api__quality__check_recordings_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -435,6 +399,46 @@ fn wire__crate__api__training__close_training_impl(
                         let output_ok = Ok::<_, ()>({
                             crate::api::training::close_training().await;
                         })?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__training__compute_speaker_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "compute_speaker",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_inner = <Option<String>>::sse_decode(&mut deserializer);
+            let api_audio = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::api::problem::Problem>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::training::compute_speaker(api_path, api_inner, api_audio)
+                                .await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -674,80 +678,6 @@ fn wire__crate__api__engines__engine_snapshots_impl(
                     let output_ok = Ok::<_, ()>(crate::api::engines::engine_snapshots())?;
                     std::result::Result::Ok(output_ok)
                 })())
-            }
-        },
-    )
-}
-fn wire__crate__api__training__export_materials_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "export_materials",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_path = <String>::sse_decode(&mut deserializer);
-            let api_inner = <Option<String>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| async move {
-                transform_result_sse::<_, crate::api::problem::Problem>(
-                    (move || async move {
-                        let output_ok =
-                            crate::api::training::export_materials(api_path, api_inner).await?;
-                        std::result::Result::Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
-        },
-    )
-}
-fn wire__crate__api__training__export_training_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "export_training",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_request = <crate::api::training::TrainingExport>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| async move {
-                transform_result_sse::<_, crate::api::problem::Problem>(
-                    (move || async move {
-                        let output_ok = crate::api::training::export_training(api_request).await?;
-                        std::result::Result::Ok(output_ok)
-                    })()
-                    .await,
-                )
             }
         },
     )
@@ -1996,6 +1926,45 @@ fn wire__crate__api__engines__synthesize_impl(
         },
     )
 }
+fn wire__crate__api__training__training_audio_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "training_audio",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_inner = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Ok::<_, ()>(
+                            crate::api::training::training_audio(api_path, api_inner).await,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__quality__watch_checks_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2523,18 +2492,6 @@ impl SseDecode for crate::api::engines::EngineSnapshot {
     }
 }
 
-impl SseDecode for crate::api::training::ExportMaterials {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_baseFolder = <Option<String>>::sse_decode(deserializer);
-        let mut var_audio = <Option<String>>::sse_decode(deserializer);
-        return crate::api::training::ExportMaterials {
-            base_folder: var_baseFolder,
-            audio: var_audio,
-        };
-    }
-}
-
 impl SseDecode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3050,34 +3007,30 @@ impl SseDecode for crate::api::problem::ProblemCode {
             30 => crate::api::problem::ProblemCode::UnsupportedPytorchFile,
             31 => crate::api::problem::ProblemCode::TrainingStateFile,
             32 => crate::api::problem::ProblemCode::NotALora,
-            33 => crate::api::problem::ProblemCode::PythonUnusable,
-            34 => crate::api::problem::ProblemCode::PythonTooOld,
-            35 => crate::api::problem::ProblemCode::ModulesMissing,
-            36 => crate::api::problem::ProblemCode::BaseFolderUnusable,
-            37 => crate::api::problem::ProblemCode::AudioUnusable,
-            38 => crate::api::problem::ProblemCode::ExportFailed,
-            39 => crate::api::problem::ProblemCode::CheckRunning,
-            40 => crate::api::problem::ProblemCode::ModelNotInstalled,
-            41 => crate::api::problem::ProblemCode::OutOfMemory,
-            42 => crate::api::problem::ProblemCode::DriverMissing,
-            43 => crate::api::problem::ProblemCode::DriverOutdated,
-            44 => crate::api::problem::ProblemCode::GpuUnavailable,
-            45 => crate::api::problem::ProblemCode::GpuUnusable,
-            46 => crate::api::problem::ProblemCode::GpuUnsupported,
-            47 => crate::api::problem::ProblemCode::CudaLibraryMissing,
-            48 => crate::api::problem::ProblemCode::CudaLibraryMismatch,
-            49 => crate::api::problem::ProblemCode::EngineLibraryMissing,
-            50 => crate::api::problem::ProblemCode::EngineLibraryMismatch,
-            51 => crate::api::problem::ProblemCode::PrecisionUnsupported,
-            52 => crate::api::problem::ProblemCode::VoiceMismatch,
-            53 => crate::api::problem::ProblemCode::PortInUse,
-            54 => crate::api::problem::ProblemCode::EngineMissing,
-            55 => crate::api::problem::ProblemCode::EngineExited,
-            56 => crate::api::problem::ProblemCode::EngineTimeout,
-            57 => crate::api::problem::ProblemCode::EngineUnreachable,
-            58 => crate::api::problem::ProblemCode::AudioUnsupported,
-            59 => crate::api::problem::ProblemCode::AudioUnreadable,
-            60 => crate::api::problem::ProblemCode::InvalidAudioRange,
+            33 => crate::api::problem::ProblemCode::SpeakerFailed,
+            34 => crate::api::problem::ProblemCode::CheckRunning,
+            35 => crate::api::problem::ProblemCode::ModelNotInstalled,
+            36 => crate::api::problem::ProblemCode::OutOfMemory,
+            37 => crate::api::problem::ProblemCode::DriverMissing,
+            38 => crate::api::problem::ProblemCode::DriverOutdated,
+            39 => crate::api::problem::ProblemCode::GpuUnavailable,
+            40 => crate::api::problem::ProblemCode::GpuUnusable,
+            41 => crate::api::problem::ProblemCode::GpuUnsupported,
+            42 => crate::api::problem::ProblemCode::CudaLibraryMissing,
+            43 => crate::api::problem::ProblemCode::CudaLibraryMismatch,
+            44 => crate::api::problem::ProblemCode::EngineLibraryMissing,
+            45 => crate::api::problem::ProblemCode::EngineLibraryMismatch,
+            46 => crate::api::problem::ProblemCode::PrecisionUnsupported,
+            47 => crate::api::problem::ProblemCode::VoiceMismatch,
+            48 => crate::api::problem::ProblemCode::PortInUse,
+            49 => crate::api::problem::ProblemCode::EngineMissing,
+            50 => crate::api::problem::ProblemCode::EngineExited,
+            51 => crate::api::problem::ProblemCode::EngineTimeout,
+            52 => crate::api::problem::ProblemCode::EngineUnreachable,
+            53 => crate::api::problem::ProblemCode::AudioUnsupported,
+            54 => crate::api::problem::ProblemCode::AudioUnreadable,
+            55 => crate::api::problem::ProblemCode::AudioTooShort,
+            56 => crate::api::problem::ProblemCode::InvalidAudioRange,
             _ => unreachable!("Invalid variant for ProblemCode: {}", inner),
         };
     }
@@ -3088,22 +3041,6 @@ impl SseDecode for crate::api::engines::SynthesisOutcome {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_entry = <Option<crate::api::studio::HistoryEntry>>::sse_decode(deserializer);
         return crate::api::engines::SynthesisOutcome { entry: var_entry };
-    }
-}
-
-impl SseDecode for crate::api::training::TrainingExport {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_path = <String>::sse_decode(deserializer);
-        let mut var_inner = <Option<String>>::sse_decode(deserializer);
-        let mut var_python = <String>::sse_decode(deserializer);
-        let mut var_materials = <crate::api::training::ExportMaterials>::sse_decode(deserializer);
-        return crate::api::training::TrainingExport {
-            path: var_path,
-            inner: var_inner,
-            python: var_python,
-            materials: var_materials,
-        };
     }
 }
 
@@ -3168,12 +3105,10 @@ impl SseDecode for crate::api::training::TrainingScan {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_root = <String>::sse_decode(deserializer);
         let mut var_items = <Vec<crate::api::training::TrainingItem>>::sse_decode(deserializer);
-        let mut var_pythons = <Vec<String>>::sse_decode(deserializer);
         let mut var_unreadable = <Vec<String>>::sse_decode(deserializer);
         return crate::api::training::TrainingScan {
             root: var_root,
             items: var_items,
-            pythons: var_pythons,
             unreadable: var_unreadable,
         };
     }
@@ -3203,7 +3138,7 @@ impl SseDecode for crate::api::training::TrainingState {
             0 => crate::api::training::TrainingState::Ready,
             1 => crate::api::training::TrainingState::Imported,
             2 => crate::api::training::TrainingState::NeedsBase,
-            3 => crate::api::training::TrainingState::NeedsExport,
+            3 => crate::api::training::TrainingState::NeedsSpeaker,
             4 => crate::api::training::TrainingState::Unusable,
             _ => unreachable!("Invalid variant for TrainingState: {}", inner),
         };
@@ -3256,12 +3191,12 @@ fn pde_ffi_dispatcher_primary_impl(
         4 => wire__crate__api__models__cancel_model_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__engines__cancel_synthesis_impl(port, ptr, rust_vec_len, data_len),
         7 => wire__crate__api__models__check_model_file_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__training__check_python_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__quality__check_recordings_impl(port, ptr, rust_vec_len, data_len),
-        10 => {
+        8 => wire__crate__api__quality__check_recordings_impl(port, ptr, rust_vec_len, data_len),
+        9 => {
             wire__crate__api__training__check_training_base_impl(port, ptr, rust_vec_len, data_len)
         }
-        11 => wire__crate__api__training__close_training_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__training__close_training_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__training__compute_speaker_impl(port, ptr, rust_vec_len, data_len),
         12 => wire__crate__api__assets__delete_asset_impl(port, ptr, rust_vec_len, data_len),
         13 => wire__crate__api__studio__delete_history_impl(port, ptr, rust_vec_len, data_len),
         14 => {
@@ -3270,56 +3205,55 @@ fn pde_ffi_dispatcher_primary_impl(
         16 => wire__crate__api__models__engine_models_impl(port, ptr, rust_vec_len, data_len),
         17 => wire__crate__api__engines__engine_problems_impl(port, ptr, rust_vec_len, data_len),
         18 => wire__crate__api__engines__engine_snapshots_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__training__export_materials_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__training__export_training_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__speech__fit_speech_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__studio__gateway_status_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__assets__import_reference_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__training__import_training_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__studio__init_app_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__jianying__injector_status_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__models__install_model_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__engines__installed_engines_json_impl(
+        19 => wire__crate__api__speech__fit_speech_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__studio__gateway_status_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__assets__import_reference_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__training__import_training_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__studio__init_app_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__jianying__injector_status_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__models__install_model_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__engines__installed_engines_json_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        30 => wire__crate__api__assets__list_assets_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__studio__list_history_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__models__list_models_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__engines__normalize_params_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__models__pause_model_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__studio__recent_logs_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__assets__recording_as_wav_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__assets__recording_duration_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__engines__refresh_engine_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__engines__rescan_engines_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__studio__save_settings_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__training__scan_training_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__studio__settings_json_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__studio__shutdown_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__quality__speech_model_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__quality__speech_model_shortfall_impl(
+        28 => wire__crate__api__assets__list_assets_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__studio__list_history_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__models__list_models_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__engines__normalize_params_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__models__pause_model_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__studio__recent_logs_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__assets__recording_as_wav_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__assets__recording_duration_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__engines__refresh_engine_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__engines__rescan_engines_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__studio__save_settings_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__training__scan_training_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__studio__settings_json_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__studio__shutdown_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__quality__speech_model_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__quality__speech_model_shortfall_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        48 => wire__crate__api__speech__speech_samples_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__engines__start_conflicts_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__engines__start_engine_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__studio__start_gateway_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__jianying__start_injector_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__engines__stop_engine_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__studio__stop_gateway_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__engines__synthesize_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__quality__watch_checks_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__engines__watch_engines_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__studio__watch_gateway_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__studio__watch_history_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__studio__watch_logs_impl(port, ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__models__watch_models_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__speech__speech_samples_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__engines__start_conflicts_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__engines__start_engine_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__studio__start_gateway_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__jianying__start_injector_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__engines__stop_engine_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__studio__stop_gateway_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__engines__synthesize_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__training__training_audio_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__quality__watch_checks_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__engines__watch_engines_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__studio__watch_gateway_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__studio__watch_history_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__studio__watch_logs_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__models__watch_models_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3336,9 +3270,9 @@ fn pde_ffi_dispatcher_sync_impl(
         3 => wire__crate__api__quality__cancel_check_impl(ptr, rust_vec_len, data_len),
         6 => wire__crate__api__training__cancel_training_impl(ptr, rust_vec_len, data_len),
         15 => wire__crate__api__models__download_sources_impl(ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__jianying__injector_available_impl(ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__studio__log_error_impl(ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__assets__recording_extensions_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__jianying__injector_available_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__studio__log_error_impl(ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__assets__recording_extensions_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3646,27 +3580,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::engines::EngineSnapshot>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::training::ExportMaterials {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.base_folder.into_into_dart().into_dart(),
-            self.audio.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::training::ExportMaterials
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::training::ExportMaterials>
-    for crate::api::training::ExportMaterials
-{
-    fn into_into_dart(self) -> crate::api::training::ExportMaterials {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::studio::GatewayPhase {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -3953,34 +3866,30 @@ impl flutter_rust_bridge::IntoDart for crate::api::problem::ProblemCode {
             Self::UnsupportedPytorchFile => 30.into_dart(),
             Self::TrainingStateFile => 31.into_dart(),
             Self::NotALora => 32.into_dart(),
-            Self::PythonUnusable => 33.into_dart(),
-            Self::PythonTooOld => 34.into_dart(),
-            Self::ModulesMissing => 35.into_dart(),
-            Self::BaseFolderUnusable => 36.into_dart(),
-            Self::AudioUnusable => 37.into_dart(),
-            Self::ExportFailed => 38.into_dart(),
-            Self::CheckRunning => 39.into_dart(),
-            Self::ModelNotInstalled => 40.into_dart(),
-            Self::OutOfMemory => 41.into_dart(),
-            Self::DriverMissing => 42.into_dart(),
-            Self::DriverOutdated => 43.into_dart(),
-            Self::GpuUnavailable => 44.into_dart(),
-            Self::GpuUnusable => 45.into_dart(),
-            Self::GpuUnsupported => 46.into_dart(),
-            Self::CudaLibraryMissing => 47.into_dart(),
-            Self::CudaLibraryMismatch => 48.into_dart(),
-            Self::EngineLibraryMissing => 49.into_dart(),
-            Self::EngineLibraryMismatch => 50.into_dart(),
-            Self::PrecisionUnsupported => 51.into_dart(),
-            Self::VoiceMismatch => 52.into_dart(),
-            Self::PortInUse => 53.into_dart(),
-            Self::EngineMissing => 54.into_dart(),
-            Self::EngineExited => 55.into_dart(),
-            Self::EngineTimeout => 56.into_dart(),
-            Self::EngineUnreachable => 57.into_dart(),
-            Self::AudioUnsupported => 58.into_dart(),
-            Self::AudioUnreadable => 59.into_dart(),
-            Self::InvalidAudioRange => 60.into_dart(),
+            Self::SpeakerFailed => 33.into_dart(),
+            Self::CheckRunning => 34.into_dart(),
+            Self::ModelNotInstalled => 35.into_dart(),
+            Self::OutOfMemory => 36.into_dart(),
+            Self::DriverMissing => 37.into_dart(),
+            Self::DriverOutdated => 38.into_dart(),
+            Self::GpuUnavailable => 39.into_dart(),
+            Self::GpuUnusable => 40.into_dart(),
+            Self::GpuUnsupported => 41.into_dart(),
+            Self::CudaLibraryMissing => 42.into_dart(),
+            Self::CudaLibraryMismatch => 43.into_dart(),
+            Self::EngineLibraryMissing => 44.into_dart(),
+            Self::EngineLibraryMismatch => 45.into_dart(),
+            Self::PrecisionUnsupported => 46.into_dart(),
+            Self::VoiceMismatch => 47.into_dart(),
+            Self::PortInUse => 48.into_dart(),
+            Self::EngineMissing => 49.into_dart(),
+            Self::EngineExited => 50.into_dart(),
+            Self::EngineTimeout => 51.into_dart(),
+            Self::EngineUnreachable => 52.into_dart(),
+            Self::AudioUnsupported => 53.into_dart(),
+            Self::AudioUnreadable => 54.into_dart(),
+            Self::AudioTooShort => 55.into_dart(),
+            Self::InvalidAudioRange => 56.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -4010,29 +3919,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::engines::SynthesisOutcome>
     for crate::api::engines::SynthesisOutcome
 {
     fn into_into_dart(self) -> crate::api::engines::SynthesisOutcome {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::training::TrainingExport {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.path.into_into_dart().into_dart(),
-            self.inner.into_into_dart().into_dart(),
-            self.python.into_into_dart().into_dart(),
-            self.materials.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::training::TrainingExport
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::training::TrainingExport>
-    for crate::api::training::TrainingExport
-{
-    fn into_into_dart(self) -> crate::api::training::TrainingExport {
         self
     }
 }
@@ -4100,7 +3986,6 @@ impl flutter_rust_bridge::IntoDart for crate::api::training::TrainingScan {
         [
             self.root.into_into_dart().into_dart(),
             self.items.into_into_dart().into_dart(),
-            self.pythons.into_into_dart().into_dart(),
             self.unreadable.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -4149,7 +4034,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::training::TrainingState {
             Self::Ready => 0.into_dart(),
             Self::Imported => 1.into_dart(),
             Self::NeedsBase => 2.into_dart(),
-            Self::NeedsExport => 3.into_dart(),
+            Self::NeedsSpeaker => 3.into_dart(),
             Self::Unusable => 4.into_dart(),
             _ => unreachable!(),
         }
@@ -4400,14 +4285,6 @@ impl SseEncode for crate::api::engines::EngineSnapshot {
         <bool>::sse_encode(self.busy, serializer);
         <u32>::sse_encode(self.waiting, serializer);
         <Option<String>>::sse_encode(self.description_json, serializer);
-    }
-}
-
-impl SseEncode for crate::api::training::ExportMaterials {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Option<String>>::sse_encode(self.base_folder, serializer);
-        <Option<String>>::sse_encode(self.audio, serializer);
     }
 }
 
@@ -4841,34 +4718,30 @@ impl SseEncode for crate::api::problem::ProblemCode {
                 crate::api::problem::ProblemCode::UnsupportedPytorchFile => 30,
                 crate::api::problem::ProblemCode::TrainingStateFile => 31,
                 crate::api::problem::ProblemCode::NotALora => 32,
-                crate::api::problem::ProblemCode::PythonUnusable => 33,
-                crate::api::problem::ProblemCode::PythonTooOld => 34,
-                crate::api::problem::ProblemCode::ModulesMissing => 35,
-                crate::api::problem::ProblemCode::BaseFolderUnusable => 36,
-                crate::api::problem::ProblemCode::AudioUnusable => 37,
-                crate::api::problem::ProblemCode::ExportFailed => 38,
-                crate::api::problem::ProblemCode::CheckRunning => 39,
-                crate::api::problem::ProblemCode::ModelNotInstalled => 40,
-                crate::api::problem::ProblemCode::OutOfMemory => 41,
-                crate::api::problem::ProblemCode::DriverMissing => 42,
-                crate::api::problem::ProblemCode::DriverOutdated => 43,
-                crate::api::problem::ProblemCode::GpuUnavailable => 44,
-                crate::api::problem::ProblemCode::GpuUnusable => 45,
-                crate::api::problem::ProblemCode::GpuUnsupported => 46,
-                crate::api::problem::ProblemCode::CudaLibraryMissing => 47,
-                crate::api::problem::ProblemCode::CudaLibraryMismatch => 48,
-                crate::api::problem::ProblemCode::EngineLibraryMissing => 49,
-                crate::api::problem::ProblemCode::EngineLibraryMismatch => 50,
-                crate::api::problem::ProblemCode::PrecisionUnsupported => 51,
-                crate::api::problem::ProblemCode::VoiceMismatch => 52,
-                crate::api::problem::ProblemCode::PortInUse => 53,
-                crate::api::problem::ProblemCode::EngineMissing => 54,
-                crate::api::problem::ProblemCode::EngineExited => 55,
-                crate::api::problem::ProblemCode::EngineTimeout => 56,
-                crate::api::problem::ProblemCode::EngineUnreachable => 57,
-                crate::api::problem::ProblemCode::AudioUnsupported => 58,
-                crate::api::problem::ProblemCode::AudioUnreadable => 59,
-                crate::api::problem::ProblemCode::InvalidAudioRange => 60,
+                crate::api::problem::ProblemCode::SpeakerFailed => 33,
+                crate::api::problem::ProblemCode::CheckRunning => 34,
+                crate::api::problem::ProblemCode::ModelNotInstalled => 35,
+                crate::api::problem::ProblemCode::OutOfMemory => 36,
+                crate::api::problem::ProblemCode::DriverMissing => 37,
+                crate::api::problem::ProblemCode::DriverOutdated => 38,
+                crate::api::problem::ProblemCode::GpuUnavailable => 39,
+                crate::api::problem::ProblemCode::GpuUnusable => 40,
+                crate::api::problem::ProblemCode::GpuUnsupported => 41,
+                crate::api::problem::ProblemCode::CudaLibraryMissing => 42,
+                crate::api::problem::ProblemCode::CudaLibraryMismatch => 43,
+                crate::api::problem::ProblemCode::EngineLibraryMissing => 44,
+                crate::api::problem::ProblemCode::EngineLibraryMismatch => 45,
+                crate::api::problem::ProblemCode::PrecisionUnsupported => 46,
+                crate::api::problem::ProblemCode::VoiceMismatch => 47,
+                crate::api::problem::ProblemCode::PortInUse => 48,
+                crate::api::problem::ProblemCode::EngineMissing => 49,
+                crate::api::problem::ProblemCode::EngineExited => 50,
+                crate::api::problem::ProblemCode::EngineTimeout => 51,
+                crate::api::problem::ProblemCode::EngineUnreachable => 52,
+                crate::api::problem::ProblemCode::AudioUnsupported => 53,
+                crate::api::problem::ProblemCode::AudioUnreadable => 54,
+                crate::api::problem::ProblemCode::AudioTooShort => 55,
+                crate::api::problem::ProblemCode::InvalidAudioRange => 56,
                 _ => {
                     unimplemented!("");
                 }
@@ -4882,16 +4755,6 @@ impl SseEncode for crate::api::engines::SynthesisOutcome {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<crate::api::studio::HistoryEntry>>::sse_encode(self.entry, serializer);
-    }
-}
-
-impl SseEncode for crate::api::training::TrainingExport {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <String>::sse_encode(self.path, serializer);
-        <Option<String>>::sse_encode(self.inner, serializer);
-        <String>::sse_encode(self.python, serializer);
-        <crate::api::training::ExportMaterials>::sse_encode(self.materials, serializer);
     }
 }
 
@@ -4932,7 +4795,6 @@ impl SseEncode for crate::api::training::TrainingScan {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.root, serializer);
         <Vec<crate::api::training::TrainingItem>>::sse_encode(self.items, serializer);
-        <Vec<String>>::sse_encode(self.pythons, serializer);
         <Vec<String>>::sse_encode(self.unreadable, serializer);
     }
 }
@@ -4965,7 +4827,7 @@ impl SseEncode for crate::api::training::TrainingState {
                 crate::api::training::TrainingState::Ready => 0,
                 crate::api::training::TrainingState::Imported => 1,
                 crate::api::training::TrainingState::NeedsBase => 2,
-                crate::api::training::TrainingState::NeedsExport => 3,
+                crate::api::training::TrainingState::NeedsSpeaker => 3,
                 crate::api::training::TrainingState::Unusable => 4,
                 _ => {
                     unimplemented!("");

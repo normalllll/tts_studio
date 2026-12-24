@@ -8,7 +8,7 @@
 //! it has actually finished with a request, also after the caller cancelled
 //! it, so at most one request per engine is ever in progress.
 
-pub(crate) mod diagnose;
+pub mod diagnose;
 pub mod manifest;
 pub(crate) mod process;
 pub mod spec;

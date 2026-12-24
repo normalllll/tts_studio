@@ -1,7 +1,7 @@
 use crate::{
     api::{assets::AssetEntry, models::blocking, problem::Problem},
     assets, bases, logs,
-    training::{self, export, Source},
+    training::{self, speaker, Source},
 };
 use std::{path::PathBuf, sync::Mutex};
 use tokio_util::sync::CancellationToken;
@@ -37,8 +37,8 @@ pub enum TrainingState {
     Imported,
     /// The files do not tell the base model; the user has to.
     NeedsBase,
-    /// Lacks only its speaker embedding, which `export_training` computes.
-    NeedsExport,
+    /// Lacks only its speaker embedding, which `compute_speaker` computes.
+    NeedsSpeaker,
     /// `problem` says why.
     Unusable,
 }
@@ -74,8 +74,6 @@ pub struct TrainingItem {
 pub struct TrainingScan {
     pub root: String,
     pub items: Vec<TrainingItem>,
-    /// Interpreters found in the folder.
-    pub pythons: Vec<String>,
     /// Folders Windows did not let Studio read.
     pub unreadable: Vec<String>,
 }
@@ -97,24 +95,6 @@ pub struct TrainingImport {
     pub lora_scale: Option<f64>,
 }
 
-/// What the export of a speaker embedding needs. Empty fields are for the
-/// user to fill in.
-#[derive(Debug, Clone)]
-pub struct ExportMaterials {
-    /// Folder with the original weights of the base model.
-    pub base_folder: Option<String>,
-    /// The clip the voice was trained with.
-    pub audio: Option<String>,
-}
-
-#[derive(Debug, Clone)]
-pub struct TrainingExport {
-    pub path: String,
-    pub inner: Option<String>,
-    pub python: String,
-    pub materials: ExportMaterials,
-}
-
 fn source(path: String, inner: Option<String>) -> Source {
     Source {
         path: path.into(),
@@ -126,7 +106,7 @@ fn library() -> PathBuf {
     assets::root().components().collect()
 }
 
-/// Cancels the scan, import or export in progress; the dialog runs one at a time.
+/// Cancels the scan, import or computation in progress; the dialog runs one at a time.
 static CURRENT: Mutex<Option<CancellationToken>> = Mutex::new(None);
 
 fn begin() -> CancellationToken {
@@ -192,43 +172,27 @@ pub async fn import_training(request: TrainingImport) -> Result<AssetEntry, Prob
     .await
 }
 
-/// Checks that an interpreter can do an export; returns its versions.
-pub async fn check_python(python: String) -> Result<String, Problem> {
-    crate::run(
-        async move { export::check(&PathBuf::from(python), &CancellationToken::new()).await },
-    )
-    .await
-    .map_err(Problem::from_error)
+/// The clip a voice was trained with, when its training project tells.
+pub async fn training_audio(path: String, inner: Option<String>) -> Option<String> {
+    blocking(move || Ok(speaker::reference_audio(&source(path, inner))))
+        .await
+        .ok()?
+        .map(|path| path.display().to_string())
 }
 
-pub async fn export_materials(
+/// Computes the speaker embedding a result lacks from `audio`, the clip it was
+/// trained with. The base model has to be installed. The returned item lies in
+/// a temporary folder that lasts until `close_training`.
+pub async fn compute_speaker(
     path: String,
     inner: Option<String>,
-) -> Result<ExportMaterials, Problem> {
-    blocking(move || {
-        let found = export::materials(&source(path, inner))?;
-        let text = |path: Option<PathBuf>| path.map(|path| path.display().to_string());
-        Ok(ExportMaterials {
-            base_folder: text(found.base),
-            audio: text(found.audio),
-        })
-    })
-    .await
-}
-
-/// Completes a result with the training project's Python. The returned item
-/// lies in a temporary folder that lasts until `close_training`.
-pub async fn export_training(request: TrainingExport) -> Result<TrainingItem, Problem> {
+    audio: String,
+) -> Result<TrainingItem, Problem> {
     let cancel = begin();
     crate::run(async move {
-        let given = |text: Option<String>| text.filter(|text| !text.is_empty()).map(PathBuf::from);
-        export::run(
-            &source(request.path, request.inner),
-            &PathBuf::from(request.python),
-            &export::Materials {
-                base: given(request.materials.base_folder),
-                audio: given(request.materials.audio),
-            },
+        speaker::run(
+            &source(path, inner),
+            &PathBuf::from(audio),
             &library(),
             &cancel,
         )
@@ -242,7 +206,7 @@ pub async fn export_training(request: TrainingExport) -> Result<TrainingItem, Pr
 pub async fn close_training() {
     cancel_training();
     let _ = blocking(|| {
-        export::clear();
+        speaker::clear();
         Ok(())
     })
     .await;

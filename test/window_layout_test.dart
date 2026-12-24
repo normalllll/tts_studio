@@ -39,6 +39,7 @@ import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/library/page.dart';
 import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/models/tile.dart';
+import 'package:tts_studio/params/param_form.dart';
 import 'package:tts_studio/production/lab.dart';
 import 'package:tts_studio/production/logic.dart';
 import 'package:tts_studio/production/readings.dart';
@@ -987,7 +988,6 @@ void main() {
   ) async {
     api.training = const TrainingScan(
       root: 'C:/runs',
-      pythons: [],
       unreadable: ['C:/runs/locked'],
       items: [],
     );
@@ -1005,6 +1005,9 @@ void main() {
   testWidgets('training results import once their base model is known', (
     tester,
   ) async {
+    api
+      ..models = [_model(id: 'v5')]
+      ..engineModels = const [];
     await _openStudio(tester, const Size(1360, 1000));
     await _navigate(tester, Destination.library);
     final dialog = showTrainingImport(
@@ -1039,15 +1042,61 @@ void main() {
     await choose('Irodori-TTS v5 Small');
     expect(count(2), findsOneWidget);
 
-    // A result without its speaker embedding is importable after its export.
-    await tester.ensureVisible(find.text(t.training.export));
+    // A result without its speaker embedding is importable once that is
+    // computed, which takes its base model.
+    await tester.ensureVisible(find.text(t.training.extract));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(t.training.export));
+    final extractPlace = tester.getRect(find.text(t.training.extract));
+    final adjustPlace = tester.getRect(find.text(t.training.adjust).last);
+    await tester.tap(find.text(t.training.extract));
     await tester.pumpAndSettle();
-    expect(find.text('Python 3.11, PyTorch 2.7'), findsOneWidget);
-    await tester.tap(find.text(t.training.startExport));
+    expect(find.text(t.training.confirmAudio), findsOneWidget);
+    // The audio can be heard before it is used.
+    expect(
+      tester
+          .widget<FrostButton>(
+            find
+                .descendant(
+                  of: find.byType(AudioPreviewButton),
+                  matching: find.byType(FrostButton),
+                )
+                .first,
+          )
+          .onPressed,
+      isNotNull,
+    );
+    expect(find.text(t.training.extracted), findsNothing);
+    final start = find.text(t.training.startExtract);
+    final places = [
+      tester.getRect(start),
+      tester.getRect(find.byType(ModelTile)),
+    ];
+    await tester.tap(start);
     await tester.pumpAndSettle();
+    expect(api.speakerAudio, isEmpty);
+    api.modelEvents.add(_model(id: 'v5', phase: ModelPhase.installed));
+    await tester.pumpAndSettle();
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    expect(find.text(t.problem.audioTooShort), findsOneWidget);
+    expect([
+      tester.getRect(start),
+      tester.getRect(find.byType(ModelTile)),
+    ], places);
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    expect(api.speakerAudio, [
+      'C:/runs/reference.wav',
+      'C:/runs/reference.wav',
+    ]);
     expect(count(3), findsOneWidget);
+    // The button gives its place to what it did.
+    expect(find.text(t.training.extract), findsNothing);
+    expect(
+      tester.getCenter(find.text(t.training.extracted)).dy,
+      extractPlace.center.dy,
+    );
+    expect(tester.getRect(find.text(t.training.adjust).last), adjustPlace);
     await tester.tap(find.text(t.library.import).last);
     await tester.pumpAndSettle();
 
@@ -1055,7 +1104,7 @@ void main() {
     expect(api.trainingImports.map((r) => (r.path, r.baseModel)), [
       ('C:/runs/voice', 'irodori-v5-small'),
       ('C:/runs/unknown', 'irodori-v5-small'),
-      ('C:/temp/exported', 'irodori-v5-small'),
+      ('C:/temp/completed', 'irodori-v5-small'),
     ]);
     expect(
       api.trainingImports.first.name,
@@ -1067,7 +1116,6 @@ void main() {
   testWidgets('cancel stops an import and keeps the choices', (tester) async {
     api.training = TrainingScan(
       root: 'C:/runs',
-      pythons: const [],
       unreadable: const [],
       items: [_item('voice', recommended: true)],
     );
@@ -1084,13 +1132,38 @@ void main() {
     await tester.tap(find.text(t.common.cancel));
     await tester.pumpAndSettle();
     expect(api.trainingImports, hasLength(1));
-    expect(find.text(t.training.title), findsOneWidget);
+    expect(find.text(t.training.titleVoice), findsOneWidget);
     expect(find.text(t.problem.cancelled), findsNothing);
 
     api.heldImport = null;
     await tester.tap(find.text(t.library.import).last);
     await tester.pumpAndSettle();
     expect(await dialog, hasLength(1));
+  });
+
+  testWidgets('the import is titled after what was found', (tester) async {
+    await _openStudio(tester, const Size(1360, 900));
+    await _navigate(tester, Destination.library);
+    for (final (kinds, title) in [
+      (['lora'], t.training.titleVoice),
+      (['qwen3_voice', 'qwen3_voice'], t.training.titleVoice),
+      (['gpt_condition'], t.training.titleCondition),
+      (['speaker_embedding'], t.training.titleSpeaker),
+      (['s2mel_lora', 'gpt_condition'], t.training.titleBoth),
+    ]) {
+      api.training = TrainingScan(
+        root: 'C:/runs',
+        unreadable: const [],
+        items: [for (final kind in kinds) _item(kind, kind: kind)],
+      );
+      unawaited(
+        showTrainingImport(tester.element(find.byType(LibraryPage)), 'C:/runs'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget, reason: '$kinds');
+      await tester.tap(find.text(t.common.cancel));
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('dropped files open the import they belong to', (tester) async {
@@ -1115,7 +1188,7 @@ void main() {
 
     for (final path in ['adapter_model.bin', '模型.PT', 'voice.zip']) {
       await drop('C:/runs/$path');
-      expect(find.text(t.training.title), findsOneWidget, reason: path);
+      expect(find.text(t.training.titleVoice), findsOneWidget, reason: path);
       await tester.tap(find.text(t.common.cancel));
       await tester.pumpAndSettle();
     }
@@ -1687,12 +1760,13 @@ TrainingItem _item(
   String? path,
   TrainingState state = TrainingState.ready,
   String? base = 'irodori-v5-small',
+  String kind = 'lora',
   bool recommended = false,
   int step = 100,
   Problem? problem,
 }) => TrainingItem(
   path: path ?? 'C:/runs/$name',
-  kind: 'lora',
+  kind: kind,
   group: 'run',
   groupName: _longAssetName,
   name: name,
@@ -1709,14 +1783,13 @@ TrainingItem _item(
 
 final _training = TrainingScan(
   root: 'C:/runs',
-  pythons: const ['C:/runs/.venv/Scripts/python.exe'],
   unreadable: const [_longPath],
   items: [
     _item('voice', recommended: true, step: 200),
     _item('unknown', state: TrainingState.needsBase, base: null),
     _item(
       'speaker',
-      state: TrainingState.needsExport,
+      state: TrainingState.needsSpeaker,
       problem: const Problem(
         code: ProblemCode.missingSpeakerEmbedding,
         detail: 'speaker_embedding.safetensors',
@@ -1906,6 +1979,7 @@ class _StudioApi implements RustLibApi {
   final errors = <String>[];
   var recordingSeconds = 8.0;
   final trainingImports = <TrainingImport>[];
+  final speakerAudio = <String>[];
 
   /// Keeps an import running until it is cancelled.
   Completer<void>? heldImport;
@@ -2160,20 +2234,23 @@ class _StudioApi implements RustLibApi {
   }
 
   @override
-  Future<String> crateApiTrainingCheckPython({required String python}) async =>
-      'Python 3.11, PyTorch 2.7';
-
-  @override
-  Future<ExportMaterials> crateApiTrainingExportMaterials({
+  Future<String?> crateApiTrainingTrainingAudio({
     required String path,
     String? inner,
-  }) async =>
-      const ExportMaterials(baseFolder: 'C:/models/base', audio: 'C:/a.wav');
+  }) async => 'C:/runs/reference.wav';
 
   @override
-  Future<TrainingItem> crateApiTrainingExportTraining({
-    required TrainingExport request,
-  }) async => _item('speaker', path: 'C:/temp/exported');
+  Future<TrainingItem> crateApiTrainingComputeSpeaker({
+    required String path,
+    String? inner,
+    required String audio,
+  }) async {
+    speakerAudio.add(audio);
+    if (speakerAudio.length == 1) {
+      throw const Problem(code: ProblemCode.audioTooShort, detail: 'a.wav');
+    }
+    return _item('speaker', path: 'C:/temp/completed');
+  }
 
   @override
   Future<void> crateApiAssetsDeleteAsset({required String id}) async =>

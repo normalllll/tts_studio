@@ -657,7 +657,7 @@ class _EnumControl extends StatelessWidget {
       );
     }
     final audio = options.where((o) => o.value == value).firstOrNull?.audio;
-    return _BesideField(
+    return BesideField(
       field: FrostPicker<Object?>.menu(
         label: spec.title,
         options: pickerOptions,
@@ -815,7 +815,7 @@ class _PathControl extends StatelessWidget {
         onChoose: enabled ? _browse : null,
       ),
     );
-    return _BesideField(
+    return BesideField(
       field: field,
       beside: [if (spec.isAudio) AudioPreviewButton(path: path)],
     );
@@ -895,7 +895,7 @@ class _AssetControl extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _BesideField(
+        BesideField(
           field: field,
           beside: [
             if (spec.acceptsWav) AudioPreviewButton(path: preview),
@@ -924,8 +924,8 @@ class _AssetControl extends ConsumerWidget {
 }
 
 /// A field with controls beside it.
-class _BesideField extends StatelessWidget {
-  const _BesideField({required this.field, required this.beside});
+class BesideField extends StatelessWidget {
+  const BesideField({required this.field, required this.beside, super.key});
   final Widget field;
   final List<Widget> beside;
 

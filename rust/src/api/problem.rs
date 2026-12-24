@@ -48,14 +48,8 @@ pub enum ProblemCode {
     /// The state of a whole training, to continue it from.
     TrainingStateFile,
     NotALora,
-    // Exports that borrow the training project's Python.
-    PythonUnusable,
-    PythonTooOld,
-    ModulesMissing,
-    /// The original model a speaker embedding is computed with.
-    BaseFolderUnusable,
-    AudioUnusable,
-    ExportFailed,
+    /// The engine program could not compute a speaker embedding.
+    SpeakerFailed,
     // Checks of recordings.
     /// A check is in progress, and only one runs at a time.
     CheckRunning,
@@ -94,6 +88,7 @@ pub enum ProblemCode {
     // Recordings chosen by the user. `detail` is the file name.
     AudioUnsupported,
     AudioUnreadable,
+    AudioTooShort,
     /// The chosen part of a recording holds no sound.
     InvalidAudioRange,
 }
@@ -244,21 +239,17 @@ impl fmt::Display for Problem {
                 "{detail} holds the state of a whole training, not a LoRA on its own"
             ),
             ProblemCode::NotALora => write!(f, "{detail} holds no LoRA weights"),
-            ProblemCode::PythonUnusable => write!(f, "this Python cannot be used: {detail}"),
-            ProblemCode::PythonTooOld => write!(f, "this Python is too old: {detail}"),
-            ProblemCode::ModulesMissing => write!(f, "this Python lacks modules: {detail}"),
             ProblemCode::UnsafePytorchFile => {
-                write!(f, "{detail} holds more than tensors and was not opened")
-            }
-            ProblemCode::BaseFolderUnusable => {
                 write!(
                     f,
-                    "not a folder with the original Qwen3-TTS base model: {detail}"
+                    "{detail} holds more than weights; none of it was run. Get the file again \
+                     from a source you trust, or ask its author for safetensors"
                 )
             }
-            ProblemCode::AudioUnusable => write!(f, "the audio cannot be used: {detail}"),
+            ProblemCode::SpeakerFailed => {
+                write!(f, "the speaker embedding could not be computed: {detail}")
+            }
             ProblemCode::CheckRunning => f.write_str("a check of recordings is in progress"),
-            ProblemCode::ExportFailed => write!(f, "the export failed: {detail}"),
             ProblemCode::ModelNotInstalled => write!(
                 f,
                 "the model is not installed: {detail}; download it on Studio's Models page or \
@@ -336,6 +327,7 @@ impl fmt::Display for Problem {
                 write!(f, "the audio format of {detail} is not supported")
             }
             ProblemCode::AudioUnreadable => write!(f, "{detail} is damaged or holds no sound"),
+            ProblemCode::AudioTooShort => write!(f, "{detail} is shorter than 0.1 seconds"),
             ProblemCode::InvalidAudioRange => {
                 f.write_str("the start and end do not lie within the recording")
             }

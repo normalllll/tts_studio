@@ -66,7 +66,6 @@ The folder holding `tts_studio.exe` is the Studio folder. Your data lives beside
 |---|---|
 | `user/settings.json` | Gateway, engine settings, presets, Jianying settings |
 | `user/outputs/` | Generated audio: `<id>.wav` and `<id>.json` |
-| `user/logs/` | Logs of exports from training projects |
 | `library/` | LoRA models, condition vectors, speaker embeddings and reference audio |
 | `models/` | GGUF models, and unfinished downloads in `.download/` |
 

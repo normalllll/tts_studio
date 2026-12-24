@@ -66,7 +66,6 @@ TTS Studio 是 Windows 上的语音合成软件：用你训练的 LoRA 模型，
 |---|---|
 | `user/settings.json` | 网关、引擎设置、参数预设、剪映设置 |
 | `user/outputs/` | 生成的音频：`<id>.wav` 和 `<id>.json` |
-| `user/logs/` | 从训练项目导出时的日志 |
 | `library/` | LoRA 模型、条件向量、说话人嵌入和参考音频 |
 | `models/` | GGUF 模型；未完成的下载在 `.download/` 里 |
 

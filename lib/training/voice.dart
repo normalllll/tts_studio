@@ -113,17 +113,12 @@ class Voice {
     checked = true;
   }
 
-  /// Continues with the files an export wrote.
-  void exported(TrainingItem result) {
+  /// Continues with the result that has its speaker embedding.
+  void completed(TrainingItem result) {
     path = result.path;
     inner = result.inner;
     state = result.state;
     problem = result.problem;
-    base ??= result.baseModel;
-    if (state == TrainingState.needsBase && base != null) {
-      state = TrainingState.ready;
-    }
-    scale ??= result.loraScale;
     failure = null;
     checked = state == TrainingState.ready;
   }

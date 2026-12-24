@@ -1243,9 +1243,9 @@ class Translations$problem$en {
   String missingFile({required Object detail}) =>
       '${detail} is missing. Choose the complete folder the training software saved.';
 
-  /// en: 'The speaker embedding is missing: $detail. The training project's environment can extract it again.'
-  String missingSpeakerEmbedding({required Object detail}) =>
-      'The speaker embedding is missing: ${detail}. The training project\'s environment can extract it again.';
+  /// en: 'The speaker embedding is missing. It can be computed again from the reference audio used for training.'
+  String get missingSpeakerEmbedding =>
+      'The speaker embedding is missing. It can be computed again from the reference audio used for training.';
 
   /// en: '$detail is damaged or incomplete. Use another checkpoint, or copy it again.'
   String damagedFile({required Object detail}) =>
@@ -1303,33 +1303,13 @@ class Translations$problem$en {
   String notALora({required Object detail}) =>
       '${detail} holds no LoRA weights. Choose the LoRA folder or file your training software saved.';
 
-  /// en: 'This Python does not run: $detail. It may have been moved or deleted; choose another one.'
-  String pythonUnusable({required Object detail}) =>
-      'This Python does not run: ${detail}. It may have been moved or deleted; choose another one.';
+  /// en: 'The speaker embedding could not be computed: $detail. Try again. If it keeps failing, the log has the details.'
+  String speakerFailed({required Object detail}) =>
+      'The speaker embedding could not be computed: ${detail}. Try again. If it keeps failing, the log has the details.';
 
-  /// en: 'Too old: $detail. Python 3.8 and PyTorch 1.13 or newer are needed; choose another environment.'
-  String pythonTooOld({required Object detail}) =>
-      'Too old: ${detail}. Python 3.8 and PyTorch 1.13 or newer are needed; choose another environment.';
-
-  /// en: 'This environment lacks $detail. Choose the one used for training; TTS Studio does not install anything into it.'
-  String modulesMissing({required Object detail}) =>
-      'This environment lacks ${detail}. Choose the one used for training; TTS Studio does not install anything into it.';
-
-  /// en: '$detail holds more than weights, so it was not opened for safety. Save it as safetensors in the training software, or use another checkpoint.'
+  /// en: '$detail holds more than weights; none of it was run. Get the file again from a source you trust, or ask its author for safetensors.'
   String unsafePytorchFile({required Object detail}) =>
-      '${detail} holds more than weights, so it was not opened for safety. Save it as safetensors in the training software, or use another checkpoint.';
-
-  /// en: 'This folder is not the original Qwen3-TTS Base model: $detail. Choose the Base model folder used for training.'
-  String baseFolderUnusable({required Object detail}) =>
-      'This folder is not the original Qwen3-TTS Base model: ${detail}. Choose the Base model folder used for training.';
-
-  /// en: 'This audio cannot be used: $detail. Choose the WAV file used for training.'
-  String audioUnusable({required Object detail}) =>
-      'This audio cannot be used: ${detail}. Choose the WAV file used for training.';
-
-  /// en: 'The export failed: $detail. Try another Python environment; details are in the user/logs folder.'
-  String exportFailed({required Object detail}) =>
-      'The export failed: ${detail}. Try another Python environment; details are in the user/logs folder.';
+      '${detail} holds more than weights; none of it was run. Get the file again from a source you trust, or ask its author for safetensors.';
 
   /// en: 'A review is in progress. Wait until it is done, or stop it first.'
   String get checkRunning =>
@@ -1422,6 +1402,10 @@ class Translations$problem$en {
   /// en: 'This file cannot be read and may be damaged. Choose another audio file.'
   String get audioUnreadable =>
       'This file cannot be read and may be damaged. Choose another audio file.';
+
+  /// en: 'This audio is shorter than 0.1 seconds. Choose the complete reference audio.'
+  String get audioTooShort =>
+      'This audio is shorter than 0.1 seconds. Choose the complete reference audio.';
 }
 
 // Path: training
@@ -1445,10 +1429,19 @@ class Translations$training$en {
   String get chooseFile => 'Choose the LoRA file';
 
   /// en: 'Import LoRA models / condition vectors'
-  String get title => 'Import LoRA models / condition vectors';
+  String get titleBoth => 'Import LoRA models / condition vectors';
 
-  /// en: 'Looking for LoRA models / condition vectors'
-  String get scanning => 'Looking for LoRA models / condition vectors';
+  /// en: 'Import LoRA models'
+  String get titleVoice => 'Import LoRA models';
+
+  /// en: 'Import condition vectors'
+  String get titleCondition => 'Import condition vectors';
+
+  /// en: 'Import speaker embeddings'
+  String get titleSpeaker => 'Import speaker embeddings';
+
+  /// en: 'Reading the chosen files'
+  String get scanning => 'Reading the chosen files';
 
   /// en: 'Files are only read; the project is not changed.'
   String get scanningHint => 'Files are only read; the project is not changed.';
@@ -1551,41 +1544,23 @@ class Translations$training$en {
   /// en: 'Done'
   String get done => 'Done';
 
-  /// en: 'Export with the project's environment'
-  String get export => 'Export with the project\'s environment';
+  /// en: 'Compute speaker embedding'
+  String get extract => 'Compute speaker embedding';
 
-  /// en: 'Export “$name”'
-  String exportTitle({required Object name}) => 'Export “${name}”';
+  /// en: 'Speaker embedding of “$name”'
+  String extractTitle({required Object name}) =>
+      'Speaker embedding of “${name}”';
 
-  /// en: 'It lacks the speaker embedding, which is computed again from the audio used for training.'
-  String get exportSpeaker =>
-      'It lacks the speaker embedding, which is computed again from the audio used for training.';
+  /// en: 'Make sure this is the reference audio used for training.'
+  String get confirmAudio =>
+      'Make sure this is the reference audio used for training.';
 
-  /// en: 'TTS Studio runs its own script. It installs nothing and does not change the training project.'
-  String get exportPromise =>
-      'TTS Studio runs its own script. It installs nothing and does not change the training project.';
+  /// en: 'The training folder does not tell the reference audio. Choose the one used for training.'
+  String get chooseAudio =>
+      'The training folder does not tell the reference audio. Choose the one used for training.';
 
-  /// en: 'Python environment'
-  String get python => 'Python environment';
-
-  /// en: 'None found in the folder; choose python.exe'
-  String get pythonNone => 'None found in the folder; choose python.exe';
-
-  /// en: 'Choose python.exe'
-  String get choosePython => 'Choose python.exe';
-
-  /// en: 'Checking this environment'
-  String get pythonChecking => 'Checking this environment';
-
-  /// en: 'Folder of the original Qwen3-TTS Base model'
-  String get baseFolder => 'Folder of the original Qwen3-TTS Base model';
-
-  /// en: 'The one used for training, with config.json and model.safetensors.'
-  String get baseFolderHelp =>
-      'The one used for training, with config.json and model.safetensors.';
-
-  /// en: 'Audio used for training'
-  String get audio => 'Audio used for training';
+  /// en: 'Reference audio used for training'
+  String get audio => 'Reference audio used for training';
 
   /// en: 'Other audio gives a different speaker embedding.'
   String get audioHelp => 'Other audio gives a different speaker embedding.';
@@ -1593,14 +1568,18 @@ class Translations$training$en {
   /// en: 'Not chosen'
   String get notChosen => 'Not chosen';
 
-  /// en: 'Export'
-  String get startExport => 'Export';
+  /// en: 'This needs the base model $name. Download it first; you can continue once it is installed.'
+  String needsBase({required Object name}) =>
+      'This needs the base model ${name}. Download it first; you can continue once it is installed.';
 
-  /// en: 'Exporting; this can take a minute or two'
-  String get exporting => 'Exporting; this can take a minute or two';
+  /// en: 'Compute'
+  String get startExtract => 'Compute';
 
-  /// en: 'Exported and ready to import'
-  String get exported => 'Exported and ready to import';
+  /// en: 'Computing the speaker embedding'
+  String get extracting => 'Computing the speaker embedding';
+
+  /// en: 'Speaker embedding computed'
+  String get extracted => 'Speaker embedding computed';
 
   /// en: 'The final version is selected. You can select several and compare them after importing.'
   String get hintSingle =>
@@ -4117,9 +4096,7 @@ extension on Translations {
           'problem.missingFile' => ({
             required Object detail,
           }) => '${detail} is missing. Choose the complete folder the training software saved.',
-          'problem.missingSpeakerEmbedding' => ({
-            required Object detail,
-          }) => 'The speaker embedding is missing: ${detail}. The training project\'s environment can extract it again.',
+          'problem.missingSpeakerEmbedding' => 'The speaker embedding is missing. It can be computed again from the reference audio used for training.',
           'problem.damagedFile' => ({
             required Object detail,
           }) => '${detail} is damaged or incomplete. Use another checkpoint, or copy it again.',
@@ -4158,27 +4135,12 @@ extension on Translations {
           'problem.notALora' => ({
             required Object detail,
           }) => '${detail} holds no LoRA weights. Choose the LoRA folder or file your training software saved.',
-          'problem.pythonUnusable' => ({
+          'problem.speakerFailed' => ({
             required Object detail,
-          }) => 'This Python does not run: ${detail}. It may have been moved or deleted; choose another one.',
-          'problem.pythonTooOld' => ({
-            required Object detail,
-          }) => 'Too old: ${detail}. Python 3.8 and PyTorch 1.13 or newer are needed; choose another environment.',
-          'problem.modulesMissing' => ({
-            required Object detail,
-          }) => 'This environment lacks ${detail}. Choose the one used for training; TTS Studio does not install anything into it.',
+          }) => 'The speaker embedding could not be computed: ${detail}. Try again. If it keeps failing, the log has the details.',
           'problem.unsafePytorchFile' => ({
             required Object detail,
-          }) => '${detail} holds more than weights, so it was not opened for safety. Save it as safetensors in the training software, or use another checkpoint.',
-          'problem.baseFolderUnusable' => ({
-            required Object detail,
-          }) => 'This folder is not the original Qwen3-TTS Base model: ${detail}. Choose the Base model folder used for training.',
-          'problem.audioUnusable' => ({
-            required Object detail,
-          }) => 'This audio cannot be used: ${detail}. Choose the WAV file used for training.',
-          'problem.exportFailed' => ({
-            required Object detail,
-          }) => 'The export failed: ${detail}. Try another Python environment; details are in the user/logs folder.',
+          }) => '${detail} holds more than weights; none of it was run. Get the file again from a source you trust, or ask its author for safetensors.',
           'problem.checkRunning' =>
             'A review is in progress. Wait until it is done, or stop it first.',
           'problem.modelNotInstalled' => ({
@@ -4217,13 +4179,17 @@ extension on Translations {
           'problem.engineUnreachable' => 'The service at the address you entered cannot be reached. Make sure it is running and check the address on the Engines page.',
           'problem.audioUnsupported' => 'This audio format is not supported. Convert it to MP3, M4A or WAV and choose it again.',
           'problem.audioUnreadable' => 'This file cannot be read and may be damaged. Choose another audio file.',
+          'problem.audioTooShort' => 'This audio is shorter than 0.1 seconds. Choose the complete reference audio.',
           'training.fromProject' => 'Import LoRA folder',
           'training.fromFile' =>
             'Import LoRA file (.zip / .safetensors / .bin / .pt)',
           'training.chooseProject' => 'Choose the LoRA folder',
           'training.chooseFile' => 'Choose the LoRA file',
-          'training.title' => 'Import LoRA models / condition vectors',
-          'training.scanning' => 'Looking for LoRA models / condition vectors',
+          'training.titleBoth' => 'Import LoRA models / condition vectors',
+          'training.titleVoice' => 'Import LoRA models',
+          'training.titleCondition' => 'Import condition vectors',
+          'training.titleSpeaker' => 'Import speaker embeddings',
+          'training.scanning' => 'Reading the chosen files',
           'training.scanningHint' =>
             'Files are only read; the project is not changed.',
           'training.empty' => 'No LoRA models or condition vectors found',
@@ -4266,27 +4232,23 @@ extension on Translations {
           'training.strength' => 'LoRA scale',
           'training.strengthHelp' => 'Raise it for a closer match, lower it when speech is unclear or distorted.',
           'training.done' => 'Done',
-          'training.export' => 'Export with the project\'s environment',
-          'training.exportTitle' => ({
+          'training.extract' => 'Compute speaker embedding',
+          'training.extractTitle' => ({
             required Object name,
-          }) => 'Export “${name}”',
-          'training.exportSpeaker' => 'It lacks the speaker embedding, which is computed again from the audio used for training.',
-          'training.exportPromise' => 'TTS Studio runs its own script. It installs nothing and does not change the training project.',
-          'training.python' => 'Python environment',
-          'training.pythonNone' =>
-            'None found in the folder; choose python.exe',
-          'training.choosePython' => 'Choose python.exe',
-          'training.pythonChecking' => 'Checking this environment',
-          'training.baseFolder' =>
-            'Folder of the original Qwen3-TTS Base model',
-          'training.baseFolderHelp' => 'The one used for training, with config.json and model.safetensors.',
-          'training.audio' => 'Audio used for training',
+          }) => 'Speaker embedding of “${name}”',
+          'training.confirmAudio' =>
+            'Make sure this is the reference audio used for training.',
+          'training.chooseAudio' => 'The training folder does not tell the reference audio. Choose the one used for training.',
+          'training.audio' => 'Reference audio used for training',
           'training.audioHelp' =>
             'Other audio gives a different speaker embedding.',
           'training.notChosen' => 'Not chosen',
-          'training.startExport' => 'Export',
-          'training.exporting' => 'Exporting; this can take a minute or two',
-          'training.exported' => 'Exported and ready to import',
+          'training.needsBase' => ({
+            required Object name,
+          }) => 'This needs the base model ${name}. Download it first; you can continue once it is installed.',
+          'training.startExtract' => 'Compute',
+          'training.extracting' => 'Computing the speaker embedding',
+          'training.extracted' => 'Speaker embedding computed',
           'training.hintSingle' => 'The final version is selected. You can select several and compare them after importing.',
           'training.selectAll' => 'Select all',
           'training.selectNone' => 'Select none',
@@ -4389,15 +4351,15 @@ extension on Translations {
           'history.fields.language' => 'Language',
           'history.fields.warning' => 'Engine message',
           'history.fields.chunks' => 'Parts',
-          _ => null,
-        } ??
-        switch (path) {
           'history.newResults' => ({required Object n}) => 'Show ${n} new',
           'history.warningShort' => 'Listen to check',
           'jianying.title' => 'Jianying dubbing',
           'jianying.intro' => 'Jianying\'s text to speech uses the local engine with the settings below, whichever of its voices you pick.',
           'jianying.stepGateway' => 'Gateway running',
           'jianying.stepEngine' => 'Engine ready',
+          _ => null,
+        } ??
+        switch (path) {
           'jianying.stepInjected' => 'Jianying injected',
           'jianying.interface' => 'Endpoints',
           'jianying.stopGateway' => 'Stop gateway',

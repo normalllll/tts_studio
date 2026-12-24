@@ -3,10 +3,10 @@
 //! training project is only read.
 
 mod archive;
-pub mod export;
 mod pytorch;
 mod recognize;
 mod scan;
+pub mod speaker;
 
 pub use scan::scan;
 

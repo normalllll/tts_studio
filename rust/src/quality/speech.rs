@@ -128,9 +128,7 @@ impl Failure {
 
 /// The program that comes with Studio.
 pub fn program() -> PathBuf {
-    settings::studio_dir()
-        .join("bin/engines")
-        .join(format!("speech-check{}", std::env::consts::EXE_SUFFIX))
+    settings::engine_program("speech-check")
 }
 
 /// A request that is deleted with the check.

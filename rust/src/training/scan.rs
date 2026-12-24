@@ -81,7 +81,6 @@ struct Scan<'a> {
     archives: Vec<PathBuf>,
     /// PyTorch files with names that say nothing about them.
     loose: Vec<PathBuf>,
-    pythons: Vec<String>,
     unreadable: Vec<String>,
 }
 
@@ -94,7 +93,6 @@ pub fn scan(root: &Path, library_root: &Path, cancel: &CancellationToken) -> Res
         items: Vec::new(),
         archives: Vec::new(),
         loose: Vec::new(),
-        pythons: Vec::new(),
         unreadable: Vec::new(),
     };
     let refused = || format!("cannot open {}", root.display());
@@ -120,7 +118,7 @@ pub fn scan(root: &Path, library_root: &Path, cancel: &CancellationToken) -> Res
             Problem::new(ProblemCode::NotTrainingResult, name)
         );
         for found in found {
-            scan.add(found, None);
+            scan.add_chosen(found);
         }
     }
     let single = !root.is_dir();
@@ -148,7 +146,7 @@ pub fn scan(root: &Path, library_root: &Path, cancel: &CancellationToken) -> Res
                     )
                 });
             if known {
-                scan.add(found, None);
+                scan.add_chosen(found);
             }
         }
     }
@@ -163,8 +161,6 @@ pub fn scan(root: &Path, library_root: &Path, cancel: &CancellationToken) -> Res
             ));
         }
     }
-    scan.pythons.sort();
-    scan.pythons.dedup();
     let mut items = scan.items;
     recommend(&mut items);
     let mut items: Vec<_> = items.into_iter().map(|(item, _)| item).collect();
@@ -190,7 +186,6 @@ pub fn scan(root: &Path, library_root: &Path, cancel: &CancellationToken) -> Res
     Ok(TrainingScan {
         root: root.display().to_string(),
         items,
-        pythons: scan.pythons,
         unreadable: scan.unreadable,
     })
 }
@@ -271,14 +266,6 @@ impl Scan<'_> {
         }
         folders.sort();
         for folder in folders {
-            let python = ["python.exe", "Scripts/python.exe", "bin/python3"]
-                .iter()
-                .map(|name| folder.join(name))
-                .find(|path| path.is_file());
-            if let Some(python) = python {
-                let python: PathBuf = python.components().collect();
-                self.pythons.push(python.display().to_string());
-            }
             let name = file_name(&folder).to_lowercase();
             // A bundled interpreter; `python.exe` may also lie at the top of
             // a package that has its results in subfolders.
@@ -308,6 +295,20 @@ impl Scan<'_> {
         Ok(())
     }
 
+    /// Adds a result that stands on its own. The name of a file tells more
+    /// about why it cannot be used than the folder around it.
+    fn add_chosen(&mut self, found: Found) {
+        let file = found.path.is_file().then(|| file_name(&found.path));
+        self.add(found, None);
+        if let (Some(name), Some((item, _))) = (file, self.items.last_mut()) {
+            if item.state == TrainingState::Unusable {
+                item.group.clone_from(&item.path);
+                item.group_name.clone_from(&name);
+                item.name = name;
+            }
+        }
+    }
+
     fn add(&mut self, found: Found, packed: Option<(&Path, &str)>) {
         let shown = match packed {
             Some((archive, "")) => archive.with_extension(""),
@@ -327,7 +328,7 @@ impl Scan<'_> {
         let state = if imported {
             TrainingState::Imported
         } else if found.needs_speaker {
-            TrainingState::NeedsExport
+            TrainingState::NeedsSpeaker
         } else if found.problem.is_some() {
             TrainingState::Unusable
         } else if found.base.is_none() {

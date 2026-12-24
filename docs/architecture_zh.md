@@ -8,7 +8,7 @@ Studio 分为三层：Flutter 界面、运行在应用进程内的 Rust 核心�
 
 ## Studio 文件夹
 
-Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及用户数据：`user/`（设置、输出和导出日志）、`library/`（资产）和 `models/`（未完成的下载在 `.download/`）。每个进程只决定一次：`studio-server` 和 `studio-mcp` 的 `--studio-dir` 参数，其次是环境变量 `TTS_STUDIO_DIR`，再其次是程序所在文件夹（其中有 `engines/` 时），最后是当前目录。发布包里的程序匹配程序所在文件夹；开发时的构建产物在别处，使用当前目录。设置中的相对路径以这个文件夹为基准。
+Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及用户数据：`user/`（设置和输出）、`library/`（资产）和 `models/`（未完成的下载在 `.download/`）。每个进程只决定一次：`studio-server` 和 `studio-mcp` 的 `--studio-dir` 参数，其次是环境变量 `TTS_STUDIO_DIR`，再其次是程序所在文件夹（其中有 `engines/` 时），最后是当前目录。发布包里的程序匹配程序所在文件夹；开发时的构建产物在别处，使用当前目录。设置中的相对路径以这个文件夹为基准。
 
 ## Rust 核心（`rust/src`）
 
@@ -25,7 +25,7 @@ Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及�
 | `files.rs` | 读写 safetensors，读取 GGUF 文件头 |
 | `models/` | 安装底模：下载清单（`catalog.json`）、可续传和换源的分段下载，以及 Irodori 原始权重的转换。模型文件在 `models/` 里且文件头描述了一个完整的模型，就算已安装。配音质检模型单独列出：它由两个文件组成，两个都完整才算已安装，也不属于任何引擎 |
 | `quality/` | 配音质检。声音在这里测量；识别和对齐台词由 `bin/engines/speech-check.exe` 完成，它是单独的进程，每次检查后退出并释放内存。文字按读音比较，读音表 `readings.txt` 由 `readings.py` 从 Unihan 和 KANJIDIC2 的数据生成 |
-| `training/` | 在用户选择的文件夹里查找、识别并导入训练结果，转换 PyTorch 格式的权重（`pytorch/`），以及用训练项目的 Python 运行 `export_lora.py` 提取缺少的说话人嵌入 |
+| `training/` | 在用户选择的文件夹里查找、识别并导入训练结果，转换 PyTorch 格式的权重（`pytorch/`），以及用 Qwen3-TTS 引擎程序提取缺少的说话人嵌入（`speaker.rs`） |
 | `history.rs` | 结果存储（WAV 加 JSON），以及所有入口共用的「合成并记录」流程 |
 | `gateway/` | axum 网关：`/health`、`/engines`、`/assets`、`/engines/{id}/start` 和 `/stop`、`/tts`，以及剪映接口 `/jianying/*` |
 | `injector.rs` | 调用 JianyingPluginHost，把内嵌的桥接 DLL 注入剪映 |
@@ -51,7 +51,7 @@ Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及�
 | `engines/` | 引擎协议的 Dart 模型（`models.dart`）、引擎状态和引擎页 |
 | `params/` | 由参数声明生成表单。合成页、剪映页、引擎启动设置和设置页共用同一套控件 |
 | `models/` | 安装状态、模型页，以及与引导共用的模型卡片 |
-| `training/` | 导入 LoRA 模型、条件向量和从训练项目导出的对话框 |
+| `training/` | 导入 LoRA 模型和条件向量、提取缺少的说话人嵌入的对话框 |
 | `guide/` | 从空的 Studio 文件夹到第一次合成的引导，显示在合成页的位置 |
 | `library/` | LoRA / 参考音频页、参考音频对话框、把音频拖进窗口，以及资产列表状态；参数表单的资产下拉也读它 |
 | `synthesis/` | 合成草稿（持久化）、生成状态和合成页 |

@@ -192,6 +192,11 @@ pub fn resolve(value: &str) -> PathBuf {
 pub fn settings_path() -> PathBuf {
     studio_dir().join("user").join("settings.json")
 }
+/// An engine program that Studio also runs by itself.
+pub fn engine_program(name: &str) -> PathBuf {
+    let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+    studio_dir().join("bin").join("engines").join(file)
+}
 pub fn sdk_dir() -> PathBuf {
     studio_dir().join("sdk").join("python")
 }

@@ -111,7 +111,7 @@ IndexTTS 的 LoRA 和条件向量把设置写在 safetensors 的元数据里，�
 
 ### 缺少说话人嵌入的 Qwen3 LoRA
 
-缺少 `speaker_embedding.safetensors` 的 Qwen3 LoRA 需要借用一次训练项目的 Python 环境。Studio 用用户确认的解释器运行自带的导出脚本，从训练用的音频提取说话人嵌入。脚本不安装任何东西，只写入 Studio 的临时文件夹。
+缺少 `speaker_embedding.safetensors` 时，Studio 用已安装的同规格底模里的说话人编码器，从训练时的参考音频重新提取（见[引擎](engines_zh.md#提取说话人嵌入)）。训练文件夹里有 `train*.jsonl`、且其中 `ref_audio` 指向的文件存在时，会预先选好这个文件，由用户确认或另选。整段音频都会用到，Studio 能解码的格式都可以。没有底模时，同一个对话框里可以下载。训练项目只会被读取；补全后的结果在导入前放在临时文件夹里。
 
 ### 删除
 

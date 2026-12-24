@@ -12,7 +12,7 @@ import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/training.dart';
-import 'package:tts_studio/training/export_dialog.dart';
+import 'package:tts_studio/training/speaker_dialog.dart';
 import 'package:tts_studio/training/voice.dart';
 
 Future<String?> pickTrainingFolder() async =>
@@ -101,6 +101,7 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
     setState(() {
       _scan = null;
       _error = null;
+      _voices = const [];
     });
     try {
       final scan = await scanTraining(path: path);
@@ -185,16 +186,17 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
     if (mounted) setState(() => voice.checking = false);
   }
 
-  Future<void> _export(Voice voice) async {
-    final result = await showTrainingExport(
-      context,
-      voice: voice,
-      root: _scan!.root,
-      pythons: _scan!.pythons,
-    );
+  Future<void> _extract(Voice voice) async {
+    final TrainingItem? result;
+    try {
+      result = await showSpeakerDialog(context, ref, voice);
+    } catch (error) {
+      FrostToast.error(errorText(error));
+      return;
+    }
     if (result == null || !mounted) return;
-    setState(() => voice.exported(result));
-    FrostToast.success(t.training.exported);
+    setState(() => voice.completed(result!));
+    FrostToast.success(t.training.extracted);
   }
 
   Future<void> _adjust(Voice voice) async {
@@ -207,7 +209,7 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
     final scan = _scan;
     final chosen = _chosen.length;
     return FrostDialog(
-      title: t.training.title,
+      title: _title,
       size: FrostDialogSize.wide,
       scrollable: false,
       leadingAction: FrostDialogAction(
@@ -242,6 +244,16 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
       ],
       content: _content(scan),
     );
+  }
+
+  /// Names what was found, and LoRA models until it is known.
+  String get _title {
+    final kinds = {for (final voice in _voices) voice.item.kind};
+    final condition = kinds.remove('gpt_condition');
+    final speaker = kinds.remove('speaker_embedding');
+    if (kinds.isEmpty && condition) return t.training.titleCondition;
+    if (kinds.isEmpty && speaker) return t.training.titleSpeaker;
+    return condition ? t.training.titleBoth : t.training.titleVoice;
   }
 
   Widget _hint(String text) => FrostText(
@@ -378,7 +390,7 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
                     onChecked: (value) => setState(() => voice.checked = value),
                     onBase: (base) => _chooseBase(voice, base),
                     onAdjust: () => _adjust(voice),
-                    onExport: () => _export(voice),
+                    onExtract: () => _extract(voice),
                   ),
               ],
             ),
@@ -397,7 +409,7 @@ class VoiceRow extends StatelessWidget {
     required this.onChecked,
     required this.onBase,
     required this.onAdjust,
-    required this.onExport,
+    required this.onExtract,
     super.key,
   });
 
@@ -406,7 +418,7 @@ class VoiceRow extends StatelessWidget {
   final ValueChanged<bool> onChecked;
   final ValueChanged<String> onBase;
   final VoidCallback onAdjust;
-  final VoidCallback onExport;
+  final VoidCallback onExtract;
 
   @override
   Widget build(BuildContext context) {
@@ -415,7 +427,7 @@ class VoiceRow extends StatelessWidget {
         (problem == null ? null : problemText(problem))) {
       final failure? => (
         failure,
-        voice.state == TrainingState.needsExport
+        voice.state == TrainingState.needsSpeaker
             ? FrostTextTone.caution
             : FrostTextTone.negative,
       ),
@@ -496,16 +508,21 @@ class VoiceRow extends StatelessWidget {
                         : null,
                   ),
                 ],
-                if (voice.item.state == TrainingState.needsExport) ...[
+                if (voice.item.state == TrainingState.needsSpeaker) ...[
                   const SizedBox(height: FrostGap.related),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: FrostButton.outlined(
-                      label: t.training.export,
-                      onPressed:
-                          enabled && voice.state == TrainingState.needsExport
-                          ? onExport
-                          : null,
+                    child: Builder(
+                      builder: (context) {
+                        final button = FrostButton.outlined(
+                          label: t.training.extract,
+                          onPressed: enabled ? onExtract : null,
+                        );
+                        const done = _Extracted();
+                        return voice.state == TrainingState.needsSpeaker
+                            ? Steady(reserve: const [done], child: button)
+                            : Steady(reserve: [button], child: done);
+                      },
                     ),
                   ),
                 ],
@@ -521,6 +538,25 @@ class VoiceRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Takes the place of the button once the speaker embedding is there.
+class _Extracted extends StatelessWidget {
+  const _Extracted();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      FrostIcon(
+        FrostIconSet.of(context).success,
+        size: 16,
+        color: FrostThemeTokens.of(context).positiveInk,
+      ),
+      const SizedBox(width: FrostGap.inline),
+      Flexible(child: FrostText(t.training.extracted)),
+    ],
+  );
 }
 
 /// The models a voice can have been trained on, by the names users know.

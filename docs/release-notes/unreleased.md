@@ -2,6 +2,11 @@
 
 # Next version
 
+## Training results
+
+- LoRA files saved as `.bin`, `.pt` or `.pth` are imported directly, from a folder or a zip, without Python or PyTorch.
+- For a Qwen3-TTS LoRA without its speaker embedding, Studio computes it with the installed base model. You only confirm the reference audio used for training; the training project's Python environment is no longer needed.
+
 ## Upgrading
 
 - The engine programs are now together in `bin/engines/` and share one copy of the CUDA libraries, which makes the packages and the installed program much smaller.

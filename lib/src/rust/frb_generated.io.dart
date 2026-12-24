@@ -89,9 +89,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Problem dco_decode_box_autoadd_problem(dynamic raw);
 
   @protected
-  TrainingExport dco_decode_box_autoadd_training_export(dynamic raw);
-
-  @protected
   TrainingImport dco_decode_box_autoadd_training_import(dynamic raw);
 
   @protected
@@ -126,9 +123,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EngineSnapshot dco_decode_engine_snapshot(dynamic raw);
-
-  @protected
-  ExportMaterials dco_decode_export_materials(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
@@ -242,9 +236,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SynthesisOutcome dco_decode_synthesis_outcome(dynamic raw);
 
   @protected
-  TrainingExport dco_decode_training_export(dynamic raw);
-
-  @protected
   TrainingImport dco_decode_training_import(dynamic raw);
 
   @protected
@@ -340,11 +331,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Problem sse_decode_box_autoadd_problem(SseDeserializer deserializer);
 
   @protected
-  TrainingExport sse_decode_box_autoadd_training_export(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   TrainingImport sse_decode_box_autoadd_training_import(
     SseDeserializer deserializer,
   );
@@ -381,9 +367,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EngineSnapshot sse_decode_engine_snapshot(SseDeserializer deserializer);
-
-  @protected
-  ExportMaterials sse_decode_export_materials(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
@@ -509,9 +492,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SynthesisOutcome sse_decode_synthesis_outcome(SseDeserializer deserializer);
 
   @protected
-  TrainingExport sse_decode_training_export(SseDeserializer deserializer);
-
-  @protected
   TrainingImport sse_decode_training_import(SseDeserializer deserializer);
 
   @protected
@@ -617,12 +597,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_problem(Problem self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_training_export(
-    TrainingExport self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_box_autoadd_training_import(
     TrainingImport self,
     SseSerializer serializer,
@@ -667,12 +641,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_engine_snapshot(
     EngineSnapshot self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_export_materials(
-    ExportMaterials self,
     SseSerializer serializer,
   );
 
@@ -829,12 +797,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_synthesis_outcome(
     SynthesisOutcome self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_training_export(
-    TrainingExport self,
     SseSerializer serializer,
   );
 

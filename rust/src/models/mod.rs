@@ -910,6 +910,23 @@ pub fn model_problem(engine: &str) -> Option<Problem> {
     identify(engine, &path).err().map(Problem::from_error)
 }
 
+/// The file of an installed base model: a downloaded one, or the one its
+/// engine is set to load.
+pub fn installed_base(id: &str) -> Option<PathBuf> {
+    let downloaded = list()
+        .into_iter()
+        .find(|entry| entry.base_model == id && entry.phase == ModelPhase::Installed)
+        .map(|entry| entry.path);
+    downloaded
+        .or_else(|| {
+            engine_models()
+                .into_iter()
+                .find(|model| model.base_model.as_deref() == Some(id))
+                .map(|model| model.path)
+        })
+        .map(PathBuf::from)
+}
+
 pub fn engine_models() -> Vec<EngineModel> {
     let configured = settings::current().engines;
     engine::installed()

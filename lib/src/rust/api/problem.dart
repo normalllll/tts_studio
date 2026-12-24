@@ -86,14 +86,9 @@ enum ProblemCode {
   /// The state of a whole training, to continue it from.
   trainingStateFile,
   notALora,
-  pythonUnusable,
-  pythonTooOld,
-  modulesMissing,
 
-  /// The original model a speaker embedding is computed with.
-  baseFolderUnusable,
-  audioUnusable,
-  exportFailed,
+  /// The engine program could not compute a speaker embedding.
+  speakerFailed,
 
   /// A check is in progress, and only one runs at a time.
   checkRunning,
@@ -140,6 +135,7 @@ enum ProblemCode {
   engineUnreachable,
   audioUnsupported,
   audioUnreadable,
+  audioTooShort,
 
   /// The chosen part of a recording holds no sound.
   invalidAudioRange,

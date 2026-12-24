@@ -252,7 +252,7 @@ fn explains_what_a_qwen3_checkpoint_lacks() {
     assert!(!temp.path("library").exists());
 
     let item = only(&temp, "no-speaker");
-    assert_eq!(item.state, TrainingState::NeedsExport);
+    assert_eq!(item.state, TrainingState::NeedsSpeaker);
 }
 
 #[test]
@@ -510,7 +510,6 @@ fn skips_environments_and_names_what_it_cannot_use() {
     let found = run(&temp, "p");
     assert_eq!(found.items.len(), 1, "{:?}", found.items);
     assert_eq!(reason(&found.items[0]), ProblemCode::UnknownLora);
-    assert_eq!(found.pythons.len(), 2, "{:?}", found.pythons);
 
     fs::create_dir_all(temp.path("empty")).unwrap();
     assert!(run(&temp, "empty").items.is_empty());
@@ -665,13 +664,17 @@ fn loose_pytorch_files_of_a_folder_are_named_only_when_nothing_else_is_there() {
         pytorch::tests::file(b"}X\x09\0\0\0optimizer}s."),
     );
     temp.write("p/vocoder.pt", pytorch::tests::file(b"}."));
-    assert_eq!(reason(&only(&temp, "p")), ProblemCode::TrainingStateFile);
+    for chosen in ["p", "p/state.pth"] {
+        let item = only(&temp, chosen);
+        assert_eq!(reason(&item), ProblemCode::TrainingStateFile);
+        assert_eq!((&*item.name, &*item.group_name), ("state.pth", "state.pth"));
+    }
     irodori_checkpoint(&temp, "p/tone", &irodori(1280, "wk_voice", 3), None);
     assert_eq!(only(&temp, "p").state, TrainingState::Ready);
 }
 
 #[test]
-fn only_a_missing_speaker_embedding_needs_an_export() {
+fn only_a_missing_speaker_embedding_can_be_computed() {
     let temp = Temp::new();
     let folder = "runs/sherry/checkpoint-epoch-2";
     qwen3_checkpoint(&temp, folder, 2048);
@@ -683,7 +686,7 @@ fn only_a_missing_speaker_embedding_needs_an_export() {
     assert_eq!(only(&temp, "runs").state, TrainingState::Ready);
     fs::remove_file(temp.path(folder).join("speaker_embedding.safetensors")).unwrap();
     let item = only(&temp, "runs");
-    assert_eq!(item.state, TrainingState::NeedsExport);
+    assert_eq!(item.state, TrainingState::NeedsSpeaker);
     assert_eq!(reason(&item), ProblemCode::MissingSpeakerEmbedding);
     // Damaged weights are not worth it.
     as_pytorch(&temp, folder, "adapter_model.bin", &weights[..200]);
@@ -845,10 +848,7 @@ fn lists_a_real_project() {
                             .unwrap_or_default(),
                     );
                 }
-                println!(
-                    "  python: {:?} unreadable: {:?}",
-                    found.pythons, found.unreadable
-                );
+                println!("  unreadable: {:?}", found.unreadable);
             }
             Err(error) => println!("{root}: {error:#}"),
         }
@@ -880,58 +880,39 @@ fn imports_real_results() {
     }
 }
 
-/// Exports the results in `TTS_STUDIO_EXPORT` (`path|python|base|audio`
-/// separated by semicolons, the last two may be empty) and imports them into
-/// the library `TTS_STUDIO_LIBRARY`.
+/// Computes the speaker embeddings of the results in `TTS_STUDIO_SPEAKER`
+/// (`path|audio` separated by semicolons; an empty audio is looked up) with
+/// the Studio folder `TTS_STUDIO_DIR`, and imports them into the library
+/// `TTS_STUDIO_LIBRARY`.
 #[tokio::test]
-#[ignore = "needs an environment with PyTorch"]
-async fn exports_with_a_real_python() {
+#[ignore = "needs the engine program and a base model"]
+async fn completes_real_results() {
     let library = std::env::var("TTS_STUDIO_LIBRARY").unwrap();
     let library = Path::new(&library);
-    for line in std::env::var("TTS_STUDIO_EXPORT").unwrap().split(';') {
-        let parts: Vec<_> = line.split('|').collect();
-        let given = |text: &str| (!text.is_empty()).then(|| PathBuf::from(text));
-        let mut source = Source {
-            path: parts[0].into(),
+    for line in std::env::var("TTS_STUDIO_SPEAKER").unwrap().split(';') {
+        let (path, audio) = line.split_once('|').unwrap();
+        let source = Source {
+            path: path.into(),
             inner: None,
         };
-        println!("{}", parts[0]);
-        // A result may lack both the weights and the speaker embedding.
-        loop {
-            let found = export::materials(&source).unwrap_or_default();
-            let materials = export::Materials {
-                base: given(parts[2]).or(found.base),
-                audio: given(parts[3]).or(found.audio),
-            };
-            let python = Path::new(parts[1]);
-            let cancel = CancellationToken::new();
-            match export::run(&source, python, &materials, library, &cancel).await {
-                Err(error) => {
-                    println!("  failed: {}", Problem::from_error(error));
-                    break;
-                }
-                Ok(item) => {
-                    println!("  {:?} {:?}", item.state, item.base_model);
-                    source.path = item.path.into();
-                    if item.state == TrainingState::NeedsExport {
-                        continue;
-                    }
-                    if let Some(base) = &item.base_model {
-                        let asset = import(
-                            library,
-                            &source,
-                            "export",
-                            base,
-                            None,
-                            &CancellationToken::new(),
-                        )
-                        .unwrap();
-                        println!("  imported as {}", asset.id);
-                    }
-                    break;
-                }
+        let audio = match audio {
+            "" => speaker::reference_audio(&source).expect("the project names no audio"),
+            audio => audio.into(),
+        };
+        println!("{path}: {}", audio.display());
+        let cancel = CancellationToken::new();
+        match speaker::run(&source, &audio, library, &cancel).await {
+            Err(error) => println!("  failed: {}", Problem::from_error(error)),
+            Ok(item) => {
+                let source = Source {
+                    path: item.path.into(),
+                    inner: None,
+                };
+                let base = item.base_model.unwrap();
+                let asset = import(library, &source, "voice", &base, None, &cancel).unwrap();
+                println!("  {:?}, imported as {}", item.state, asset.id);
             }
         }
     }
-    export::clear();
+    speaker::clear();
 }

@@ -111,7 +111,7 @@ IndexTTS LoRAs and condition vectors carry their settings in safetensors metadat
 
 ### Qwen3 LoRAs without a speaker embedding
 
-A Qwen3 LoRA without `speaker_embedding.safetensors` needs the Python environment of the training project once. Studio runs its own export script with the interpreter the user confirms. The script extracts the embedding from the training audio, installs nothing and writes only to a temporary folder of Studio.
+Studio computes a missing `speaker_embedding.safetensors` from the reference audio of the training, with the speaker encoder in the installed base model of the same size (see [Engines](engines.md#extracting-a-speaker-embedding)). If the training folder has a list `train*.jsonl` whose `ref_audio` exists, that file is preselected; the user confirms it or chooses another. The whole clip is used, in any format Studio can decode. If the base model is missing, the same dialog offers its download. The training project is only read; the completed result lies in a temporary folder until it is imported.
 
 ### Deleting
 

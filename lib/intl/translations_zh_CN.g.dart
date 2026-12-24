@@ -922,8 +922,7 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   String missingFile({required Object detail}) =>
       '缺少文件 ${detail}。请选择训练软件保存的完整文件夹。';
   @override
-  String missingSpeakerEmbedding({required Object detail}) =>
-      '缺少说话人嵌入：${detail}。可以用训练项目的环境重新提取。';
+  String get missingSpeakerEmbedding => '缺少说话人嵌入。可以用训练时的参考音频重新提取。';
   @override
   String damagedFile({required Object detail}) =>
       '${detail} 已损坏或不完整。请换一个检查点，或重新复制。';
@@ -965,26 +964,11 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   String notALora({required Object detail}) =>
       '${detail} 里没有 LoRA 权重。请选择训练软件保存的 LoRA 文件夹或文件。';
   @override
-  String pythonUnusable({required Object detail}) =>
-      '这个 Python 无法运行：${detail}。它可能已被移动或删除，请另选一个。';
-  @override
-  String pythonTooOld({required Object detail}) =>
-      '版本太旧：${detail}。需要 Python 3.8 和 PyTorch 1.13 以上，请另选一个环境。';
-  @override
-  String modulesMissing({required Object detail}) =>
-      '这个环境缺少 ${detail}。请选择训练时使用的环境；本软件不会往里面安装任何东西。';
+  String speakerFailed({required Object detail}) =>
+      '没能提取说话人嵌入：${detail}。请重试；如果还是这样，详细信息在「日志」里。';
   @override
   String unsafePytorchFile({required Object detail}) =>
-      '${detail} 里除了权重还有别的内容，为安全起见没有打开。请在训练软件里改存为 safetensors 格式，或换一个检查点。';
-  @override
-  String baseFolderUnusable({required Object detail}) =>
-      '这个文件夹不是 Qwen3-TTS 的原版 Base 模型：${detail}。请选择训练时用的 Base 模型文件夹。';
-  @override
-  String audioUnusable({required Object detail}) =>
-      '这段音频无法使用：${detail}。请选择训练时用的 WAV 文件。';
-  @override
-  String exportFailed({required Object detail}) =>
-      '导出失败：${detail}。请换一个 Python 环境重试；完整信息在 user/logs 文件夹中。';
+      '${detail} 里除了权重还有别的内容，这些内容没有运行。请只从可信的来源重新获取这个文件，或让作者提供 safetensors 格式。';
   @override
   String get checkRunning => '正在质检。请等它完成，或先停止检查。';
   @override
@@ -1046,6 +1030,8 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   String get audioUnsupported => '不支持这种音频格式。请转换为 MP3、M4A 或 WAV 后重新选择。';
   @override
   String get audioUnreadable => '这个文件无法读取，可能已损坏。请换一个音频文件。';
+  @override
+  String get audioTooShort => '这段音频不足 0.1 秒。请选择完整的参考音频。';
 }
 
 // Path: training
@@ -1066,9 +1052,15 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String get chooseFile => '选择 LoRA 文件';
   @override
-  String get title => '导入 LoRA 模型 / 条件向量';
+  String get titleBoth => '导入 LoRA 模型 / 条件向量';
   @override
-  String get scanning => '正在查找 LoRA 模型 / 条件向量';
+  String get titleVoice => '导入 LoRA 模型';
+  @override
+  String get titleCondition => '导入条件向量';
+  @override
+  String get titleSpeaker => '导入说话人嵌入';
+  @override
+  String get scanning => '正在读取所选文件';
   @override
   String get scanningHint => '只读取文件，不会改动原项目。';
   @override
@@ -1137,37 +1129,27 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String get done => '完成';
   @override
-  String get export => '使用该项目的环境导出';
+  String get extract => '提取说话人嵌入';
   @override
-  String exportTitle({required Object name}) => '导出「${name}」';
+  String extractTitle({required Object name}) => '为「${name}」提取说话人嵌入';
   @override
-  String get exportSpeaker => '它缺少说话人嵌入，需要用训练时的音频重新提取。';
+  String get confirmAudio => '请确认下面就是训练时用的参考音频。';
   @override
-  String get exportPromise => '运行的是 TTS Studio 自带的脚本，不会安装任何东西，也不会改动训练项目。';
+  String get chooseAudio => '没有在训练文件夹中找到参考音频，请选择训练时用的那一段。';
   @override
-  String get python => 'Python 环境';
-  @override
-  String get pythonNone => '没有在文件夹里找到，请选择 python.exe';
-  @override
-  String get choosePython => '选择 python.exe';
-  @override
-  String get pythonChecking => '正在检查这个环境';
-  @override
-  String get baseFolder => 'Qwen3-TTS 原版 Base 模型文件夹';
-  @override
-  String get baseFolderHelp => '训练时用的那个，里面有 config.json 和 model.safetensors。';
-  @override
-  String get audio => '训练时用的音频';
+  String get audio => '训练时用的参考音频';
   @override
   String get audioHelp => '用其他音频会得到不同的说话人嵌入。';
   @override
   String get notChosen => '未选择';
   @override
-  String get startExport => '开始导出';
+  String needsBase({required Object name}) => '提取时要用底模 ${name}，请先下载。装好后就可以继续。';
   @override
-  String get exporting => '正在导出，可能需要一两分钟';
+  String get startExtract => '提取';
   @override
-  String get exported => '导出完成，可以导入了';
+  String get extracting => '正在提取说话人嵌入';
+  @override
+  String get extracted => '已提取说话人嵌入';
   @override
   String get hintSingle => '已选中最终版。可以多选，导入后试听比较。';
   @override
@@ -2968,9 +2950,7 @@ extension on TranslationsZhCn {
           'problem.missingFile' => ({
             required Object detail,
           }) => '缺少文件 ${detail}。请选择训练软件保存的完整文件夹。',
-          'problem.missingSpeakerEmbedding' => ({
-            required Object detail,
-          }) => '缺少说话人嵌入：${detail}。可以用训练项目的环境重新提取。',
+          'problem.missingSpeakerEmbedding' => '缺少说话人嵌入。可以用训练时的参考音频重新提取。',
           'problem.damagedFile' => ({
             required Object detail,
           }) => '${detail} 已损坏或不完整。请换一个检查点，或重新复制。',
@@ -3009,27 +2989,12 @@ extension on TranslationsZhCn {
           'problem.notALora' => ({
             required Object detail,
           }) => '${detail} 里没有 LoRA 权重。请选择训练软件保存的 LoRA 文件夹或文件。',
-          'problem.pythonUnusable' => ({
+          'problem.speakerFailed' => ({
             required Object detail,
-          }) => '这个 Python 无法运行：${detail}。它可能已被移动或删除，请另选一个。',
-          'problem.pythonTooOld' => ({
-            required Object detail,
-          }) => '版本太旧：${detail}。需要 Python 3.8 和 PyTorch 1.13 以上，请另选一个环境。',
-          'problem.modulesMissing' => ({
-            required Object detail,
-          }) => '这个环境缺少 ${detail}。请选择训练时使用的环境；本软件不会往里面安装任何东西。',
+          }) => '没能提取说话人嵌入：${detail}。请重试；如果还是这样，详细信息在「日志」里。',
           'problem.unsafePytorchFile' => ({
             required Object detail,
-          }) => '${detail} 里除了权重还有别的内容，为安全起见没有打开。请在训练软件里改存为 safetensors 格式，或换一个检查点。',
-          'problem.baseFolderUnusable' => ({
-            required Object detail,
-          }) => '这个文件夹不是 Qwen3-TTS 的原版 Base 模型：${detail}。请选择训练时用的 Base 模型文件夹。',
-          'problem.audioUnusable' => ({
-            required Object detail,
-          }) => '这段音频无法使用：${detail}。请选择训练时用的 WAV 文件。',
-          'problem.exportFailed' => ({
-            required Object detail,
-          }) => '导出失败：${detail}。请换一个 Python 环境重试；完整信息在 user/logs 文件夹中。',
+          }) => '${detail} 里除了权重还有别的内容，这些内容没有运行。请只从可信的来源重新获取这个文件，或让作者提供 safetensors 格式。',
           'problem.checkRunning' => '正在质检。请等它完成，或先停止检查。',
           'problem.modelNotInstalled' => ({
             required Object detail,
@@ -3076,12 +3041,16 @@ extension on TranslationsZhCn {
             '连不上你填写的服务地址。请确认那个服务正在运行，再检查「引擎」页的服务地址。',
           'problem.audioUnsupported' => '不支持这种音频格式。请转换为 MP3、M4A 或 WAV 后重新选择。',
           'problem.audioUnreadable' => '这个文件无法读取，可能已损坏。请换一个音频文件。',
+          'problem.audioTooShort' => '这段音频不足 0.1 秒。请选择完整的参考音频。',
           'training.fromProject' => '导入 LoRA 文件夹',
           'training.fromFile' => '导入 LoRA 文件（.zip / .safetensors / .bin / .pt）',
           'training.chooseProject' => '选择 LoRA 文件夹',
           'training.chooseFile' => '选择 LoRA 文件',
-          'training.title' => '导入 LoRA 模型 / 条件向量',
-          'training.scanning' => '正在查找 LoRA 模型 / 条件向量',
+          'training.titleBoth' => '导入 LoRA 模型 / 条件向量',
+          'training.titleVoice' => '导入 LoRA 模型',
+          'training.titleCondition' => '导入条件向量',
+          'training.titleSpeaker' => '导入说话人嵌入',
+          'training.scanning' => '正在读取所选文件',
           'training.scanningHint' => '只读取文件，不会改动原项目。',
           'training.empty' => '没有找到 LoRA 模型或条件向量',
           'training.emptyHint' => '支持 Irodori-TTS、Qwen3-TTS 的 LoRA，以及 IndexTTS 的 LoRA 和条件向量；不支持完整微调的模型。请选择训练的输出文件夹。',
@@ -3119,24 +3088,21 @@ extension on TranslationsZhCn {
           'training.strength' => 'LoRA 强度',
           'training.strengthHelp' => '相似度不够时调高，发音不清或失真时调低。',
           'training.done' => '完成',
-          'training.export' => '使用该项目的环境导出',
-          'training.exportTitle' => ({required Object name}) => '导出「${name}」',
-          'training.exportSpeaker' => '它缺少说话人嵌入，需要用训练时的音频重新提取。',
-          'training.exportPromise' =>
-            '运行的是 TTS Studio 自带的脚本，不会安装任何东西，也不会改动训练项目。',
-          'training.python' => 'Python 环境',
-          'training.pythonNone' => '没有在文件夹里找到，请选择 python.exe',
-          'training.choosePython' => '选择 python.exe',
-          'training.pythonChecking' => '正在检查这个环境',
-          'training.baseFolder' => 'Qwen3-TTS 原版 Base 模型文件夹',
-          'training.baseFolderHelp' =>
-            '训练时用的那个，里面有 config.json 和 model.safetensors。',
-          'training.audio' => '训练时用的音频',
+          'training.extract' => '提取说话人嵌入',
+          'training.extractTitle' => ({
+            required Object name,
+          }) => '为「${name}」提取说话人嵌入',
+          'training.confirmAudio' => '请确认下面就是训练时用的参考音频。',
+          'training.chooseAudio' => '没有在训练文件夹中找到参考音频，请选择训练时用的那一段。',
+          'training.audio' => '训练时用的参考音频',
           'training.audioHelp' => '用其他音频会得到不同的说话人嵌入。',
           'training.notChosen' => '未选择',
-          'training.startExport' => '开始导出',
-          'training.exporting' => '正在导出，可能需要一两分钟',
-          'training.exported' => '导出完成，可以导入了',
+          'training.needsBase' => ({
+            required Object name,
+          }) => '提取时要用底模 ${name}，请先下载。装好后就可以继续。',
+          'training.startExtract' => '提取',
+          'training.extracting' => '正在提取说话人嵌入',
+          'training.extracted' => '已提取说话人嵌入',
           'training.hintSingle' => '已选中最终版。可以多选，导入后试听比较。',
           'training.selectAll' => '全选',
           'training.selectNone' => '全不选',
@@ -3233,15 +3199,15 @@ extension on TranslationsZhCn {
           'history.fields.language' => '语言',
           'history.fields.warning' => '引擎提示',
           'history.fields.chunks' => '分段数',
-          _ => null,
-        } ??
-        switch (path) {
           'history.newResults' => ({required Object n}) => '显示 ${n} 条新结果',
           'history.warningShort' => '请听一遍确认',
           'jianying.title' => '剪映配音',
           'jianying.intro' => '剪映「文本朗读」改用本地引擎生成，使用下方的设置；在剪映里选哪个朗读音色都一样。',
           'jianying.stepGateway' => '网关运行中',
           'jianying.stepEngine' => '引擎就绪',
+          _ => null,
+        } ??
+        switch (path) {
           'jianying.stepInjected' => '剪映已注入',
           'jianying.interface' => '接口',
           'jianying.stopGateway' => '停止网关',

@@ -99,9 +99,7 @@ String problemText(Problem problem) {
     ProblemCode.wrongEngine => l.wrongEngine(detail: detail),
     ProblemCode.unusableVariant => l.unusableVariant(detail: detail),
     ProblemCode.missingFile => l.missingFile(detail: detail),
-    ProblemCode.missingSpeakerEmbedding => l.missingSpeakerEmbedding(
-      detail: detail,
-    ),
+    ProblemCode.missingSpeakerEmbedding => l.missingSpeakerEmbedding,
     ProblemCode.damagedFile => l.damagedFile(detail: detail),
     ProblemCode.incompleteCheckpoint => l.incompleteCheckpoint(detail: detail),
     ProblemCode.fullModel => l.fullModel,
@@ -119,12 +117,7 @@ String problemText(Problem problem) {
     ),
     ProblemCode.trainingStateFile => l.trainingStateFile(detail: detail),
     ProblemCode.notALora => l.notALora(detail: detail),
-    ProblemCode.pythonUnusable => l.pythonUnusable(detail: detail),
-    ProblemCode.pythonTooOld => l.pythonTooOld(detail: detail),
-    ProblemCode.modulesMissing => l.modulesMissing(detail: detail),
-    ProblemCode.baseFolderUnusable => l.baseFolderUnusable(detail: detail),
-    ProblemCode.audioUnusable => l.audioUnusable(detail: detail),
-    ProblemCode.exportFailed => l.exportFailed(detail: detail),
+    ProblemCode.speakerFailed => l.speakerFailed(detail: detail),
     ProblemCode.checkRunning => l.checkRunning,
     ProblemCode.modelNotInstalled => l.modelNotInstalled(detail: detail),
     ProblemCode.outOfMemory => l.outOfMemory,
@@ -149,6 +142,7 @@ String problemText(Problem problem) {
     ProblemCode.engineUnreachable => l.engineUnreachable,
     ProblemCode.audioUnsupported => l.audioUnsupported,
     ProblemCode.audioUnreadable => l.audioUnreadable,
+    ProblemCode.audioTooShort => l.audioTooShort,
     ProblemCode.invalidAudioRange => t.production.badRange,
   };
 }

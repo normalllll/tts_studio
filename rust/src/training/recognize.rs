@@ -644,7 +644,10 @@ fn qwen3(found: &mut Found, config: Option<Value>) {
             }
         }
     } else {
-        // Everything else has to be in order before it is worth computing.
+        // The base model computes it, and everything else has to be in order.
+        if found.base.is_none() {
+            found.fail(ProblemCode::UnknownLora, file_name(&found.weights));
+        }
         found.needs_speaker = found.problem.is_none();
         found.fail(ProblemCode::MissingSpeakerEmbedding, EMBEDDING);
         return;

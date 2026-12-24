@@ -11,7 +11,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'problem.dart';
 
 // These functions are ignored because they are not marked as `pub`: `begin`, `library`, `source`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 List<BaseModel> baseModels() =>
     RustLib.instance.api.crateApiTrainingBaseModels();
@@ -38,22 +38,24 @@ Future<void> checkTrainingBase({
 Future<AssetEntry> importTraining({required TrainingImport request}) =>
     RustLib.instance.api.crateApiTrainingImportTraining(request: request);
 
-/// Checks that an interpreter can do an export; returns its versions.
-Future<String> checkPython({required String python}) =>
-    RustLib.instance.api.crateApiTrainingCheckPython(python: python);
+/// The clip a voice was trained with, when its training project tells.
+Future<String?> trainingAudio({required String path, String? inner}) => RustLib
+    .instance
+    .api
+    .crateApiTrainingTrainingAudio(path: path, inner: inner);
 
-Future<ExportMaterials> exportMaterials({
+/// Computes the speaker embedding a result lacks from `audio`, the clip it was
+/// trained with. The base model has to be installed. The returned item lies in
+/// a temporary folder that lasts until `close_training`.
+Future<TrainingItem> computeSpeaker({
   required String path,
   String? inner,
-}) => RustLib.instance.api.crateApiTrainingExportMaterials(
+  required String audio,
+}) => RustLib.instance.api.crateApiTrainingComputeSpeaker(
   path: path,
   inner: inner,
+  audio: audio,
 );
-
-/// Completes a result with the training project's Python. The returned item
-/// lies in a temporary folder that lasts until `close_training`.
-Future<TrainingItem> exportTraining({required TrainingExport request}) =>
-    RustLib.instance.api.crateApiTrainingExportTraining(request: request);
 
 /// Stops what is running and deletes temporary results.
 Future<void> closeTraining() =>
@@ -90,57 +92,6 @@ class BaseModel {
           runtimeType == other.runtimeType &&
           id == other.id &&
           name == other.name;
-}
-
-/// What the export of a speaker embedding needs. Empty fields are for the
-/// user to fill in.
-class ExportMaterials {
-  /// Folder with the original weights of the base model.
-  final String? baseFolder;
-
-  /// The clip the voice was trained with.
-  final String? audio;
-
-  const ExportMaterials({this.baseFolder, this.audio});
-
-  @override
-  int get hashCode => baseFolder.hashCode ^ audio.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ExportMaterials &&
-          runtimeType == other.runtimeType &&
-          baseFolder == other.baseFolder &&
-          audio == other.audio;
-}
-
-class TrainingExport {
-  final String path;
-  final String? inner;
-  final String python;
-  final ExportMaterials materials;
-
-  const TrainingExport({
-    required this.path,
-    this.inner,
-    required this.python,
-    required this.materials,
-  });
-
-  @override
-  int get hashCode =>
-      path.hashCode ^ inner.hashCode ^ python.hashCode ^ materials.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is TrainingExport &&
-          runtimeType == other.runtimeType &&
-          path == other.path &&
-          inner == other.inner &&
-          python == other.python &&
-          materials == other.materials;
 }
 
 class TrainingImport {
@@ -274,22 +225,17 @@ class TrainingScan {
   final String root;
   final List<TrainingItem> items;
 
-  /// Interpreters found in the folder.
-  final List<String> pythons;
-
   /// Folders Windows did not let Studio read.
   final List<String> unreadable;
 
   const TrainingScan({
     required this.root,
     required this.items,
-    required this.pythons,
     required this.unreadable,
   });
 
   @override
-  int get hashCode =>
-      root.hashCode ^ items.hashCode ^ pythons.hashCode ^ unreadable.hashCode;
+  int get hashCode => root.hashCode ^ items.hashCode ^ unreadable.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -298,7 +244,6 @@ class TrainingScan {
           runtimeType == other.runtimeType &&
           root == other.root &&
           items == other.items &&
-          pythons == other.pythons &&
           unreadable == other.unreadable;
 }
 
@@ -322,8 +267,8 @@ enum TrainingState {
   /// The files do not tell the base model; the user has to.
   needsBase,
 
-  /// Lacks only its speaker embedding, which `export_training` computes.
-  needsExport,
+  /// Lacks only its speaker embedding, which `compute_speaker` computes.
+  needsSpeaker,
 
   /// `problem` says why.
   unusable,
