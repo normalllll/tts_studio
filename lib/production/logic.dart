@@ -33,11 +33,37 @@ enum SegmentFilter { all, unfinished, review }
 /// What the play button of a segment plays.
 enum ListenMode { recording, processed, neighbours }
 
-/// A batch of requests being worked through.
-class Batch {
-  Batch(this.total);
+/// Why a segment cannot be edited while a batch runs.
+enum Hold {
+  /// It is being generated.
+  running,
 
-  final int total;
+  /// It is waiting to be generated.
+  queued,
+
+  /// A segment of the batch goes on from its recording.
+  context,
+}
+
+/// A batch of requests being worked through. What it generates, and from
+/// which recordings, is settled when it starts.
+class Batch {
+  Batch(this.queue, {Iterable<Line> continuing = const []})
+    : _left = queue.toSet(),
+      _continuing = continuing.toSet();
+
+  final List<Line> queue;
+  final Set<Line> _left, _continuing;
+
+  int get total => queue.length;
+
+  /// Whether [line] is still to be generated.
+  bool waits(Line line) => _left.contains(line);
+
+  /// Whether [line] goes on from the segment before it.
+  bool continues(Line line) => _continuing.contains(line);
+
+  void settle(Line line) => _left.remove(line);
 
   /// Position in the batch of the request running now, from 1.
   int step = 0;
@@ -207,13 +233,50 @@ class Dubbing extends ChangeNotifier {
 
   /// The last batch finished the project.
   var finished = false;
-  final _undo = <String>[];
+
+  /// Lines as they were before each change: all of them, or by position those
+  /// a change during a batch touched, so undoing it keeps what the batch
+  /// recorded.
+  final _undo = <Object>[];
   Directory? _previews;
   String? _previewKey, _preview;
 
   bool get busy => batch != null || working;
   List<Line> get lines => project?.lines ?? const [];
-  bool get canUndo => _undo.isNotEmpty;
+
+  /// While a batch runs, only what was changed since it started.
+  bool get canUndo =>
+      !working &&
+      _undo.isNotEmpty &&
+      (batch == null || _undo.last is Map<int, String>);
+
+  /// What keeps [line] from being edited until the batch is through with it.
+  Hold? hold(Line line) {
+    final run = batch;
+    if (run == null) return null;
+    if (identical(run.line, line)) return Hold.running;
+    if (run.waits(line)) return Hold.queued;
+    return _supports(line, (next) => run.waits(next) && run.continues(next))
+        ? Hold.context
+        : null;
+  }
+
+  /// Whether generating one of the lines that [goesOn] from the segment before
+  /// it depends on [line]. Whether a recording is sound enough to go on from
+  /// also depends on the one it went on from itself.
+  bool _supports(Line line, bool Function(Line next) goesOn) {
+    final i = lines.indexOf(line);
+    bool at(int i) => i < lines.length && goesOn(lines[i]);
+    return at(i + 1) || (at(i + 2) && lines[i + 1].take?.parent != null);
+  }
+
+  /// Whether the text, timing and versions of [line] can be changed now.
+  bool editable(Line line) => !line.locked && !working && hold(line) == null;
+
+  /// Whether all of [batch] can get another voice now; locked ones keep
+  /// theirs.
+  bool assignable(Iterable<Line> batch) =>
+      !working && batch.every((line) => line.locked || hold(line) == null);
   int get activeIndex => _active == null ? -1 : lines.indexOf(_active!);
   Line? get active => _active;
   bool get usesQwen => lines.any((line) => line.engine == 'qwen3tts');
@@ -436,15 +499,22 @@ class Dubbing extends ChangeNotifier {
 
   // ---- Editing -----------------------------------------------------------
 
-  void _remember([String? snapshot]) {
-    _undo.add(snapshot ?? jsonEncode(lines));
+  Object _snapshot(Iterable<Line>? touched) => batch == null || touched == null
+      ? jsonEncode(lines)
+      : {for (final line in touched) lines.indexOf(line): jsonEncode(line)};
+
+  void _remember([Object? snapshot]) {
+    _undo.add(snapshot ?? _snapshot(null));
     if (_undo.length > _undoLimit) _undo.removeAt(0);
   }
 
-  /// Applies an undoable change to the project and saves it.
-  void change(VoidCallback action) {
-    if (busy || project == null) return;
-    _remember();
+  /// Applies an undoable change to the project and saves it. During a batch
+  /// only a change that says which lines it is [of] is made, and only while
+  /// the batch needs none of them.
+  void change(VoidCallback action, {Iterable<Line>? of}) {
+    if (project == null || working) return;
+    if (batch != null && (of == null || of.any((l) => hold(l) != null))) return;
+    _remember(_snapshot(of));
     finished = false;
     action();
     _refresh();
@@ -458,17 +528,27 @@ class Dubbing extends ChangeNotifier {
   }
 
   void undo() {
-    if (busy || _undo.isEmpty) return;
+    if (!canUndo) return;
     final at = activeIndex;
-    final restored = jsonList(jsonDecode(_undo.removeLast()))
-        .map((v) => Line.read(project!.folder, jsonObject(v)))
-        .toList();
-    lines
-      ..clear()
-      ..addAll(restored);
+    Line read(Object? v) => Line.read(project!.folder, jsonObject(v));
+    switch (_undo.removeLast()) {
+      case final Map<int, String> touched:
+        for (final MapEntry(key: i, value: before) in touched.entries) {
+          lines[i] = read(jsonDecode(before))..selected = lines[i].selected;
+        }
+      case final before:
+        final restored = jsonList(jsonDecode(before as String))
+            .map(read)
+            .toList();
+        lines
+          ..clear()
+          ..addAll(restored);
+    }
     finished = false;
     _filterBy(_filter);
-    _activate(lines.isEmpty ? null : lines[at.clamp(0, lines.length - 1)]);
+    if (!lines.contains(_active)) {
+      _activate(lines.isEmpty ? null : lines[at.clamp(0, lines.length - 1)]);
+    }
     notifyListeners();
     save();
   }
@@ -480,13 +560,13 @@ class Dubbing extends ChangeNotifier {
   }
 
   /// Follows changes to the lines: the segment in view may be gone, and the
-  /// editor shows what it says now.
-  void _refresh() {
+  /// editor shows what it says now, unless its edits are to be [keep]t.
+  void _refresh({bool keep = false}) {
     if (_active != null && !lines.contains(_active)) {
       _activate(lines.firstOrNull);
     } else if (_active == null && lines.isNotEmpty) {
       _activate(lines.first);
-    } else {
+    } else if (!keep) {
       draft?.reset();
     }
     // Parts of a segment that was split stay with it.
@@ -523,8 +603,8 @@ class Dubbing extends ChangeNotifier {
 
   void applyDraft() {
     final line = _active, edits = draft;
-    if (busy || line == null || edits == null || line.locked) return;
-    final before = jsonEncode(lines);
+    if (line == null || edits == null || !editable(line)) return;
+    final before = _snapshot([line]);
     edits.apply(last: identical(line, lines.last));
     _remember(before);
     finished = false;
@@ -563,14 +643,18 @@ class Dubbing extends ChangeNotifier {
       jsonEncode(line.params) !=
           jsonEncode(engineValues(cleanStyle(voice.engine, voice.params)));
 
-  void assign(List<Line> batch, VoiceChoice voice) => change(() {
-    for (final line in batch) {
-      line.assign(voice.engine, voice.label, {
-        ...voice.params,
-        if (voice.keepsTiming) '_mix': line.effects,
-      });
-    }
-  });
+  void assign(List<Line> batch, VoiceChoice voice) {
+    if (!assignable(batch)) throw UserMessage(t.production.heldLines);
+    final free = batch.where((line) => !line.locked).toList();
+    change(() {
+      for (final line in free) {
+        line.assign(voice.engine, voice.label, {
+          ...voice.params,
+          if (voice.keepsTiming) '_mix': line.effects,
+        });
+      }
+    }, of: free);
+  }
 
   Future<void> split(int i, int at) => _work(() async {
     final line = lines[i];
@@ -751,6 +835,23 @@ class Dubbing extends ChangeNotifier {
 
   static String get _uid => DateTime.now().microsecondsSinceEpoch.toString();
 
+  /// Whether [line] goes on from the segment before it when generated.
+  bool _continues(Line line) {
+    final i = lines.indexOf(line);
+    return project!.continuation != 'off' &&
+        line.engine == 'qwen3tts' &&
+        i > 0 &&
+        !line.sceneStart &&
+        !lines[i - 1].sceneEnd &&
+        lines[i - 1].engine == line.engine &&
+        lines[i - 1].role == line.role;
+  }
+
+  /// Whether generating [jobs] would keep [line] from being edited.
+  bool needs(List<Line> jobs, Line line) =>
+      jobs.contains(line) ||
+      _supports(line, (next) => jobs.contains(next) && _continues(next));
+
   /// Works through [jobs], loading each engine first. [allowStart] may ask the
   /// user before another engine has to stop for it.
   Future<void> generate(
@@ -774,7 +875,10 @@ class Dubbing extends ChangeNotifier {
             .firstOrNull,
       );
     }
-    final run = batch = Batch(queue.length);
+    final run = batch = Batch(
+      queue,
+      continuing: independent ? const [] : queue.where(_continues),
+    );
     final persistent = assisted == null && !independent;
     try {
       if (persistent) {
@@ -794,8 +898,9 @@ class Dubbing extends ChangeNotifier {
           save();
           break;
         }
-        await _speak(run, line, assisted, independent);
+        await _speak(run, line, assisted);
         line.pending = false;
+        run.settle(line);
         save();
         if (identical(line, _active)) draft?.reset();
         notifyListeners();
@@ -809,7 +914,8 @@ class Dubbing extends ChangeNotifier {
     } finally {
       batch = null;
       finished = done == lines.length && !run.cancelled;
-      _refresh();
+      // Another segment may be in the middle of being edited.
+      _refresh(keep: !queue.contains(_active));
     }
   }
 
@@ -843,12 +949,7 @@ class Dubbing extends ChangeNotifier {
     return false;
   }
 
-  Future<void> _speak(
-    Batch run,
-    Line line,
-    Json? assisted,
-    bool independent,
-  ) async {
+  Future<void> _speak(Batch run, Line line, Json? assisted) async {
     final script = project!;
     final id = run.request = 'studio-$_uid';
     notifyListeners();
@@ -863,7 +964,10 @@ class Dubbing extends ChangeNotifier {
         assisted ?? line.params,
       );
       if (gone != null) throw UserMessage(gone);
-      final prior = await script.contextFor(index, independent: independent);
+      final prior = await script.contextFor(
+        index,
+        independent: !run.continues(line),
+      );
       if (run.cancelled) return;
       final outcome = await core.synthesize(
         requestId: id,

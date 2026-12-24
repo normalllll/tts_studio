@@ -718,65 +718,68 @@ void _steadyStates(_StudioApi Function() current) {
           }
 
           /// Everything but what the segment in view says about itself.
-          testWidgets('a batch', (tester) async {
-            final dubbing = await project(tester, [
-              for (var i = 0; i < 12; i++) line(i, recorded: i < 9),
-            ]);
-            dubbing.select(0, open: true);
-            await _frames(tester);
-            final before = _places(tester);
-            Future<void> check(String reason, VoidCallback change) async {
-              dubbing.update(change);
+          for (final view in [0, 10]) {
+            testWidgets('a batch beside segment $view', (tester) async {
+              final dubbing = await project(tester, [
+                for (var i = 0; i < 12; i++) line(i, recorded: i < 9),
+              ]);
+              dubbing.select(view, open: true);
               await _frames(tester);
-              _expectSteady(tester, before, reason);
-            }
+              final before = _places(tester);
+              Future<void> check(String reason, VoidCallback change) async {
+                dubbing.update(change);
+                await _frames(tester);
+                _expectSteady(tester, before, reason);
+              }
 
-            final lines = dubbing.lines;
-            final batch = Batch(3)..loading = 'Test engine';
-            await check('loading', () {
-              dubbing.batch = batch
-                ..step = 1
-                ..line = lines[9];
-              for (final line in lines.skip(9)) {
-                line.pending = true;
-              }
+              final lines = dubbing.lines;
+              final batch = Batch(lines.sublist(9))..loading = 'Test engine';
+              await check('loading', () {
+                dubbing.batch = batch
+                  ..step = 1
+                  ..line = lines[9];
+                for (final line in lines.skip(9)) {
+                  line.pending = true;
+                }
+              });
+              await check('generating', () => batch.loading = null);
+              // The words go on to the row of the next segment.
+              before.remove('text ${t.production.stateRunning}');
+              await check('next segment', () {
+                final take = Take('two.wav', lines[9].text, 14, const {}, {});
+                lines[9]
+                  ..takes.add(take)
+                  ..choose(0)
+                  ..pending = false;
+                batch
+                  ..settle(lines[9])
+                  ..step = 2
+                  ..line = lines[10];
+              });
+              await check('pausing', () => batch.pausing = true);
+              await check('cancelling', () => batch.cancelled = true);
+              await check('paused', () => dubbing.batch = null);
+              await check('failed', () {
+                for (final line in lines.skip(10)) {
+                  line
+                    ..pending = false
+                    ..failure = 'No memory left on the device. ' * 8;
+                }
+              });
+              await check('finished', () {
+                for (final line in lines.skip(10)) {
+                  line
+                    ..failure = null
+                    ..takes.add(Take('t.wav', line.text, 3, const {}, {}))
+                    ..choose(0);
+                }
+                dubbing.finished = true;
+              });
+              await check('to review', () {
+                lines[3].take!.meta['warning'] = 'Too quiet.';
+              });
             });
-            await check('generating', () => batch.loading = null);
-            // The words go on to the row of the next segment.
-            before.remove('text ${t.production.stateRunning}');
-            await check('next segment', () {
-              final take = Take('two.wav', lines[9].text, 14, const {}, {});
-              lines[9]
-                ..takes.add(take)
-                ..choose(0)
-                ..pending = false;
-              batch
-                ..step = 2
-                ..line = lines[10];
-            });
-            await check('pausing', () => batch.pausing = true);
-            await check('cancelling', () => batch.cancelled = true);
-            await check('paused', () => dubbing.batch = null);
-            await check('failed', () {
-              for (final line in lines.skip(10)) {
-                line
-                  ..pending = false
-                  ..failure = 'No memory left on the device. ' * 8;
-              }
-            });
-            await check('finished', () {
-              for (final line in lines.skip(10)) {
-                line
-                  ..failure = null
-                  ..takes.add(Take('t.wav', line.text, 3, const {}, {}))
-                  ..choose(0);
-              }
-              dubbing.finished = true;
-            });
-            await check('to review', () {
-              lines[3].take!.meta['warning'] = 'Too quiet.';
-            });
-          });
+          }
 
           testWidgets('the selection and the filter', (tester) async {
             final dubbing = await project(tester, [

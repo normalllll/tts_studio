@@ -315,6 +315,7 @@ class _Header extends StatelessWidget {
           builder: (context, focus, toggle) => FrostButton.iconFilled(
             icon: icons.chevronDown,
             label: l.generateOptions,
+            tooltip: dubbing.batch == null ? null : l.heldProject,
             size: FrostControlSize.compact,
             onPressed: busy ? null : toggle,
           ),
@@ -403,12 +404,14 @@ class _ProjectMenu extends StatelessWidget {
     final l = t.production;
     final icons = FrostIconSet.of(context);
     final busy = dubbing.busy;
+    final blocked = dubbing.batch == null ? null : l.heldProject;
     return FrostMenuAnchor(
       entries: [
         FrostMenuAction(
           l.newProject,
           leading: FrostGlyph.icon(icons.add),
           enabled: !busy,
+          tooltip: blocked,
           onSelected: () async {
             if (await settleEdits(context, dubbing)) {
               dubbing.show(DubbingView.start);
@@ -419,19 +422,21 @@ class _ProjectMenu extends StatelessWidget {
           l.open,
           leading: FrostGlyph.icon(icons.folder),
           enabled: !busy,
+          tooltip: blocked,
           onSelected: () => openProject(context, dubbing),
         ),
         FrostMenuAction(
           l.recent,
           leading: FrostGlyph.icon(AppIcons.history),
           enabled: !busy,
+          tooltip: blocked,
           onSelected: () => openLast(context, dubbing, previous: true),
         ),
         const FrostMenuDivider(),
         FrostMenuAction(
           l.rename,
           leading: FrostGlyph.icon(icons.edit),
-          enabled: !busy,
+          enabled: !dubbing.working,
           onSelected: () => _rename(context),
         ),
         FrostMenuAction(
@@ -696,6 +701,7 @@ class _RolesState extends ConsumerState<_Roles> {
       FrostButton.plain(
         icon: FrostIconSet.of(context).add,
         label: l.append,
+        tooltip: dubbing.batch == null ? null : l.heldProject,
         size: FrostControlSize.compact,
         onPressed: dubbing.busy
             ? null
@@ -751,6 +757,7 @@ class _RoleChip extends ConsumerWidget {
     final engines = {for (final line in lines) library.engineName(line.engine)};
     final voice = names.length == 1 ? names.single : l.mixedVoices;
     final first = lines.first;
+    final assignable = dubbing.assignable(lines);
     return VoiceMenu(
       title: l.voiceFor(role: role),
       current: VoiceChoice.of(first, library.labelOf(first)),
@@ -792,8 +799,9 @@ class _RoleChip extends ConsumerWidget {
           tooltip: [
             '$role · ${names.join(t.common.listSeparator)}',
             engines.join(t.common.listSeparator),
+            if (dubbing.batch != null && !assignable) l.heldLines,
           ].join('\n'),
-          onPressed: dubbing.busy ? null : toggle,
+          onPressed: assignable ? toggle : null,
         ),
       ),
     );

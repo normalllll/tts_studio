@@ -2499,9 +2499,9 @@ class Translations$production$en {
   /// en: 'Generating segment $n'
   String generating({required Object n}) => 'Generating segment ${n}';
 
-  /// en: '$step / $total in this batch · listen meanwhile; editing waits until it ends'
+  /// en: '$step / $total in this batch · other segments can be edited meanwhile'
   String batchNote({required Object step, required Object total}) =>
-      '${step} / ${total} in this batch · listen meanwhile; editing waits until it ends';
+      '${step} / ${total} in this batch · other segments can be edited meanwhile';
 
   /// en: 'Starting $name for segment $n'
   String loadingEngine({required Object name, required Object n}) =>
@@ -2942,6 +2942,24 @@ class Translations$production$en {
 
   /// en: 'Locked. Unlock it to edit or redo'
   String get lockedNote => 'Locked. Unlock it to edit or redo';
+
+  /// en: 'Generating. It can be edited once it is done'
+  String get heldRunning => 'Generating. It can be edited once it is done';
+
+  /// en: 'Queued. It can be edited once it is generated'
+  String get heldQueued => 'Queued. It can be edited once it is generated';
+
+  /// en: 'A queued segment continues from this one. It can be edited after that'
+  String get heldContext =>
+      'A queued segment continues from this one. It can be edited after that';
+
+  /// en: 'The current batch needs some of these segments. Change them once it ends'
+  String get heldLines =>
+      'The current batch needs some of these segments. Change them once it ends';
+
+  /// en: 'Available once the current batch ends or is cancelled'
+  String get heldProject =>
+      'Available once the current batch ends or is cancelled';
 
   /// en: 'The changes to segment $n are not applied'
   String leaveTitle({required Object n}) =>
@@ -4637,7 +4655,7 @@ extension on Translations {
           'production.batchNote' => ({
             required Object step,
             required Object total,
-          }) => '${step} / ${total} in this batch · listen meanwhile; editing waits until it ends',
+          }) => '${step} / ${total} in this batch · other segments can be edited meanwhile',
           'production.loadingEngine' => ({
             required Object name,
             required Object n,
@@ -4880,6 +4898,14 @@ extension on Translations {
           'production.textChanged' =>
             'The text changed. Redo the segment to update the audio',
           'production.lockedNote' => 'Locked. Unlock it to edit or redo',
+          'production.heldRunning' =>
+            'Generating. It can be edited once it is done',
+          'production.heldQueued' =>
+            'Queued. It can be edited once it is generated',
+          'production.heldContext' => 'A queued segment continues from this one. It can be edited after that',
+          'production.heldLines' => 'The current batch needs some of these segments. Change them once it ends',
+          'production.heldProject' =>
+            'Available once the current batch ends or is cancelled',
           'production.leaveTitle' => ({
             required Object n,
           }) => 'The changes to segment ${n} are not applied',

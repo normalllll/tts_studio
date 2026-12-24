@@ -203,7 +203,13 @@ Future<void> generateLines(
   if (dubbing.busy) return;
   // A batch goes on after the view it was started from is gone.
   final host = Navigator.of(context, rootNavigator: true).context;
-  if (!await settleEdits(context, dubbing)) return;
+  // A segment the batch leaves alone can go on being edited.
+  final active = dubbing.active;
+  if (active != null &&
+      dubbing.needs(jobs, active) &&
+      !await settleEdits(context, dubbing)) {
+    return;
+  }
   await attempt(
     () => dubbing.generate(
       jobs,

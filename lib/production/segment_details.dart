@@ -134,6 +134,13 @@ class SegmentDetails extends ConsumerWidget {
   }
 }
 
+/// Why the batch keeps a segment from being edited.
+String holdReason(Hold hold) => switch (hold) {
+  Hold.running => t.production.heldRunning,
+  Hold.queued => t.production.heldQueued,
+  Hold.context => t.production.heldContext,
+};
+
 String _hint(BuildContext context, String label, FrostShortcut shortcut) =>
     '$label (${shortcut.hintLabel(context)})';
 
@@ -157,6 +164,7 @@ class _Header extends ConsumerWidget {
     final l = t.production;
     final icons = FrostIconSet.of(context);
     final previous = dubbing.neighbour(-1), next = dubbing.neighbour(1);
+    final hold = dubbing.hold(line);
     return Row(
       children: [
         if (onBack != null)
@@ -207,9 +215,10 @@ class _Header extends ConsumerWidget {
         FrostButton.icon(
           icon: line.locked ? AppIcons.lock : AppIcons.unlock,
           label: line.locked ? l.unlock : l.lock,
+          tooltip: hold == null ? null : holdReason(hold),
           selected: line.locked,
           size: FrostControlSize.compact,
-          onPressed: dubbing.busy
+          onPressed: dubbing.working || hold != null
               ? null
               : () async {
                   if (!await settleEdits(context, dubbing)) return;
@@ -217,7 +226,7 @@ class _Header extends ConsumerWidget {
                     () => dubbing.change(() {
                       line.locked = !line.locked;
                       if (line.locked) line.pending = line.selected = false;
-                    }),
+                    }, of: [line]),
                   );
                 },
         ),
@@ -227,7 +236,7 @@ class _Header extends ConsumerWidget {
             icon: icons.more,
             label: t.common.more,
             size: FrostControlSize.compact,
-            onPressed: dubbing.busy ? null : toggle,
+            onPressed: dubbing.working ? null : toggle,
           ),
         ),
       ],
@@ -242,6 +251,11 @@ class _Header extends ConsumerWidget {
     if (i < 0) return const [];
     final next = i + 1 < lines.length ? lines[i + 1] : null;
     final free = !line.locked;
+    // The order and extent of the segments stay as the batch found them.
+    final idle = !dubbing.busy;
+    final blocked = idle ? null : l.heldProject;
+    final hold = dubbing.hold(line);
+    final held = hold == null ? null : holdReason(hold);
     final continuing = script.continuation != 'off';
     final cap = dubbing.budget(line);
     final wanted = min(dubbing.plan.limit, cap);
@@ -257,6 +271,8 @@ class _Header extends ConsumerWidget {
           if (settled) attempt(action);
         });
     void change(VoidCallback action) => run(() => dubbing.change(action));
+    void mark(VoidCallback action) =>
+        run(() => dubbing.change(action, of: [line]));
     return [
       if (free && line.captions.length > 1)
         FrostMenuSubmenu(
@@ -266,6 +282,8 @@ class _Header extends ConsumerWidget {
             for (var at = 1; at < line.captions.length; at++)
               FrostMenuAction(
                 '$at · ${line.captions[at - 1].trim().characters.take(24)}',
+                enabled: idle,
+                tooltip: blocked,
                 onSelected: () => run(() => dubbing.split(i, at)),
               ),
           ],
@@ -274,19 +292,24 @@ class _Header extends ConsumerWidget {
         FrostMenuAction(
           l.mergeNext,
           leading: FrostGlyph.icon(AppIcons.merge),
-          enabled: line.compatible(next),
+          enabled: idle && line.compatible(next),
+          tooltip: blocked,
           onSelected: () => change(() => script.merge(i)),
         ),
       if (free && (line.text.runes.length > wanted || line.failure != null))
         FrostMenuAction(
           l.reflow(n: wanted),
           leading: FrostGlyph.icon(icons.textFormat),
+          enabled: idle,
+          tooltip: blocked,
           onSelected: () => change(() => script.reflow(i, wanted)),
         ),
       if (free && i > 0)
         FrostMenuAction(
           l.moveUp,
           leading: FrostGlyph.icon(icons.chevronUp),
+          enabled: idle,
+          tooltip: blocked,
           onSelected: () =>
               change(() => lines.insert(i - 1, lines.removeAt(i))),
         ),
@@ -294,6 +317,8 @@ class _Header extends ConsumerWidget {
         FrostMenuAction(
           l.moveDown,
           leading: FrostGlyph.icon(icons.chevronDown),
+          enabled: idle,
+          tooltip: blocked,
           onSelected: () =>
               change(() => lines.insert(i + 1, lines.removeAt(i))),
         ),
@@ -301,8 +326,10 @@ class _Header extends ConsumerWidget {
         FrostMenuAction(
           l.keepBoundary,
           checked: line.boundaryAfter,
+          enabled: hold == null,
+          tooltip: held,
           onSelected: () =>
-              change(() => line.boundaryAfter = !line.boundaryAfter),
+              mark(() => line.boundaryAfter = !line.boundaryAfter),
         ),
       if (free && line.engine == 'qwen3tts' && i > 0) ...[
         const FrostMenuDivider(),
@@ -312,13 +339,16 @@ class _Header extends ConsumerWidget {
             FrostMenuAction(
               l.sceneStart,
               checked: line.sceneStart,
-              onSelected: () =>
-                  change(() => line.sceneStart = !line.sceneStart),
+              enabled: hold == null,
+              tooltip: held,
+              onSelected: () => mark(() => line.sceneStart = !line.sceneStart),
             ),
             if (continuing && !line.sceneStart)
               FrostMenuAction(
                 l.independentOnce,
                 leading: FrostGlyph.icon(AppIcons.generate),
+                enabled: idle,
+                tooltip: blocked,
                 onSelected: () =>
                     generateLines(context, dubbing, [line], independent: true),
               ),
@@ -326,6 +356,8 @@ class _Header extends ConsumerWidget {
               FrostMenuAction(
                 l.assisted,
                 leading: FrostGlyph.icon(AppIcons.generate),
+                enabled: idle,
+                tooltip: blocked,
                 onSelected: () =>
                     generateLines(context, dubbing, [line], assisted: assisted),
               ),
@@ -351,7 +383,9 @@ class _Header extends ConsumerWidget {
             FrostMenuAction(
               line.ignored ? l.unignore : l.ignore,
               leading: FrostGlyph.icon(line.ignored ? icons.eye : icons.eyeOff),
-              onSelected: () => change(() => line.ignored = !line.ignored),
+              enabled: hold == null,
+              tooltip: held,
+              onSelected: () => mark(() => line.ignored = !line.ignored),
             ),
         ],
       ),
@@ -360,6 +394,8 @@ class _Header extends ConsumerWidget {
         FrostMenuAction(
           l.deleteSegment,
           leading: FrostGlyph.icon(icons.delete),
+          enabled: idle,
+          tooltip: blocked,
           destructive: true,
           onSelected: () => attempt(() {
             // The edits go with the segment; undoing brings back what was
@@ -501,7 +537,9 @@ class _Facts extends StatelessWidget {
         },
       if (used != null && meta?['_codec'] == null) l.noCarry,
     ].join(' · ');
+    final hold = dubbing.hold(line);
     final facts = <(String, FrostTextTone)>[
+      if (hold != null) (holdReason(hold), FrostTextTone.secondary),
       if (line.locked) (l.lockedNote, FrostTextTone.secondary),
       if (line.failure case final failure?) (failure, FrostTextTone.negative),
       if (size > cap)
@@ -565,7 +603,7 @@ class _Captions extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = t.production;
     final tokens = FrostThemeTokens.of(context);
-    final enabled = !line.locked && !dubbing.busy;
+    final enabled = dubbing.editable(line);
     final several = draft.fields.length > 1;
     final cuts = several && draft.matchesRecording;
     final unset = draft.fields
@@ -901,15 +939,17 @@ class _Versions extends StatelessWidget {
                     child: i == line.chosen
                         ? inUse
                         : use(
-                            line.locked || dubbing.busy
+                            !dubbing.editable(line)
                                 ? null
                                 : () async {
                                     if (!await settleEdits(context, dubbing)) {
                                       return;
                                     }
                                     await attempt(
-                                      () =>
-                                          dubbing.change(() => line.restore(i)),
+                                      () => dubbing.change(
+                                        () => line.restore(i),
+                                        of: [line],
+                                      ),
                                     );
                                   },
                           ),
@@ -943,7 +983,7 @@ class _Timing extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = t.production;
     final last = identical(line, dubbing.lines.last);
-    final enabled = !line.locked && !dubbing.busy;
+    final enabled = dubbing.editable(line);
     final speed = _value('speed').toStringAsFixed(2);
     final open = dubbing.timingOpen;
     Widget restore() => FrostButton.quiet(
@@ -1147,7 +1187,7 @@ class _Footer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = t.production;
-    final enabled = !line.locked && !dubbing.busy;
+    final enabled = dubbing.editable(line);
     final dirty = enabled && draft.dirty;
     final redo = line.take == null ? l.generateOne : l.redo;
     return SizedBox(
@@ -1183,7 +1223,7 @@ class _Footer extends StatelessWidget {
             ),
             tooltip: _hint(context, redo, redoKey),
             size: FrostControlSize.compact,
-            onPressed: enabled
+            onPressed: enabled && !dubbing.busy
                 ? () => generateLines(context, dubbing, [line])
                 : null,
           ),

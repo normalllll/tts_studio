@@ -291,7 +291,7 @@ class _SelectAll extends StatelessWidget {
           ? true
           : null,
       semanticLabel: t.production.selectAll,
-      onChanged: dubbing.busy || shown.isEmpty
+      onChanged: dubbing.working || shown.isEmpty
           ? null
           : (_) => dubbing.setSelected(all ? const [] : shown),
     );
@@ -347,8 +347,11 @@ class _Tools extends StatelessWidget {
         const SizedBox(width: FrostGap.related),
         FrostButton.quiet(
           label: t.common.undo,
+          tooltip: dubbing.batch != null && !dubbing.canUndo
+              ? l.heldProject
+              : null,
           size: FrostControlSize.compact,
-          onPressed: dubbing.canUndo && !dubbing.busy
+          onPressed: dubbing.canUndo
               ? () async {
                   if (await settleEdits(context, dubbing)) {
                     await attempt(dubbing.undo);
@@ -369,7 +372,8 @@ class _Tools extends StatelessWidget {
             FrostMenuAction(
               l.acceptBatch,
               leading: FrostGlyph.icon(icons.check),
-              enabled: aligned > 0,
+              enabled: aligned > 0 && !dubbing.busy,
+              tooltip: dubbing.batch == null ? null : l.heldProject,
               onSelected: () => acceptBoundaries(context, dubbing),
             ),
           ],
@@ -377,7 +381,7 @@ class _Tools extends StatelessWidget {
             icon: icons.more,
             label: t.common.more,
             size: FrostControlSize.compact,
-            onPressed: dubbing.busy ? null : toggle,
+            onPressed: dubbing.working ? null : toggle,
           ),
         ),
       ],
@@ -411,6 +415,7 @@ class _BatchTools extends ConsumerWidget {
     final library = ref.watch(voiceLibraryProvider);
     final chosen = dubbing.selected;
     final busy = dubbing.busy;
+    final assignable = dubbing.assignable(chosen);
     final first = chosen.first;
     void choose(Iterable<Line> lines) {
       if (lines.every((line) => line.locked)) {
@@ -451,14 +456,14 @@ class _BatchTools extends ConsumerWidget {
           label: l.byRole,
           chevron: FrostButtonChevron.down,
           size: FrostControlSize.compact,
-          onPressed: busy ? null : toggle,
+          onPressed: dubbing.working ? null : toggle,
         ),
       ),
       FrostButton(
         icon: AppIcons.warning,
         label: l.selectFlagged,
         size: FrostControlSize.compact,
-        onPressed: busy ? null : () => choose(dubbing.reviewable),
+        onPressed: dubbing.working ? null : () => choose(dubbing.reviewable),
       ),
     ];
     final end = [
@@ -471,14 +476,16 @@ class _BatchTools extends ConsumerWidget {
         builder: (context, focus, toggle) => FrostButton(
           icon: AppIcons.library,
           label: l.changeVoice,
+          tooltip: dubbing.batch == null || assignable ? null : l.heldLines,
           chevron: FrostButtonChevron.down,
           size: FrostControlSize.compact,
-          onPressed: busy ? null : toggle,
+          onPressed: assignable ? toggle : null,
         ),
       ),
       FrostButton.prominent(
         icon: AppIcons.generate,
         label: l.redoSelected,
+        tooltip: dubbing.batch == null ? null : l.heldProject,
         size: FrostControlSize.compact,
         onPressed: busy ? null : () => generateLines(context, dubbing, chosen),
       ),
@@ -598,7 +605,7 @@ class SegmentRow extends ConsumerWidget {
                   : FrostCheckbox(
                       value: line.selected,
                       semanticLabel: l.selectSegment(n: index + 1),
-                      onChanged: dubbing.busy
+                      onChanged: dubbing.working
                           ? null
                           : (value) => dubbing.update(
                               () => line.selected = value ?? false,

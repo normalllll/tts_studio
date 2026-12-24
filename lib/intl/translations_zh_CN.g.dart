@@ -1781,7 +1781,7 @@ class _Translations$production$zh_CN extends Translations$production$en {
   String generating({required Object n}) => '正在生成第 ${n} 段';
   @override
   String batchNote({required Object step, required Object total}) =>
-      '这一批 ${step} / ${total} · 生成时可以试听，编辑要等这一批结束';
+      '这一批 ${step} / ${total} · 其他段落可以照常修改';
   @override
   String loadingEngine({required Object name, required Object n}) =>
       '正在启动 ${name}，准备生成第 ${n} 段';
@@ -2076,6 +2076,16 @@ class _Translations$production$zh_CN extends Translations$production$en {
   String get textChanged => '台词已改，要重做才会更新音频';
   @override
   String get lockedNote => '已锁定。解锁后才能改动或重做';
+  @override
+  String get heldRunning => '正在生成，生成完才能修改';
+  @override
+  String get heldQueued => '在队列中，生成完才能修改';
+  @override
+  String get heldContext => '队列中的后续段落要接着这一段生成，生成完才能修改';
+  @override
+  String get heldLines => '其中有段落正用于这一批生成，生成结束后才能更换';
+  @override
+  String get heldProject => '正在生成，结束或取消后才能使用';
   @override
   String leaveTitle({required Object n}) => '第 ${n} 段的修改还没有应用';
   @override
@@ -3447,7 +3457,7 @@ extension on TranslationsZhCn {
           'production.batchNote' => ({
             required Object step,
             required Object total,
-          }) => '这一批 ${step} / ${total} · 生成时可以试听，编辑要等这一批结束',
+          }) => '这一批 ${step} / ${total} · 其他段落可以照常修改',
           'production.loadingEngine' => ({
             required Object name,
             required Object n,
@@ -3645,6 +3655,11 @@ extension on TranslationsZhCn {
           'production.generateOne' => '生成这一段',
           'production.textChanged' => '台词已改，要重做才会更新音频',
           'production.lockedNote' => '已锁定。解锁后才能改动或重做',
+          'production.heldRunning' => '正在生成，生成完才能修改',
+          'production.heldQueued' => '在队列中，生成完才能修改',
+          'production.heldContext' => '队列中的后续段落要接着这一段生成，生成完才能修改',
+          'production.heldLines' => '其中有段落正用于这一批生成，生成结束后才能更换',
+          'production.heldProject' => '正在生成，结束或取消后才能使用',
           'production.leaveTitle' => ({
             required Object n,
           }) => '第 ${n} 段的修改还没有应用',

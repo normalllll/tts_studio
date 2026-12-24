@@ -46,6 +46,7 @@ import 'package:tts_studio/production/readings.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/production/segment_details.dart';
 import 'package:tts_studio/production/segment_list.dart';
+import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
@@ -163,8 +164,11 @@ void main() {
       List<Line> lines, {
       Size size = const Size(1280, 800),
       double textScale = 1,
+      String continuation = 'off',
     }) async {
-      final project = Script(dir)..lines.addAll(lines);
+      final project = Script(dir)
+        ..continuation = continuation
+        ..lines.addAll(lines);
       project.save();
       SharedPreferences.setMockInitialValues({
         'production.last': project.file.path,
@@ -376,6 +380,257 @@ void main() {
       await tap(tester, find.text(l.retryFailed));
       expect(api.words, ['first', 'second', 'first']);
       await tap(tester, find.text(t.common.cancel));
+      expect(tester.takeException(), isNull);
+    });
+
+    /// Lets work with real files go on, one step after another.
+    Future<void> files(WidgetTester tester) async {
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 15)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await settle(tester);
+    }
+
+    /// Lets the running request end with a recording, whose files are real.
+    Future<void> answer(WidgetTester tester, {Json meta = const {}}) async {
+      final audio = File('${dir.path}/answer.wav')..writeAsBytesSync([1, 2]);
+      api.response.complete(
+        SynthesisOutcome(
+          entry: HistoryEntry(
+            id: 'answer',
+            createdMs: 0,
+            source: 'studio',
+            engineId: 'test',
+            engineName: 'Test',
+            text: api.words.last,
+            paramsJson: '{"seed":7}',
+            metadataJson: jsonEncode(meta),
+            audioPath: audio.path,
+            sampleRate: 24000,
+            durationSecs: 2,
+            elapsedSecs: 1,
+          ),
+        ),
+      );
+      await files(tester);
+    }
+
+    testWidgets('segments outside the batch are edited while it runs', (
+      tester,
+    ) async {
+      final l = t.production;
+      final first = recorded(['Alpha.']);
+      first.takes.add(Take('two.wav', 'Alpha.', 3, {'seed': 43}, {}));
+      final file = await open(tester, [
+        first,
+        Line(['One.'], 'test', 'Ben', {'seed': 1}),
+        Line(['Two.'], 'test', 'Ben', {'seed': 2}),
+        recorded(['Omega.']),
+      ], size: const Size(1360, 1000));
+      final dubbing = state(tester);
+      List<Line> saved() => Script.open(file).lines;
+      Finder field() => find.descendant(
+        of: find.byType(SegmentDetails),
+        matching: find.byType(EditableText),
+      );
+      TextEditingValue typed() =>
+          tester.widget<EditableText>(field().first).controller.value;
+      const half = TextEditingValue(
+        text: 'Alpha and beta',
+        selection: TextSelection.collapsed(offset: 5),
+      );
+      Future<void> type() async {
+        await tester.showKeyboard(field().first);
+        tester.testTextInput.updateEditingValue(half);
+        await settle(tester);
+      }
+
+      // Starting asks nothing about a segment it leaves alone.
+      await type();
+      final places = _places(tester);
+      await tap(tester, find.text(l.generateRest(n: 2)));
+      expect(api.words, ['One.']);
+      expect(typed(), half);
+      _expectSteady(tester, places, 'started');
+
+      await tap(tester, find.text(l.apply));
+      expect(saved().first.text, 'Alpha and beta');
+      expect(saved().map((line) => line.pending), [false, true, true, false]);
+      expect(find.text(l.stateStale), findsOneWidget);
+      expect(dubbing.batch!.queue.map((line) => line.text), ['One.', 'Two.']);
+      await tap(tester, find.text(t.common.undo));
+      expect(saved().first.text, 'Alpha.');
+      expect(dubbing.canUndo, isFalse);
+      await tap(tester, find.bySemanticsLabel(l.useVersion));
+      expect(saved().first.chosen, 1);
+      await tap(tester, find.bySemanticsLabel(l.lock));
+      expect(saved().first.locked, isTrue);
+      await tap(tester, find.bySemanticsLabel(l.unlock));
+
+      // What the batch works through says why it stays as it is.
+      for (final (text, reason) in [
+        ('One.', l.heldRunning),
+        ('Two.', l.heldQueued),
+      ]) {
+        await tap(tester, find.text(text));
+        expect(find.text(reason), findsOneWidget);
+        expect(tester.widget<EditableText>(field().first).readOnly, isTrue);
+        dubbing.change(() => fail('changed'), of: [dubbing.active!]);
+        dubbing.change(() => fail('reordered'));
+      }
+
+      await tap(tester, find.text('Alpha.'));
+      await type();
+      final before = _places(tester);
+      await answer(tester);
+      expect(api.words, ['One.', 'Two.']);
+      expect(api.requestParams.last['seed'], 2);
+      expect(typed(), half);
+      // The words go on to the row of the next segment.
+      before.remove('text ${l.stateRunning}');
+      _expectSteady(tester, before, 'one done');
+      await answer(tester);
+      expect(dubbing.batch, isNull);
+      expect(typed(), half);
+      _expectSteady(tester, before, 'finished');
+
+      // Undoing the edit keeps what was recorded since.
+      await tap(tester, find.text(l.apply));
+      expect(saved().first.text, 'Alpha and beta');
+      await tap(tester, find.text(t.common.undo));
+      while (dubbing.lines.first.chosen == 1) {
+        dubbing.undo();
+      }
+      expect(saved().map((line) => line.takes.length), [2, 1, 1, 1]);
+      expect(saved().map((line) => line.pending), everyElement(isFalse));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('edits beside a batch outlast failure, closing and cancel', (
+      tester,
+    ) async {
+      final l = t.production;
+      final file = await open(tester, [
+        recorded(['Alpha.']),
+        for (final text in ['One.', 'Two.', 'Three.'])
+          Line([text], 'test', 'Ben', {'seed': 1}),
+      ]);
+      final dubbing = state(tester);
+      await tap(tester, find.text(l.generateRest(n: 3)));
+      Future<void> edit(String text) async {
+        dubbing.draft!.fields.first.controller.text = text;
+        await press(
+          tester,
+          LogicalKeyboardKey.enter,
+          hold: LogicalKeyboardKey.controlLeft,
+        );
+      }
+
+      await edit('Beta.');
+      final closed = Script.open(file);
+      expect(closed.lines.first.text, 'Beta.');
+      expect(closed.remaining, hasLength(3));
+
+      api.response.completeError(StateError('test failure'));
+      await settle(tester);
+      await edit('Gamma.');
+      expect(api.words, ['One.', 'Two.']);
+      expect(Script.open(file).lines.first.text, 'Gamma.');
+      expect(Script.open(file).lines[1].failure, isNotNull);
+
+      // A voice changes only where the batch needs none of the segments.
+      const voice = VoiceChoice(
+        engine: 'test',
+        label: 'Other',
+        params: {'seed': 9},
+      );
+      expect(
+        () => dubbing.assign(dubbing.lines, voice),
+        throwsA(isA<UserMessage>()),
+      );
+      dubbing.assign([dubbing.lines.first], voice);
+      await tap(tester, find.text(t.common.cancel));
+      final after = Script.open(file);
+      expect(after.lines.first.text, 'Gamma.');
+      expect(after.lines.first.params['seed'], 9);
+      expect(after.lines.first.takes, hasLength(1));
+      expect(after.lines.map((line) => line.params['seed']), [9, 1, 1, 1]);
+      expect(after.remaining, isEmpty);
+      expect(api.words, ['One.', 'Two.']);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('what a queued segment goes on from stays as it was', (
+      tester,
+    ) async {
+      final l = t.production;
+      api
+        ..engines = api.engines.replaceFirst('"test"', '"qwen3tts"')
+        ..snapshots = [_snapshot(EnginePhase.ready, id: 'qwen3tts')];
+      final script = Script(dir)..continuation = 'codes';
+      for (final text in ['Zero.', 'One.', 'Two.', 'Three.', 'Four.']) {
+        script.lines.add(Line([text], 'qwen3tts', 'Ann', {'seed': 1}));
+      }
+      await tester.runAsync(() async {
+        for (final i in [0, 1, 2]) {
+          final audio = File('${dir.path}/$i.wav')..writeAsBytesSync([i]);
+          await script.record(
+            i,
+            Take(audio.path, script.lines[i].text, 2, {}, {
+              'context_scope': 'A',
+              '_codec': 'frames $i',
+              'context_used': i == 2 ? 'codes' : 'none',
+            }),
+          );
+        }
+      });
+      final file = await open(tester, script.lines, continuation: 'codes');
+      final dubbing = state(tester);
+      expect(
+        dubbing.lines.map((line) => dubbing.needs(dubbing.missing, line)),
+        [false, true, true, true, true],
+      );
+      await tap(tester, find.text(l.generateRest(n: 2)));
+      await files(tester);
+      expect(api.words, ['Three.']);
+      final context = api.requestParams.last['_project_context']! as Map;
+      expect((context['previous'] as Map)['text'], 'Two.');
+
+      expect(dubbing.lines.map(dubbing.hold), [
+        null,
+        // The recording before was itself continued from this one.
+        Hold.context,
+        Hold.context,
+        Hold.running,
+        Hold.queued,
+      ]);
+      await tap(tester, find.text('Two.'));
+      expect(find.text(l.heldContext), findsOneWidget);
+      dubbing.change(() => fail('changed'), of: [dubbing.lines[2]]);
+
+      await answer(
+        tester,
+        meta: {
+          'context_scope': 'A',
+          '_codec': 'frames 3',
+          'context_used': 'codes',
+        },
+      );
+      expect(dubbing.lines.map(dubbing.hold), [
+        null,
+        null,
+        Hold.context,
+        Hold.context,
+        Hold.running,
+      ]);
+      final next = api.requestParams.last['_project_context']! as Map;
+      expect((next['previous'] as Map)['codes'], 'frames 3');
+      await tap(tester, find.text(t.common.cancel));
+      expect(dubbing.lines.map(dubbing.hold), everyElement(isNull));
+      expect(Script.open(file).lines[3].take!.parent, '2.wav');
       expect(tester.takeException(), isNull);
     });
 
@@ -1885,17 +2140,20 @@ const _description = '''
         ]}
         ''';
 
-EngineSnapshot _snapshot(EnginePhase phase, {Problem? problem}) =>
-    EngineSnapshot(
-      id: 'test',
-      phase: phase,
-      problem: problem,
-      busy: false,
-      waiting: phase == EnginePhase.ready ? 12 : 0,
-      baseUrl: phase == EnginePhase.ready ? 'http://127.0.0.1:51234' : null,
-      processId: phase == EnginePhase.ready ? 4242 : null,
-      descriptionJson: phase == EnginePhase.ready ? _description : null,
-    );
+EngineSnapshot _snapshot(
+  EnginePhase phase, {
+  String id = 'test',
+  Problem? problem,
+}) => EngineSnapshot(
+  id: id,
+  phase: phase,
+  problem: problem,
+  busy: false,
+  waiting: phase == EnginePhase.ready ? 12 : 0,
+  baseUrl: phase == EnginePhase.ready ? 'http://127.0.0.1:51234' : null,
+  processId: phase == EnginePhase.ready ? 4242 : null,
+  descriptionJson: phase == EnginePhase.ready ? _description : null,
+);
 
 EngineSnapshot _failedSnapshot(
   ProblemCode code,
