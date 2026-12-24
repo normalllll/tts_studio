@@ -1,0 +1,668 @@
+import 'dart:math';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frost_ui/frost_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/params/param_form.dart';
+import 'package:tts_studio/production/actions.dart';
+import 'package:tts_studio/production/logic.dart';
+import 'package:tts_studio/production/voice_menu.dart';
+import 'package:tts_studio/production/voices.dart';
+import 'package:tts_studio/production/widgets.dart';
+
+/// The script on one side, the segments it makes on the other and the voices
+/// of its roles below, before any segment exists.
+class ScriptView extends ConsumerWidget {
+  const ScriptView({required this.dubbing, super.key});
+
+  final Dubbing dubbing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The voices offered and the synthesis page's own follow the engines.
+    ref.watch(voiceLibraryProvider);
+    return ListenableBuilder(
+      listenable: dubbing.plan,
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, box) {
+          final scale = textScale(context);
+          final stacked = box.maxWidth < 720 * scale;
+          final script = _ScriptPanel(dubbing: dubbing);
+          final preview = _PreviewPanel(plan: dubbing.plan);
+          final roles = _RolesPanel(dubbing: dubbing);
+          const gap = SizedBox.square(dimension: FrostGap.group);
+          final body = stacked
+              ? ListView(
+                  children: [
+                    SizedBox(height: 240 * scale, child: script),
+                    gap,
+                    SizedBox(height: 340 * scale, child: preview),
+                    gap,
+                    roles,
+                  ],
+                )
+              : Column(
+                  children: [
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: 4, child: script),
+                          gap,
+                          Expanded(flex: 5, child: preview),
+                        ],
+                      ),
+                    ),
+                    gap,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: box.maxHeight * .4,
+                      ),
+                      child: roles,
+                    ),
+                  ],
+                );
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(
+              FrostGap.panelInset,
+              0,
+              FrostGap.panelInset,
+              FrostGap.panelInset,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Header(dubbing: dubbing),
+                gap,
+                Expanded(child: body),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.dubbing});
+
+  final Dubbing dubbing;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = t.production;
+    final plan = dubbing.plan;
+    final appending = dubbing.appending;
+    void leave() =>
+        dubbing.show(appending ? DubbingView.project : DubbingView.start);
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: FrostGap.group,
+      runSpacing: FrostGap.related,
+      children: [
+        Wrap(
+          spacing: FrostGap.group,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            FrostButton.plain(
+              icon: FrostIconSet.of(context).back,
+              label: l.back,
+              size: FrostControlSize.compact,
+              onPressed: leave,
+            ),
+            FrostText(
+              appending ? l.append : l.newTitle,
+              role: FrostTextRole.headline,
+            ),
+            if (appending)
+              Note(dubbing.project!.title)
+            else if (plan.units.isNotEmpty)
+              _Place(dubbing: dubbing),
+          ],
+        ),
+        FrostWrap(
+          children: [
+            FrostButton.quiet(
+              label: l.discard,
+              size: FrostControlSize.compact,
+              onPressed: () {
+                final text = plan.input.text;
+                final voices = {...plan.voices};
+                final (name, folder) = (plan.name, plan.folder);
+                plan.clear();
+                leave();
+                if (text.trim().isEmpty) return;
+                FrostToast.actionableInfo(
+                  l.discarded,
+                  actionLabel: t.common.undo,
+                  onAction: () {
+                    plan
+                      ..input.text = text
+                      ..update(() {
+                        plan
+                          ..voices.addAll(voices)
+                          ..name = name
+                          ..folder = folder;
+                      });
+                    dubbing.openScript(append: appending);
+                  },
+                );
+              },
+            ),
+            FrostButton.prominent(
+              icon: FrostIconSet.of(context).check,
+              label: appending
+                  ? l.appendCount(n: plan.units.length)
+                  : l.create(n: plan.units.length),
+              size: FrostControlSize.compact,
+              onPressed: plan.units.isEmpty || dubbing.busy
+                  ? null
+                  : () => attempt(dubbing.create),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The new project's name and folder, taken from the first line until the
+/// user changes them.
+class _Place extends StatelessWidget {
+  const _Place({required this.dubbing});
+
+  final Dubbing dubbing;
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = dubbing.plan;
+    final name = plan.name ?? plan.suggestedName;
+    return FrostTooltip(
+      message: p.join(plan.folder ?? dubbing.projectsFolder, name),
+      child: FrostButton.link(
+        label: name,
+        size: FrostControlSize.compact,
+        onPressed: () => _edit(context, name),
+      ),
+    );
+  }
+
+  Future<void> _edit(BuildContext context, String current) async {
+    final l = t.production;
+    final plan = dubbing.plan;
+    final name = TextEditingController(text: current);
+    var folder = plan.folder;
+    await showFrostFormDialog(
+      context: context,
+      title: l.nameAndPlace,
+      submitLabel: t.common.apply,
+      sections: [
+        FrostFormSection(
+          children: [
+            FrostTextField(
+              controller: name,
+              label: l.projectName,
+              autofocus: true,
+            ),
+            StatefulBuilder(
+              builder: (context, update) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PartTitle(l.saveTo),
+                  Note(folder ?? dubbing.projectsFolder),
+                  const SizedBox(height: FrostGap.related),
+                  FrostWrap(
+                    children: [
+                      FrostButton(
+                        icon: FrostIconSet.of(context).folder,
+                        label: l.changeLocation,
+                        size: FrostControlSize.compact,
+                        onPressed: () => attempt(() async {
+                          final chosen = await FilePicker.pickDirectory(
+                            dialogTitle: l.saveTo,
+                          );
+                          if (chosen != null) {
+                            update(() => folder = chosen.toFilePath());
+                          }
+                        }),
+                      ),
+                      if (folder != null)
+                        FrostButton.quiet(
+                          label: l.defaultPlace,
+                          size: FrostControlSize.compact,
+                          onPressed: () => update(() => folder = null),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+      onSubmit: () {
+        final text = name.text.trim();
+        plan.update(() {
+          plan
+            ..name = text.isEmpty || text == plan.suggestedName ? null : text
+            ..folder = folder;
+        });
+        return true;
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => name.dispose());
+  }
+}
+
+class _ScriptPanel extends StatelessWidget {
+  const _ScriptPanel({required this.dubbing});
+
+  final Dubbing dubbing;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = t.production;
+    final input = dubbing.plan.input;
+    return Panel(
+      padding: const EdgeInsets.all(FrostGap.panelInset),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PartTitle(
+            l.script,
+            trailing: FrostButton.plain(
+              icon: FrostIconSet.of(context).textFormat,
+              label: l.importText,
+              size: FrostControlSize.compact,
+              onPressed: () => attempt(() async {
+                final text = await importText();
+                if (text == null) return;
+                input.text = input.text.trim().isEmpty
+                    ? text
+                    : '${input.text}\n$text';
+              }),
+            ),
+          ),
+          const SizedBox(height: FrostGap.related),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // The field takes whole lines of the height it has.
+                final line = MediaQuery.textScalerOf(context).scale(13 * 1.45);
+                final lines = max(2, ((box.maxHeight - 24) / line).floor());
+                return FrostHiddenFieldLabels(
+                  child: FrostTextField(
+                    controller: input,
+                    label: l.script,
+                    placeholder: l.placeholder,
+                    minLines: lines,
+                    maxLines: lines,
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreviewPanel extends StatelessWidget {
+  const _PreviewPanel({required this.plan});
+
+  final ScriptPlan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = t.production;
+    final scale = textScale(context);
+    final units = plan.units;
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(
+        FrostGap.panelInset,
+        FrostGap.panelInset,
+        FrostGap.panelInset,
+        FrostGap.related,
+      ),
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PartTitle(l.splitInto(n: units.length)),
+                const SizedBox(height: FrostGap.group),
+                Wrap(
+                  spacing: FrostGap.group,
+                  runSpacing: FrostGap.related,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _Option(
+                      label: l.labels,
+                      value: plan.labels,
+                      onChanged: (v) => plan.update(() => plan.labels = v),
+                    ),
+                    _Option(
+                      label: l.breakLines,
+                      value: plan.keepLines,
+                      onChanged: (v) => plan.update(() => plan.keepLines = v),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        FrostText(l.limit),
+                        const SizedBox(width: FrostGap.related),
+                        SizedBox(
+                          width: 150 * scale,
+                          child: FrostHiddenFieldLabels(
+                            child: FrostNumberField(
+                              label: l.limit,
+                              value: plan.limit,
+                              min: 20,
+                              max: 400,
+                              step: 10,
+                              unit: l.chars,
+                              size: FrostControlSize.compact,
+                              onChanged: (v) =>
+                                  plan.update(() => plan.limit = v.round()),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(
+                      width: 240 * scale,
+                      child: FrostHiddenFieldLabels(
+                        child: FrostPicker<bool>.segmented(
+                          label: l.splitInto(n: units.length),
+                          size: FrostControlSize.compact,
+                          value: plan.group,
+                          options: [
+                            FrostPickerOption(value: true, label: l.group),
+                            FrostPickerOption(value: false, label: l.single),
+                          ],
+                          onChanged: (v) => plan.update(() => plan.group = v),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: FrostGap.group),
+                const FrostDivider(),
+                if (units.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: FrostGap.section,
+                    ),
+                    child: Center(child: Note(l.previewEmpty)),
+                  ),
+              ],
+            ),
+          ),
+          SliverList.separated(
+            itemCount: units.length,
+            separatorBuilder: (_, _) => const FrostDivider(),
+            itemBuilder: (context, i) {
+              final unit = units[i];
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: FrostGap.related),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 28 * scale,
+                      child: FrostText(
+                        '${i + 1}',
+                        role: FrostTextRole.footnote,
+                        tone: FrostTextTone.secondary,
+                        tabular: true,
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
+                    const SizedBox(width: FrostGap.group),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: 32 * scale,
+                        maxWidth: 88 * scale,
+                      ),
+                      child: FrostText(
+                        plan.roleOf(unit),
+                        tone: FrostTextTone.secondary,
+                        content: true,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: FrostGap.group),
+                    Expanded(
+                      child: FrostText.rich(
+                        TextSpan(
+                          children: [
+                            for (final (j, caption)
+                                in unit.captions.indexed) ...[
+                              if (j > 0)
+                                const FrostToneSpan(
+                                  '  /  ',
+                                  tone: FrostTextTone.accent,
+                                ),
+                              TextSpan(text: caption.trim()),
+                            ],
+                          ],
+                        ),
+                        content: true,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A check box with its label beside it, as wide as they are.
+class _Option extends StatelessWidget {
+  const _Option({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () => onChanged(!value),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FrostCheckbox(
+          value: value,
+          semanticLabel: label,
+          onChanged: (v) => onChanged(v ?? false),
+        ),
+        Flexible(child: ExcludeSemantics(child: FrostText(label))),
+      ],
+    ),
+  );
+}
+
+class _RolesPanel extends ConsumerWidget {
+  const _RolesPanel({required this.dubbing});
+
+  final Dubbing dubbing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = t.production;
+    final plan = dubbing.plan;
+    final library = ref.watch(voiceLibraryProvider);
+    final scale = textScale(context);
+    final roles = plan.roles;
+    return Panel(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(FrostGap.panelInset),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: FrostGap.group,
+              runSpacing: FrostGap.related,
+              children: [
+                Wrap(
+                  spacing: FrostGap.related,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FrostText(
+                      l.roles,
+                      role: FrostTextRole.callout,
+                      weight: FrostTextWeight.semibold,
+                    ),
+                    Note(dubbing.appending ? l.rolesHintAppend : l.rolesHint),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: FrostText(l.narratorField)),
+                    const SizedBox(width: FrostGap.related),
+                    SizedBox(
+                      width: 124 * scale,
+                      child: FrostHiddenFieldLabels(
+                        child: SyncedTextField(
+                          label: l.narratorField,
+                          value: plan.narrator,
+                          placeholder: l.narrator,
+                          onChanged: (v) =>
+                              plan.update(() => plan.narrator = v),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: FrostGap.group),
+            LayoutBuilder(
+              builder: (context, box) {
+                final columns = max(1, (box.maxWidth / (320 * scale)).floor());
+                final width =
+                    (box.maxWidth - FrostGap.section * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: FrostGap.section,
+                  runSpacing: FrostGap.related,
+                  children: [
+                    for (final MapEntry(key: role, value: count)
+                        in roles.entries)
+                      SizedBox(
+                        width: width,
+                        child: _RoleVoice(
+                          role: role,
+                          count: count,
+                          voice: dubbing.planVoice(role),
+                          library: library,
+                          onChosen: (voice) =>
+                              plan.update(() => plan.voices[role] = voice),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleVoice extends StatelessWidget {
+  const _RoleVoice({
+    required this.role,
+    required this.count,
+    required this.voice,
+    required this.library,
+    required this.onChosen,
+  });
+
+  final String role;
+  final int count;
+  final VoiceChoice? voice;
+  final VoiceLibrary library;
+  final ValueChanged<VoiceChoice> onChosen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = t.production;
+    final scale = textScale(context);
+    final voice = this.voice;
+    final problem = voice == null
+        ? t.synthesis.engineNotReady
+        : voice.problem(library.forms[voice.engine]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 96 * scale),
+              child: FrostText(
+                role,
+                role: FrostTextRole.callout,
+                weight: FrostTextWeight.semibold,
+                content: true,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: FrostGap.related),
+            Note(l.countSegments(n: count)),
+            FrostTooltip(
+              message: voice?.preview == null ? l.noPreview : l.listenVoice,
+              child: ClipButton(voice?.preview, label: l.listenVoice),
+            ),
+            const SizedBox(width: FrostGap.inline),
+            Expanded(
+              child: VoiceMenu(
+                title: l.voiceFor(role: role),
+                current: voice,
+                onChosen: onChosen,
+                builder: (context, focus, toggle) => FrostButton.outlined(
+                  label: voice == null
+                      ? t.synthesis.noEngines
+                      : library.shown(voice.engine, voice.label),
+                  chevron: FrostButtonChevron.upDown,
+                  size: FrostControlSize.compact,
+                  fillsWidth: true,
+                  tooltip: voice == null
+                      ? null
+                      : '${library.shown(voice.engine, voice.label)}'
+                            ' · ${library.engineName(voice.engine)}',
+                  onPressed: toggle,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (problem != null)
+          Note(
+            l.voiceProblem(role: role, reason: problem),
+            tone: FrostTextTone.caution,
+          ),
+      ],
+    );
+  }
+}

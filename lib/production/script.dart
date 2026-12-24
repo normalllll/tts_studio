@@ -55,7 +55,7 @@ List<List<String>> segment(
   int start = 0;
   while (start < chars.length) {
     int i = start, size = 0, phrase = -1, space = -1;
-    bool paragraph = false, question = false;
+    var paragraph = false;
     while (i < chars.length) {
       final c = chars[i];
       if (c.contains('\n')) {
@@ -94,12 +94,9 @@ List<List<String>> segment(
       if (c.trim().isEmpty) space = i + 1;
       i++;
       if (end) {
-        question = '？?'.contains(c);
         while (i < chars.length &&
             closing.contains(chars[i]) &&
             size + chars[i].runes.length <= limit) {
-          if ('？?'.contains(chars[i])) question = true;
-          if ('”’」』"'.contains(chars[i])) question = false;
           size += chars[i++].runes.length;
         }
         break;
@@ -123,7 +120,7 @@ List<List<String>> segment(
           : part;
       if (!group || spoken([...current, caption]).runes.length > limit) flush();
       current.add(caption);
-      if (!group || paragraph || question) flush();
+      if (!group || paragraph) flush();
     }
     start = i;
   }
@@ -337,16 +334,24 @@ class Line {
     if (canAlign) setCuts(suggestedCuts);
   }
 
+  /// Has a recording of its current text.
+  bool get done => take != null && !stale;
+
+  /// Caption boundaries nobody confirmed; the export guesses them.
+  bool get estimatedCuts => captions.length > 1 && cuts.isEmpty;
+
+  /// Something about the current recording to listen to. Estimated caption
+  /// boundaries are no doubt about the recording, and a line without a
+  /// recording is unfinished rather than doubtful.
   bool get needsReview {
-    if (ignored) return false;
+    if (ignored || !done) return false;
+    final meta = take!.meta;
     return failure != null ||
-        stale ||
-        take?.meta['warning'] != null ||
-        take?.meta['bad'] == true ||
-        (take?.meta['bad'] != false && take?.meta['accelerating'] == true) ||
-        (take?.meta['bad'] != false &&
-            jsonList(take?.meta['review']).isNotEmpty) ||
-        (captions.length > 1 && cuts.isEmpty && take != null);
+        meta['warning'] != null ||
+        meta['bad'] == true ||
+        (meta['bad'] != false &&
+            (meta['accelerating'] == true ||
+                jsonList(meta['review']).isNotEmpty));
   }
 
   void choose(int i) {
@@ -497,6 +502,21 @@ class Line {
   }
 }
 
+/// Lines of one engine together, so a computer that holds a single engine in
+/// memory loads each only once. The engine named [first] starts, then the order
+/// of the script. A line borrows context only from its neighbour on the same
+/// engine, whose order stays.
+List<Line> byEngine(List<Line> jobs, {String? first}) {
+  final groups = <String, List<Line>>{};
+  for (final line in jobs) {
+    groups.putIfAbsent(line.engine, () => []).add(line);
+  }
+  return [
+    ...?groups.remove(first),
+    for (final group in groups.values) ...group,
+  ];
+}
+
 /// Stable within each adapter, without changing the script or crossing
 /// dependent jobs. Each line is still its own independently seeded request.
 List<Line> schedule(List<Line> jobs) {
@@ -527,6 +547,10 @@ class Script {
   final Directory folder;
   final lines = <Line>[];
   String continuation = 'off';
+
+  /// The name the user sees; projects without one go by their folder.
+  String? name;
+  String get title => name ?? p.basename(folder.path);
 
   List<Line> queue(Iterable<Line> jobs, {bool byVoice = false}) {
     final requested = jobs.toSet();
@@ -569,7 +593,9 @@ class Script {
 
   bool review(int i) =>
       lines[i].needsReview ||
-      (!lines[i].ignored && (seams(i).isNotEmpty || brokenLink(i)));
+      (!lines[i].ignored &&
+          lines[i].done &&
+          (seams(i).isNotEmpty || brokenLink(i)));
 
   Future<Json?> contextFor(int i, {bool independent = false}) async {
     final line = lines[i];
@@ -650,6 +676,7 @@ class Script {
     temp.writeAsStringSync(
       jsonEncode({
         'studioScript': 1,
+        'name': ?name,
         'continuation': continuation,
         'lines': lines,
       }),
@@ -666,6 +693,9 @@ class Script {
     final result = Script(file.parent);
     if (const ['codes', 'audio'].contains(data['continuation'])) {
       result.continuation = data['continuation'] as String;
+    }
+    if (data['name'] case final String name when name.trim().isNotEmpty) {
+      result.name = name;
     }
     result.lines.addAll(
       jsonList(data['lines']).map((v) => Line.read(file.parent, jsonObject(v))),
@@ -708,6 +738,10 @@ class Script {
     if (!line.compatible(next)) throw StateError('Different voices or locked');
     line.captions = [...line.captions, ...next.captions];
     line.boundaryAfter = next.boundaryAfter;
+    line.effects = {
+      ...{...line.effects}..remove('pause'),
+      'pause': ?next.effects['pause'],
+    };
     line.pending = false;
     line.choose(-1);
     lines.removeAt(i + 1);

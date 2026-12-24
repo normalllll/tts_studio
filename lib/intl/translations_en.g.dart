@@ -2163,224 +2163,17 @@ class Translations$production$en {
 
   // Translations
 
-  /// en: 'With Whisper, checking the project suggests cuts for unlocked, unedited multi-caption takes. Click a time to listen. Only accepted cuts affect exports.'
-  String get alignHint =>
-      'With Whisper, checking the project suggests cuts for unlocked, unedited multi-caption takes. Click a time to listen. Only accepted cuts affect exports.';
-
-  /// en: 'Ready to align'
-  String get readyCuts => 'Ready to align';
-
-  /// en: 'Uncertain — listen and set cuts manually'
-  String get verifyCuts => 'Uncertain — listen and set cuts manually';
-
-  /// en: 'Caption cuts:'
-  String get activeCuts => 'Caption cuts:';
-
-  /// en: 'Suggested cuts:'
-  String get cutHints => 'Suggested cuts:';
-
-  /// en: 'Use caption cuts'
-  String get acceptCuts => 'Use caption cuts';
-
-  /// en: 'Apply all confident cuts'
-  String get acceptBatch => 'Apply all confident cuts';
-
-  /// en: 'Select flagged units'
-  String get selectReview => 'Select flagged units';
-
-  /// en: 'Preview groups'
-  String get preview => 'Preview groups';
-
-  /// en: 'Across units (Qwen experiment)'
-  String get continuity => 'Across units (Qwen experiment)';
-
-  /// en: 'Reuse codes'
-  String get codesMode => 'Reuse codes';
-
-  /// en: 'Re-encode WAV'
-  String get audioMode => 'Re-encode WAV';
-
-  /// en: 'Runs in script order. Keeps the fixed reference and borrows only the last same-role take (one chunk, up to 8 s). Legacy takes, warnings, blank lines and scene starts break the chain. Following audio is for playback only.'
-  String get continuityHint =>
-      'Runs in script order. Keeps the fixed reference and borrows only the last same-role take (one chunk, up to 8 s). Legacy takes, warnings, blank lines and scene starts break the chain. Following audio is for playback only.';
-
-  /// en: 'Reset context here'
-  String get sceneStart => 'Reset context here';
-
-  /// en: 'Skip context once'
-  String get independentOnce => 'Skip context once';
-
-  /// en: 'Previous codes reused'
-  String get codesUsed => 'Previous codes reused';
-
-  /// en: 'Previous WAV re-encoded'
-  String get audioUsed => 'Previous WAV re-encoded';
-
-  /// en: 'No previous context'
-  String get noPrior => 'No previous context';
-
-  /// en: 'The voice, language or recording changed, so the context was reset'
-  String get scopeReset =>
-      'The voice, language or recording changed, so the context was reset';
-
-  /// en: 'Not eligible as context'
-  String get noCarry => 'Not eligible as context';
-
-  /// en: 'Earlier context changed; audio unchanged'
-  String get changedPrior => 'Earlier context changed; audio unchanged';
-
-  /// en: 'Listen across'
-  String get checkSeam => 'Listen across';
-
-  /// en: 'Two faster units in a row. Context paused for review.'
-  String get accelerating =>
-      'Two faster units in a row. Context paused for review.';
-
-  /// en: 'Unit exceeds engine limit. Split into shorter units'
-  String get overLimit => 'Unit exceeds engine limit. Split into shorter units';
-
-  /// en: 'Model context full. Shorten the reference or reduce the unit size and split again.'
-  String get contextFull =>
-      'Model context full. Shorten the reference or reduce the unit size and split again.';
-
-  /// en: 'Import TXT'
-  String get importText => 'Import TXT';
-
-  /// en: 'Parse speaker: dialogue'
-  String get roleLabels => 'Parse speaker: dialogue';
-
-  /// en: 'Select by role'
-  String get selectRole => 'Select by role';
-
-  /// en: 'Lock end boundary'
-  String get keepBoundary => 'Lock end boundary';
-
-  /// en: 'Split after caption'
-  String get splitAfter => 'Split after caption';
-
-  /// en: 'Resplit to size'
-  String get reflow => 'Resplit to size';
-
-  /// en: 'Queued'
-  String get inQueue => 'Queued';
-
-  /// en: 'Pause after unit'
-  String get pauseAfter => 'Pause after unit';
-
-  /// en: 'Finishing this unit'
-  String get pausing => 'Finishing this unit';
-
-  /// en: 'Resume queue'
-  String get resumeQueue => 'Resume queue';
-
-  /// en: 'Clear pending queue'
-  String get clearQueue => 'Clear pending queue';
-
-  /// en: 'Queue by voice (independent units)'
-  String get batchVoices => 'Queue by voice (independent units)';
-
-  /// en: 'Untrimmed original'
-  String get original => 'Untrimmed original';
-
   /// en: 'Dubbing'
   String get title => 'Dubbing';
-
-  /// en: 'Script and segmentation'
-  String get script => 'Script and segmentation';
-
-  /// en: 'Paste a script or leave blank to use the synthesis draft'
-  String get placeholder =>
-      'Paste a script or leave blank to use the synthesis draft';
 
   /// en: 'Character / style'
   String get actor => 'Character / style';
 
-  /// en: 'Group sentences'
-  String get group => 'Group sentences';
+  /// en: 'Check the time range and the caption boundaries'
+  String get badRange => 'Check the time range and the caption boundaries';
 
-  /// en: 'Independent'
-  String get independent => 'Independent';
-
-  /// en: 'Keep line breaks'
-  String get lines => 'Keep line breaks';
-
-  /// en: 'Unit length'
-  String get limit => 'Unit length';
-
-  /// en: 'New project'
-  String get newProject => 'New project';
-
-  /// en: 'Append'
-  String get append => 'Append';
-
-  /// en: 'Open project'
-  String get open => 'Open project';
-
-  /// en: 'Resume'
-  String get recent => 'Resume';
-
-  /// en: 'Toggle all'
-  String get all => 'Toggle all';
-
-  /// en: 'Assign synthesis settings'
-  String get assign => 'Assign synthesis settings';
-
-  /// en: 'Review'
-  String get review => 'Review';
-
-  /// en: 'Generate pending'
-  String get queue => 'Generate pending';
-
-  /// en: 'Regenerate selected'
-  String get batch => 'Regenerate selected';
-
-  /// en: 'Export WAV and SRT'
-  String get export => 'Export WAV and SRT';
-
-  /// en: 'Selected'
-  String get selected => 'Selected';
-
-  /// en: 'Select'
-  String get select => 'Select';
-
-  /// en: 'Lock'
-  String get lock => 'Lock';
-
-  /// en: 'Locked'
-  String get locked => 'Locked';
-
-  /// en: 'Processed'
-  String get listen => 'Processed';
-
-  /// en: 'With neighbors'
-  String get context => 'With neighbors';
-
-  /// en: 'Edit text and timing'
-  String get edit => 'Edit text and timing';
-
-  /// en: 'Generate using previous take once (experimental)'
-  String get assisted => 'Generate using previous take once (experimental)';
-
-  /// en: 'Regenerate'
-  String get redo => 'Regenerate';
-
-  /// en: 'Merge down'
-  String get merge => 'Merge down';
-
-  /// en: 'Split first'
-  String get split => 'Split first';
-
-  /// en: 'Dismiss'
-  String get ignore => 'Dismiss';
-
-  /// en: 'Compare and select'
-  String get versions => 'Compare and select';
-
-  /// en: 'Check the time range and subtitle boundaries'
-  String get badRange => 'Check the time range and subtitle boundaries';
-
-  /// en: 'Save as recording'
-  String get reference => 'Save as recording';
+  /// en: 'Save as reference audio'
+  String get reference => 'Save as reference audio';
 
   /// en: 'Start (s)'
   String get start => 'Start (s)';
@@ -2397,9 +2190,9 @@ class Translations$production$en {
   /// en: 'Random seed each time'
   String get randomSeed => 'Random seed each time';
 
-  /// en: 'Use the actual words in the recording, not the target script.'
+  /// en: 'The reference text is what the audio actually says, not the text to synthesize.'
   String get literal =>
-      'Use the actual words in the recording, not the target script.';
+      'The reference text is what the audio actually says, not the text to synthesize.';
 
   /// en: 'Choose audition clip'
   String get audition => 'Choose audition clip';
@@ -2410,91 +2203,1018 @@ class Translations$production$en {
   /// en: 'Name already in use'
   String get duplicate => 'Name already in use';
 
+  /// en: 'This needs FFmpeg. Install it, add it to PATH and open TTS Studio again.'
+  String get noFfmpeg =>
+      'This needs FFmpeg. Install it, add it to PATH and open TTS Studio again.';
+
+  /// en: 'Segment $n has no audio, or its text changed after it was made'
+  String missingTake({required Object n}) =>
+      'Segment ${n} has no audio, or its text changed after it was made';
+
+  /// en: 'The duration or speed set for segment $n cannot be reached. Adjust it.'
+  String badTiming({required Object n}) =>
+      'The duration or speed set for segment ${n} cannot be reached. Adjust it.';
+
+  /// en: 'The caption boundaries are uncertain. Set the time between the captions before splitting.'
+  String get uncertainSplit =>
+      'The caption boundaries are uncertain. Set the time between the captions before splitting.';
+
+  /// en: 'Turn a script into finished dubbing'
+  String get startTitle => 'Turn a script into finished dubbing';
+
+  /// en: 'Paste the script'
+  String get stepPaste => 'Paste the script';
+
+  /// en: 'Choose LoRA / reference audio'
+  String get stepVoices => 'Choose LoRA / reference audio';
+
+  /// en: 'Generate'
+  String get stepGenerate => 'Generate';
+
+  /// en: 'Listen and redo'
+  String get stepListen => 'Listen and redo';
+
+  /// en: 'Export'
+  String get stepExport => 'Export';
+
+  /// en: 'Paste the script here. Lines written as “Anna: Is anyone there?” are assigned to that role.'
+  String get placeholder =>
+      'Paste the script here. Lines written as “Anna: Is anyone there?” are assigned to that role.';
+
+  /// en: 'Import TXT'
+  String get importText => 'Import TXT';
+
+  /// en: 'This file is not in UTF-8. Save it as UTF-8 and import it again'
+  String get notUtf8 =>
+      'This file is not in UTF-8. Save it as UTF-8 and import it again';
+
+  /// en: 'Use text from Synthesis'
+  String get useSynthesisText => 'Use text from Synthesis';
+
+  /// en: 'Synthesis has no text yet'
+  String get noSynthesisText => 'Synthesis has no text yet';
+
+  /// en: 'Next: preview segments'
+  String get toPreview => 'Next: preview segments';
+
+  /// en: 'Continue a project'
+  String get resume => 'Continue a project';
+
+  /// en: 'Open another project'
+  String get openOther => 'Open another project';
+
+  /// en: 'Last opened · $n segments, $done done'
+  String lastOpened({required Object n, required Object done}) =>
+      'Last opened · ${n} segments, ${done} done';
+
+  /// en: 'Continue'
+  String get continueProject => 'Continue';
+
+  /// en: 'Back'
+  String get back => 'Back';
+
+  /// en: 'New dubbing project'
+  String get newTitle => 'New dubbing project';
+
+  /// en: 'Add lines'
+  String get append => 'Add lines';
+
+  /// en: 'Discard'
+  String get discard => 'Discard';
+
+  /// en: 'Script discarded'
+  String get discarded => 'Script discarded';
+
+  /// en: '(one) {Create $n segment} (other) {Create $n segments}'
+  String create({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: 'Create ${n} segment',
+        other: 'Create ${n} segments',
+      );
+
+  /// en: '(one) {Add $n segment} (other) {Add $n segments}'
+  String appendCount({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: 'Add ${n} segment',
+        other: 'Add ${n} segments',
+      );
+
+  /// en: 'Script'
+  String get script => 'Script';
+
+  /// en: '(one) {$n segment} (other) {$n segments}'
+  String splitInto({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} segment',
+        other: '${n} segments',
+      );
+
+  /// en: 'Paste a script to see its segments here'
+  String get previewEmpty => 'Paste a script to see its segments here';
+
+  /// en: 'Read “role: line”'
+  String get labels => 'Read “role: line”';
+
+  /// en: 'Split at line breaks'
+  String get breakLines => 'Split at line breaks';
+
+  /// en: 'At most'
+  String get limit => 'At most';
+
+  /// en: 'characters'
+  String get chars => 'characters';
+
+  /// en: 'Group sentences'
+  String get group => 'Group sentences';
+
+  /// en: 'One per sentence'
+  String get single => 'One per sentence';
+
+  /// en: 'Roles'
+  String get roles => 'Roles';
+
+  /// en: 'They start with the current Synthesis settings'
+  String get rolesHint => 'They start with the current Synthesis settings';
+
+  /// en: 'Existing roles keep their settings in the project'
+  String get rolesHintAppend =>
+      'Existing roles keep their settings in the project';
+
+  /// en: 'Lines without a role go to'
+  String get narratorField => 'Lines without a role go to';
+
+  /// en: 'Narrator'
+  String get narrator => 'Narrator';
+
+  /// en: 'Untitled'
+  String get untitled => 'Untitled';
+
+  /// en: '$role: $reason'
+  String voiceProblem({required Object role, required Object reason}) =>
+      '${role}: ${reason}';
+
+  /// en: 'Save to'
+  String get saveTo => 'Save to';
+
+  /// en: 'Change'
+  String get changeLocation => 'Change';
+
+  /// en: 'Name and location'
+  String get nameAndPlace => 'Name and location';
+
+  /// en: 'Project name'
+  String get projectName => 'Project name';
+
+  /// en: 'Use default location'
+  String get defaultPlace => 'Use default location';
+
+  /// en: 'New project'
+  String get newProject => 'New project';
+
+  /// en: 'Open project'
+  String get open => 'Open project';
+
+  /// en: 'Continue last project'
+  String get recent => 'Continue last project';
+
+  /// en: 'Rename'
+  String get rename => 'Rename';
+
+  /// en: 'Open project folder'
+  String get showFolder => 'Open project folder';
+
+  /// en: '$done / $n segments done'
+  String progress({required Object done, required Object n}) =>
+      '${done} / ${n} segments done';
+
+  /// en: '$done / $n segments done · about $time'
+  String progressLength({
+    required Object done,
+    required Object n,
+    required Object time,
+  }) => '${done} / ${n} segments done · about ${time}';
+
+  /// en: 'Review'
+  String get inspect => 'Review';
+
+  /// en: 'Export'
+  String get export => 'Export';
+
+  /// en: '(one) {$n segment still to generate before exporting} (other) {$n segments still to generate before exporting}'
+  String exportBlocked({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} segment still to generate before exporting',
+        other: '${n} segments still to generate before exporting',
+      );
+
+  /// en: '(one) {Generate $n segment} (other) {Generate $n segments}'
+  String generateRest({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: 'Generate ${n} segment',
+        other: 'Generate ${n} segments',
+      );
+
+  /// en: '(one) {Resume $n segment} (other) {Resume $n segments}'
+  String continueQueue({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: 'Resume ${n} segment',
+        other: 'Resume ${n} segments',
+      );
+
+  /// en: 'Generation options'
+  String get generateOptions => 'Generation options';
+
+  /// en: 'Retry failed segments only'
+  String get retryFailed => 'Retry failed segments only';
+
+  /// en: '(one) {$n segment} (other) {$n segments}'
+  String countSegments({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} segment',
+        other: '${n} segments',
+      );
+
+  /// en: 'Qwen3 only'
+  String get qwenOnly => 'Qwen3 only';
+
+  /// en: 'Group segments with the same LoRA / reference audio'
+  String get byVoice => 'Group segments with the same LoRA / reference audio';
+
+  /// en: 'Continuity between segments (experimental)'
+  String get continuity => 'Continuity between segments (experimental)';
+
+  /// en: 'Off, each segment on its own'
+  String get continuityOff => 'Off, each segment on its own';
+
+  /// en: 'Continue from the previous segment'
+  String get continuityCodes => 'Continue from the previous segment';
+
+  /// en: 'Refer to the previous audio'
+  String get continuityAudio => 'Refer to the previous audio';
+
+  /// en: 'Runs in script order and keeps the fixed reference audio. It borrows only the previous segment of the same role, up to 8 seconds. Older takes, doubtful segments, blank lines and restarts end the chain.'
+  String get continuityHint =>
+      'Runs in script order and keeps the fixed reference audio. It borrows only the previous segment of the same role, up to 8 seconds. Older takes, doubtful segments, blank lines and restarts end the chain.';
+
+  /// en: 'Generating segment $n'
+  String generating({required Object n}) => 'Generating segment ${n}';
+
+  /// en: '$step / $total in this batch · listen meanwhile; editing waits until it ends'
+  String batchNote({required Object step, required Object total}) =>
+      '${step} / ${total} in this batch · listen meanwhile; editing waits until it ends';
+
+  /// en: 'Starting $name for segment $n'
+  String loadingEngine({required Object name, required Object n}) =>
+      'Starting ${name} for segment ${n}';
+
+  /// en: 'Pause after this segment'
+  String get pauseAfter => 'Pause after this segment';
+
+  /// en: 'Pausing after this segment'
+  String get pausing => 'Pausing after this segment';
+
+  /// en: 'Cancelling'
+  String get cancelling => 'Cancelling';
+
+  /// en: 'Paused'
+  String get paused => 'Paused';
+
+  /// en: '(one) {$n segment left; finished ones are kept} (other) {$n segments left; finished ones are kept}'
+  String pausedNote({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} segment left; finished ones are kept',
+        other: '${n} segments left; finished ones are kept',
+      );
+
+  /// en: 'Clear queue'
+  String get clearQueue => 'Clear queue';
+
+  /// en: '(one) {$n segment failed} (other) {$n segments failed}'
+  String someFailed({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} segment failed',
+        other: '${n} segments failed',
+      );
+
+  /// en: 'Open a segment to see why; earlier versions are kept'
+  String get someFailedNote =>
+      'Open a segment to see why; earlier versions are kept';
+
+  /// en: '$name not found: $path. It may have been moved or deleted. Choose another and retry.'
+  String assetGone({required Object name, required Object path}) =>
+      '${name} not found: ${path}. It may have been moved or deleted. Choose another and retry.';
+
+  /// en: 'All generated'
+  String get finished => 'All generated';
+
+  /// en: '(one) {$n segment to review; export once it sounds right} (other) {$n segments to review; export once they sound right}'
+  String finishedReview({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} segment to review; export once it sounds right',
+        other: '${n} segments to review; export once they sound right',
+      );
+
+  /// en: 'Nothing left to review, ready to export'
+  String get finishedClean => 'Nothing left to review, ready to export';
+
+  /// en: 'Show only these'
+  String get onlyReview => 'Show only these';
+
+  /// en: 'Synthesis is generating. Continue once it is done'
+  String get synthesisBusy =>
+      'Synthesis is generating. Continue once it is done';
+
+  /// en: '(one) {All $n role} (other) {All $n roles}'
+  String allRoles({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: 'All ${n} role',
+        other: 'All ${n} roles',
+      );
+
+  /// en: 'Show fewer'
+  String get fewerRoles => 'Show fewer';
+
+  /// en: 'Several settings'
+  String get mixedVoices => 'Several settings';
+
+  /// en: 'LoRA / reference audio'
+  String get changeVoice => 'LoRA / reference audio';
+
+  /// en: '$role · LoRA / reference audio'
+  String voiceFor({required Object role}) => '${role} · LoRA / reference audio';
+
+  /// en: 'Choose LoRA / Reference audio'
+  String get chooseVoice => 'Choose LoRA / Reference audio';
+
+  /// en: 'Use the current Synthesis settings'
+  String get synthesisVoice => 'Use the current Synthesis settings';
+
+  /// en: 'Presets (▶ to listen first)'
+  String get presetVoices => 'Presets (▶ to listen first)';
+
+  /// en: 'LoRA models'
+  String get trainedVoices => 'LoRA models';
+
+  /// en: 'Reference audio'
+  String get recordings => 'Reference audio';
+
+  /// en: 'Condition vectors / speaker embeddings'
+  String get conditions => 'Condition vectors / speaker embeddings';
+
+  /// en: 'Engine'
+  String get recordingsWith => 'Engine';
+
+  /// en: 'No matches'
+  String get noVoices => 'No matches';
+
+  /// en: 'Search'
+  String get searchVoices => 'Search';
+
+  /// en: 'Listen'
+  String get listenVoice => 'Listen';
+
+  /// en: 'No audio to listen to'
+  String get noPreview => 'No audio to listen to';
+
+  /// en: 'No engine can use it'
+  String get noEngineFits => 'No engine can use it';
+
+  /// en: 'Needs the $name model'
+  String needsModel({required Object name}) => 'Needs the ${name} model';
+
+  /// en: 'Save the settings of segment $n as a preset'
+  String saveVoiceOf({required Object n}) =>
+      'Save the settings of segment ${n} as a preset';
+
+  /// en: 'Change to “$name”?'
+  String changeVoiceTitle({required Object name}) => 'Change to “${name}”?';
+
+  /// en: '“$name” is generated by $engine, not the current engine. It loads before the first segment.'
+  String changeEngine({required Object name, required Object engine}) =>
+      '“${name}” is generated by ${engine}, not the current engine. It loads before the first segment.';
+
+  /// en: '(one) {$n recorded segment needs to be redone. Its old take stays under Versions.} (other) {$n recorded segments need to be redone. Their old takes stay under Versions.}'
+  String changeRedo({
+    required num n,
+  }) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+    n,
+    one:
+        '${n} recorded segment needs to be redone. Its old take stays under Versions.',
+    other:
+        '${n} recorded segments need to be redone. Their old takes stay under Versions.',
+  );
+
+  /// en: '(one) {$n locked segment stays as it is.} (other) {$n locked segments stay as they are.}'
+  String changeLocked({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} locked segment stays as it is.',
+        other: '${n} locked segments stay as they are.',
+      );
+
+  /// en: 'Change'
+  String get changeConfirm => 'Change';
+
+  /// en: 'Changed to “$name”'
+  String voiceChanged({required Object name}) => 'Changed to “${name}”';
+
+  /// en: 'These segments are all locked'
+  String get allLocked => 'These segments are all locked';
+
+  /// en: 'All'
+  String get all => 'All';
+
+  /// en: 'Unfinished'
+  String get unfinished => 'Unfinished';
+
+  /// en: 'To review'
+  String get review => 'To review';
+
+  /// en: 'Select all'
+  String get selectAll => 'Select all';
+
+  /// en: 'Select segment $n'
+  String selectSegment({required Object n}) => 'Select segment ${n}';
+
+  /// en: 'Select all segments to review'
+  String get selectReview => 'Select all segments to review';
+
+  /// en: 'Use all reliable caption boundaries'
+  String get acceptBatch => 'Use all reliable caption boundaries';
+
+  /// en: '(one) {Caption boundaries set for $n segment} (other) {Caption boundaries set for $n segments}'
+  String boundariesUsed({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: 'Caption boundaries set for ${n} segment',
+        other: 'Caption boundaries set for ${n} segments',
+      );
+
+  /// en: 'Nothing to select'
+  String get nothingSelectable => 'Nothing to select';
+
+  /// en: '$n selected'
+  String selectedCount({required Object n}) => '${n} selected';
+
+  /// en: 'By role'
+  String get byRole => 'By role';
+
+  /// en: 'To review'
+  String get selectFlagged => 'To review';
+
+  /// en: 'Redo selected'
+  String get redoSelected => 'Redo selected';
+
+  /// en: 'Clear selection'
+  String get clearSelection => 'Clear selection';
+
+  /// en: 'Done'
+  String get stateDone => 'Done';
+
+  /// en: 'To review'
+  String get stateReview => 'To review';
+
+  /// en: 'Failed'
+  String get stateFailed => 'Failed';
+
+  /// en: 'Generating'
+  String get stateRunning => 'Generating';
+
+  /// en: 'Queued'
+  String get stateQueued => 'Queued';
+
+  /// en: 'Not generated'
+  String get stateMissing => 'Not generated';
+
+  /// en: 'Text changed'
+  String get stateStale => 'Text changed';
+
+  /// en: 'Locked, will not be redone'
+  String get lockedHint => 'Locked, will not be redone';
+
+  /// en: 'Listen'
+  String get listen => 'Listen';
+
+  /// en: 'Retry'
+  String get retry => 'Retry';
+
+  /// en: '$n s'
+  String seconds({required Object n}) => '${n} s';
+
+  /// en: 'Everything is generated'
+  String get emptyUnfinished => 'Everything is generated';
+
+  /// en: 'Nothing to review'
+  String get emptyReview => 'Nothing to review';
+
+  /// en: 'No segments in this project'
+  String get emptyProject => 'No segments in this project';
+
+  /// en: 'Segments'
+  String get segmentList => 'Segments';
+
+  /// en: 'Segment $n'
+  String segment({required Object n}) => 'Segment ${n}';
+
+  /// en: 'Previous segment'
+  String get previousSegment => 'Previous segment';
+
+  /// en: 'Next segment'
+  String get nextSegment => 'Next segment';
+
+  /// en: 'Lock, skipped when redoing'
+  String get lock => 'Lock, skipped when redoing';
+
+  /// en: 'Unlock'
+  String get unlock => 'Unlock';
+
+  /// en: 'Audio'
+  String get recording => 'Audio';
+
+  /// en: 'Processed'
+  String get processed => 'Processed';
+
+  /// en: 'With neighbors'
+  String get neighbours => 'With neighbors';
+
+  /// en: 'What to listen to'
+  String get listenMode => 'What to listen to';
+
+  /// en: 'At $from to $to on the full track'
+  String onTrack({required Object from, required Object to}) =>
+      'At ${from} to ${to} on the full track';
+
   /// en: 'One caption per line'
-  String get captions => 'One caption per line';
+  String get captionsHint => 'One caption per line';
 
-  /// en: 'Regenerate after text changes. Check the transition to unchanged neighbors.'
-  String get neighbors =>
-      'Regenerate after text changes. Check the transition to unchanged neighbors.';
+  /// en: 'One caption per line, with the boundary times between'
+  String get captionsCutHint =>
+      'One caption per line, with the boundary times between';
 
-  /// en: 'Caption cuts (original seconds, comma separated)'
-  String get cuts => 'Caption cuts (original seconds, comma separated)';
+  /// en: 'Caption $n'
+  String caption({required Object n}) => 'Caption ${n}';
 
-  /// en: 'Estimated alignment — review caption boundaries'
-  String get estimated => 'Estimated alignment — review caption boundaries';
+  /// en: 'Set boundary'
+  String get setCut => 'Set boundary';
 
-  /// en: 'Engine controls (set in Synthesis)'
-  String get nativeTiming => 'Engine controls (set in Synthesis)';
+  /// en: 'Boundary time'
+  String get cutAt => 'Boundary time';
 
-  /// en: 'Keep gaps fixed'
-  String get lockGaps => 'Keep gaps fixed';
+  /// en: 'Where the caption above ends in the audio. Leave it unset to let the export estimate it'
+  String get cutHelp =>
+      'Where the caption above ends in the audio. Leave it unset to let the export estimate it';
 
-  /// en: 'Estimated duration'
-  String get totalTime => 'Estimated duration';
+  /// en: 'Leave unset'
+  String get clearCut => 'Leave unset';
 
-  /// en: 'Original'
-  String get sourceTime => 'Original';
+  /// en: 'Listen here'
+  String get listenHere => 'Listen here';
 
-  /// en: 'Effective tempo'
-  String get effectiveTempo => 'Effective tempo';
+  /// en: 'Caption boundaries are estimated on export'
+  String get estimatedCuts => 'Caption boundaries are estimated on export';
 
-  /// en: 'Post-processing, not model delivery'
-  String get post => 'Post-processing, not model delivery';
+  /// en: 'Suggested boundaries $times, fairly certain'
+  String suggestedCuts({required Object times}) =>
+      'Suggested boundaries ${times}, fairly certain';
 
-  /// en: 'Tempo'
-  String get speed => 'Tempo';
+  /// en: 'Suggested boundaries $times, uncertain, listen first'
+  String suggestedCutsUnsure({required Object times}) =>
+      'Suggested boundaries ${times}, uncertain, listen first';
 
-  /// en: 'Pitch (semitones)'
-  String get pitch => 'Pitch (semitones)';
+  /// en: 'Use'
+  String get useCuts => 'Use';
 
-  /// en: 'Sentence gap (s)'
-  String get sentence => 'Sentence gap (s)';
+  /// en: 'Set the time between every two captions, or leave all of them unset'
+  String get cutsIncomplete =>
+      'Set the time between every two captions, or leave all of them unset';
 
-  /// en: 'Unit gap (s)'
-  String get pause => 'Unit gap (s)';
+  /// en: 'Versions'
+  String get versions => 'Versions';
 
-  /// en: 'Target seconds (0 off)'
-  String get target => 'Target seconds (0 off)';
+  /// en: '(one) {$n take; redoing keeps the old ones} (other) {$n takes; redoing keeps the old ones}'
+  String versionsHint({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} take; redoing keeps the old ones',
+        other: '${n} takes; redoing keeps the old ones',
+      );
 
-  /// en: 'Normalize and limit'
-  String get normalize => 'Normalize and limit';
+  /// en: 'In use'
+  String get inUse => 'In use';
 
-  /// en: 'Outside ±12% — revise or regenerate'
-  String get tooFar => 'Outside ±12% — revise or regenerate';
+  /// en: 'Use this'
+  String get useVersion => 'Use this';
 
-  /// en: 'Text changed — regenerate or revert'
-  String get stale => 'Text changed — regenerate or revert';
+  /// en: 'Seed $seed'
+  String versionInfo({required Object seed}) => 'Seed ${seed}';
 
-  /// en: 'Voice similarity'
-  String get similarity => 'Voice similarity';
+  /// en: 'Duration and pauses'
+  String get timing => 'Duration and pauses';
 
-  /// en: 'Takes changed. Please scan again.'
-  String get changedTakes => 'Takes changed. Please scan again.';
+  /// en: '$speed× · $pause s after'
+  String timingSummary({required Object speed, required Object pause}) =>
+      '${speed}× · ${pause} s after';
 
-  /// en: 'Play filtered takes'
-  String get playBatch => 'Play filtered takes';
+  /// en: '$speed×'
+  String timingSummaryLast({required Object speed}) => '${speed}×';
 
-  /// en: 'Stop playback'
-  String get stopBatch => 'Stop playback';
+  /// en: 'Speed'
+  String get speed => 'Speed';
 
-  /// en: 'Select only unlocked suspects'
-  String get redoFlags => 'Select only unlocked suspects';
+  /// en: '×'
+  String get speedUnit => '×';
 
-  /// en: 'Select for retake'
-  String get redoOne => 'Select for retake';
+  /// en: 'Pitch'
+  String get pitch => 'Pitch';
+
+  /// en: 'semitones'
+  String get pitchUnit => 'semitones';
+
+  /// en: 's'
+  String get secondsUnit => 's';
+
+  /// en: 'Between sentences'
+  String get sentencePause => 'Between sentences';
+
+  /// en: 'Before the next segment'
+  String get segmentPause => 'Before the next segment';
+
+  /// en: 'Target length'
+  String get target => 'Target length';
+
+  /// en: '0 for no target'
+  String get noTarget => '0 for no target';
+
+  /// en: 'Keep pauses fixed'
+  String get lockGaps => 'Keep pauses fixed';
+
+  /// en: 'Only the speed changes to reach the target'
+  String get lockGapsHint => 'Only the speed changes to reach the target';
+
+  /// en: 'Even out loudness'
+  String get normalize => 'Even out loudness';
+
+  /// en: 'Audio $source s, about $total s processed, at $speed×'
+  String timingResult({
+    required Object source,
+    required Object total,
+    required Object speed,
+  }) => 'Audio ${source} s, about ${total} s processed, at ${speed}×';
+
+  /// en: 'Outside the ±12% speed range. Change the text or redo it'
+  String get tooFar =>
+      'Outside the ±12% speed range. Change the text or redo it';
+
+  /// en: 'Engine settings, changed in Synthesis: $values'
+  String nativeTiming({required Object values}) =>
+      'Engine settings, changed in Synthesis: ${values}';
+
+  /// en: 'Revert'
+  String get revert => 'Revert';
+
+  /// en: 'Apply changes'
+  String get apply => 'Apply changes';
+
+  /// en: 'Redo segment'
+  String get redo => 'Redo segment';
+
+  /// en: 'Generate segment'
+  String get generateOne => 'Generate segment';
+
+  /// en: 'The text changed. Redo the segment to update the audio'
+  String get textChanged =>
+      'The text changed. Redo the segment to update the audio';
+
+  /// en: 'Locked. Unlock it to edit or redo'
+  String get lockedNote => 'Locked. Unlock it to edit or redo';
+
+  /// en: 'The changes to segment $n are not applied'
+  String leaveTitle({required Object n}) =>
+      'The changes to segment ${n} are not applied';
+
+  /// en: 'Apply them first?'
+  String get leaveMessage => 'Apply them first?';
+
+  /// en: 'Discard changes'
+  String get discardEdits => 'Discard changes';
+
+  /// en: 'Keep editing'
+  String get keepEditing => 'Keep editing';
+
+  /// en: 'Pick a segment to listen to and edit it here'
+  String get emptyDetails => 'Pick a segment to listen to and edit it here';
+
+  /// en: 'Split after sentence'
+  String get splitAfter => 'Split after sentence';
+
+  /// en: 'Merge with next'
+  String get mergeNext => 'Merge with next';
+
+  /// en: 'Split again at $n characters'
+  String reflow({required Object n}) => 'Split again at ${n} characters';
+
+  /// en: 'Move up'
+  String get moveUp => 'Move up';
+
+  /// en: 'Move down'
+  String get moveDown => 'Move down';
+
+  /// en: 'Keep apart from next'
+  String get keepBoundary => 'Keep apart from next';
+
+  /// en: 'Carry the tone over from the previous (Qwen3)'
+  String get contextGroup => 'Carry the tone over from the previous (Qwen3)';
+
+  /// en: 'Start afresh here'
+  String get sceneStart => 'Start afresh here';
+
+  /// en: 'Redo without the previous segment'
+  String get independentOnce => 'Redo without the previous segment';
+
+  /// en: 'Redo once with the previous tone'
+  String get assisted => 'Redo once with the previous tone';
+
+  /// en: 'Listen to the untrimmed take'
+  String get original => 'Listen to the untrimmed take';
+
+  /// en: 'Save as preset'
+  String get saveVoice => 'Save as preset';
+
+  /// en: 'Dismiss notes'
+  String get ignore => 'Dismiss notes';
+
+  /// en: 'Restore notes'
+  String get unignore => 'Restore notes';
+
+  /// en: 'Delete segment'
+  String get deleteSegment => 'Delete segment';
+
+  /// en: 'Segment $n deleted'
+  String segmentDeleted({required Object n}) => 'Segment ${n} deleted';
+
+  /// en: 'Continued from the previous segment'
+  String get codesUsed => 'Continued from the previous segment';
+
+  /// en: 'Referred to the previous audio'
+  String get audioUsed => 'Referred to the previous audio';
+
+  /// en: 'Not continued from the previous segment'
+  String get noPrior => 'Not continued from the previous segment';
+
+  /// en: 'The LoRA, language or reference audio changed, so it started afresh'
+  String get scopeReset =>
+      'The LoRA, language or reference audio changed, so it started afresh';
+
+  /// en: 'The next segment does not continue from this take'
+  String get noCarry => 'The next segment does not continue from this take';
+
+  /// en: 'The segment before was replaced later; this one is unchanged'
+  String get changedPrior =>
+      'The segment before was replaced later; this one is unchanged';
+
+  /// en: 'Listen across $places'
+  String checkSeam({required Object places}) => 'Listen across ${places}';
+
+  /// en: 'Several segments in a row speed up. The next ones do not continue from here; please listen'
+  String get accelerating =>
+      'Several segments in a row speed up. The next ones do not continue from here; please listen';
+
+  /// en: 'Speeding up'
+  String get acceleratingShort => 'Speeding up';
+
+  /// en: 'Check the join'
+  String get seamShort => 'Check the join';
+
+  /// en: 'This segment has $chars characters; the engine takes $limit at a time. Split it'
+  String overLimit({required Object chars, required Object limit}) =>
+      'This segment has ${chars} characters; the engine takes ${limit} at a time. Split it';
+
+  /// en: 'Too long'
+  String get overShort => 'Too long';
+
+  /// en: 'The reference audio and text exceed the model’s context length. Use shorter reference audio, or split into shorter segments'
+  String get contextFull =>
+      'The reference audio and text exceed the model’s context length. Use shorter reference audio, or split into shorter segments';
+
+  /// en: 'Export dubbing'
+  String get exportTitle => 'Export dubbing';
+
+  /// en: '(one) {$n segment, about $time} (other) {$n segments, about $time}'
+  String exportSummary({required num n, required Object time}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} segment, about ${time}',
+        other: '${n} segments, about ${time}',
+      );
+
+  /// en: 'One complete track'
+  String get exportTrack => 'One complete track';
+
+  /// en: 'mix.wav, 48 kHz mono'
+  String get exportTrackNote => 'mix.wav, 48 kHz mono';
+
+  /// en: 'One caption file'
+  String get exportCaptions => 'One caption file';
+
+  /// en: 'mix.srt, timed to the track'
+  String get exportCaptionsNote => 'mix.srt, timed to the track';
+
+  /// en: 'Each segment and caption'
+  String get exportParts => 'Each segment and caption';
+
+  /// en: 'Named by order and role'
+  String get exportPartsNote => 'Named by order and role';
+
+  /// en: 'The caption boundaries of segment $list are estimated. Listen to them after exporting.'
+  String exportEstimated({required Object list}) =>
+      'The caption boundaries of segment ${list} are estimated. Listen to them after exporting.';
+
+  /// en: 'The caption boundaries of segment $list and others, $n in all, are estimated. Listen to them after exporting.'
+  String exportEstimatedMore({required Object list, required Object n}) =>
+      'The caption boundaries of segment ${list} and others, ${n} in all, are estimated. Listen to them after exporting.';
+
+  /// en: 'Take a look'
+  String get goSee => 'Take a look';
+
+  /// en: 'Every export goes into a new folder'
+  String get exportNewFolder => 'Every export goes into a new folder';
+
+  /// en: 'Exporting'
+  String get exporting => 'Exporting';
+
+  /// en: 'Exported'
+  String get exported => 'Exported';
+
+  /// en: 'Open folder'
+  String get openFolder => 'Open folder';
+
+  /// en: 'Back to segments'
+  String get toSegments => 'Back to segments';
+
+  /// en: 'Review'
+  String get qcTitle => 'Review';
+
+  /// en: '$n checked, $bad with doubts'
+  String qcSummary({required Object n, required Object bad}) =>
+      '${n} checked, ${bad} with doubts';
+
+  /// en: '$n files checked, $bad with doubts'
+  String qcFolderSummary({required Object n, required Object bad}) =>
+      '${n} files checked, ${bad} with doubts';
+
+  /// en: 'Not checked yet'
+  String get qcIdle => 'Not checked yet';
+
+  /// en: 'Check the audio for problems'
+  String get qcEmptyTitle => 'Check the audio for problems';
+
+  /// en: 'Checks loudness, pauses, clipping, tempo and pitch. With a Whisper model chosen in Settings it also finds missing, extra and misread words, and suggests where to split captions.'
+  String get qcEmpty =>
+      'Checks loudness, pauses, clipping, tempo and pitch. With a Whisper model chosen in Settings it also finds missing, extra and misread words, and suggests where to split captions.';
+
+  /// en: 'No audio to check yet'
+  String get qcNoRecordings => 'No audio to check yet';
+
+  /// en: 'No doubts found'
+  String get qcNoDoubts => 'No doubts found';
+
+  /// en: 'Settings'
+  String get qcSettings => 'Settings';
+
+  /// en: 'Review settings'
+  String get qcSettingsTitle => 'Review settings';
+
+  /// en: 'Check'
+  String get check => 'Check';
+
+  /// en: 'Check again'
+  String get checkAgain => 'Check again';
+
+  /// en: 'Checking'
+  String get checking => 'Checking';
+
+  /// en: 'Check another WAV folder'
+  String get checkFolder => 'Check another WAV folder';
 
   /// en: 'Show project report'
-  String get report => 'Show project report';
+  String get projectReport => 'Show project report';
 
-  /// en: 'Play a timestamp or the whole take. Values show take / group median. Pitch notes alone do not flag a take.'
-  String get reviewHint =>
-      'Play a timestamp or the whole take. Values show take / group median. Pitch notes alone do not flag a take.';
+  /// en: 'Select all doubtful segments'
+  String get selectSuspects => 'Select all doubtful segments';
 
-  /// en: 'False positives / negatives'
-  String get errors => 'False positives / negatives';
+  /// en: 'Doubtful'
+  String get doubtful => 'Doubtful';
 
-  /// en: 'Whole take'
-  String get whole => 'Whole take';
+  /// en: 'Play them all'
+  String get playAll => 'Play them all';
+
+  /// en: 'Stop'
+  String get stopPlaying => 'Stop';
+
+  /// en: '(one) {Redo $n selected} (other) {Redo $n selected}'
+  String redoChosen({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: 'Redo ${n} selected',
+        other: 'Redo ${n} selected',
+      );
+
+  /// en: 'Redo'
+  String get redoOne => 'Redo';
+
+  /// en: 'Fine'
+  String get good => 'Fine';
+
+  /// en: 'Faulty'
+  String get bad => 'Faulty';
+
+  /// en: 'Verdict'
+  String get verdict => 'Verdict';
+
+  /// en: 'Dismiss'
+  String get ignoreShort => 'Dismiss';
+
+  /// en: 'Heard: $text'
+  String heard({required Object text}) => 'Heard: ${text}';
+
+  /// en: 'Suggested boundary'
+  String get suggestAt => 'Suggested boundary';
+
+  /// en: 'fairly certain'
+  String get suggestSure => 'fairly certain';
+
+  /// en: 'uncertain'
+  String get suggestUnsure => 'uncertain';
+
+  /// en: 'Whole'
+  String get whole => 'Whole';
+
+  /// en: '$n marked: $wrong false alarms, $missed missed. The results are only hints and never change the audio.'
+  String labelled({
+    required Object n,
+    required Object wrong,
+    required Object missed,
+  }) =>
+      '${n} marked: ${wrong} false alarms, ${missed} missed. The results are only hints and never change the audio.';
+
+  /// en: 'The results are only hints and never change the audio.'
+  String get qcReference =>
+      'The results are only hints and never change the audio.';
+
+  /// en: 'Pitch $hz Hz'
+  String pitchValue({required Object hz}) => 'Pitch ${hz} Hz';
+
+  /// en: 'Speaker similarity $n'
+  String similarity({required Object n}) => 'Speaker similarity ${n}';
+
+  /// en: 'The audio changed. Please check again'
+  String get changedTakes => 'The audio changed. Please check again';
+
+  /// en: 'python.exe of a Python environment'
+  String get python => 'python.exe of a Python environment';
+
+  /// en: 'Needs NumPy, SciPy, SoundFile and librosa'
+  String get pythonHelp => 'Needs NumPy, SciPy, SoundFile and librosa';
+
+  /// en: 'Local Qwen3-TTS source and model folder'
+  String get root => 'Local Qwen3-TTS source and model folder';
+
+  /// en: 'Whisper model folder (optional)'
+  String get whisper => 'Whisper model folder (optional)';
+
+  /// en: 'Leave it empty to skip missing, extra and misread words and caption boundaries'
+  String get whisperHelp =>
+      'Leave it empty to skip missing, extra and misread words and caption boundaries';
+
+  /// en: 'Check speaker drift'
+  String get speaker => 'Check speaker drift';
+
+  /// en: 'Needs local Qwen3-TTS source and models'
+  String get speakerHelp => 'Needs local Qwen3-TTS source and models';
+
+  /// en: 'Pronunciations (JSON, optional)'
+  String get aliases => 'Pronunciations (JSON, optional)';
+
+  /// en: 'For example {"TTS": "tee tee ess"}, so that reading is not an error'
+  String get aliasesHelp =>
+      'For example {"TTS": "tee tee ess"}, so that reading is not an error';
+
+  /// en: 'The pronunciations are not valid JSON'
+  String get badAliases => 'The pronunciations are not valid JSON';
+
+  /// en: 'Choose a working python.exe in Settings first'
+  String get workerFailed => 'Choose a working python.exe in Settings first';
 
   /// en: 'Long silence'
   String get silence => 'Long silence';
@@ -2520,8 +3240,8 @@ class Translations$production$en {
   /// en: 'Possible reverb'
   String get reverb => 'Possible reverb';
 
-  /// en: 'Duplicate recording'
-  String get same => 'Duplicate recording';
+  /// en: 'Duplicate audio'
+  String get same => 'Duplicate audio';
 
   /// en: 'Possible omission'
   String get omission => 'Possible omission';
@@ -2535,20 +3255,20 @@ class Translations$production$en {
   /// en: 'Possible misreading'
   String get substitution => 'Possible misreading';
 
-  /// en: 'Consecutive ASR differences'
-  String get asrRun => 'Consecutive ASR differences';
+  /// en: 'Consecutive recognition differences'
+  String get asrRun => 'Consecutive recognition differences';
 
-  /// en: 'Accelerating'
-  String get faster => 'Accelerating';
+  /// en: 'Speeding up'
+  String get faster => 'Speeding up';
 
-  /// en: 'Continuous voice drift'
-  String get drift => 'Continuous voice drift';
+  /// en: 'Continuous speaker drift'
+  String get drift => 'Continuous speaker drift';
 
-  /// en: 'Differs from the group's voice'
-  String get different => 'Differs from the group\'s voice';
+  /// en: 'Speaker differs from the group'
+  String get different => 'Speaker differs from the group';
 
-  /// en: 'Level outlier'
-  String get level => 'Level outlier';
+  /// en: 'Loudness outlier'
+  String get level => 'Loudness outlier';
 
   /// en: 'Tempo outlier'
   String get tempo => 'Tempo outlier';
@@ -2556,76 +3276,19 @@ class Translations$production$en {
   /// en: 'Note: different pitch'
   String get register => 'Note: different pitch';
 
-  /// en: 'High pitch and level'
-  String get loud => 'High pitch and level';
+  /// en: 'High pitch and loud'
+  String get loud => 'High pitch and loud';
 
   /// en: 'Note: narrow pitch range'
   String get narrow => 'Note: narrow pitch range';
 
-  /// en: 'Dubbing review'
-  String get laboratory => 'Dubbing review';
-
-  /// en: 'Python interpreter'
-  String get python => 'Python interpreter';
-
-  /// en: 'Local Qwen3-TTS checkout with models'
-  String get root => 'Local Qwen3-TTS checkout with models';
-
-  /// en: 'Whisper model folder (optional)'
-  String get whisper => 'Whisper model folder (optional)';
-
-  /// en: 'Check voice drift'
-  String get speaker => 'Check voice drift';
-
-  /// en: 'Pronunciations (optional JSON)'
-  String get aliases => 'Pronunciations (optional JSON)';
-
-  /// en: 'Check project'
-  String get analyze => 'Check project';
-
-  /// en: 'Analyze WAV folder'
-  String get scan => 'Analyze WAV folder';
-
-  /// en: 'Check project takes or local WAVs with matching TXT transcripts. Listen and flag issues without modifying audio.'
-  String get libraryHint =>
-      'Check project takes or local WAVs with matching TXT transcripts. Listen and flag issues without modifying audio.';
-
-  /// en: 'Choose a local Python executable'
-  String get workerFailed => 'Choose a local Python executable';
-
-  /// en: 'Script'
-  String get reviewText => 'Script';
-
-  /// en: 'Human label'
-  String get annotation => 'Human label';
-
-  /// en: 'Acceptable'
-  String get ok => 'Acceptable';
-
-  /// en: 'Problem'
-  String get bad => 'Problem';
-
-  /// en: 'Previous'
-  String get previous => 'Previous';
-
-  /// en: 'Next'
-  String get next => 'Next';
-
-  /// en: 'This needs FFmpeg. Install it, add it to PATH and open TTS Studio again.'
-  String get noFfmpeg =>
-      'This needs FFmpeg. Install it, add it to PATH and open TTS Studio again.';
-
-  /// en: 'Segment $n has no recording, or its text changed after it was made'
-  String missingTake({required Object n}) =>
-      'Segment ${n} has no recording, or its text changed after it was made';
-
-  /// en: 'The duration or speed set for segment $n cannot be reached. Adjust it.'
-  String badTiming({required Object n}) =>
-      'The duration or speed set for segment ${n} cannot be reached. Adjust it.';
-
-  /// en: 'The caption boundaries are uncertain. Set them in the text and timing editor before splitting.'
-  String get uncertainSplit =>
-      'The caption boundaries are uncertain. Set them in the text and timing editor before splitting.';
+  /// en: '$name: $value $unit (group median $median $unit)'
+  String versusGroup({
+    required Object name,
+    required Object value,
+    required Object unit,
+    required Object median,
+  }) => '${name}: ${value} ${unit} (group median ${median} ${unit})';
 }
 
 // Path: engines.problem
@@ -3576,123 +4239,546 @@ extension on Translations {
             required Object port,
           }) => 'Port ${port} is used now. Software set to the old address needs the new one.',
           'settings.general' => 'General',
-          'production.alignHint' => 'With Whisper, checking the project suggests cuts for unlocked, unedited multi-caption takes. Click a time to listen. Only accepted cuts affect exports.',
-          'production.readyCuts' => 'Ready to align',
-          'production.verifyCuts' => 'Uncertain — listen and set cuts manually',
-          'production.activeCuts' => 'Caption cuts:',
-          'production.cutHints' => 'Suggested cuts:',
-          'production.acceptCuts' => 'Use caption cuts',
-          'production.acceptBatch' => 'Apply all confident cuts',
-          'production.selectReview' => 'Select flagged units',
-          'production.preview' => 'Preview groups',
-          'production.continuity' => 'Across units (Qwen experiment)',
-          'production.codesMode' => 'Reuse codes',
-          'production.audioMode' => 'Re-encode WAV',
-          'production.continuityHint' => 'Runs in script order. Keeps the fixed reference and borrows only the last same-role take (one chunk, up to 8 s). Legacy takes, warnings, blank lines and scene starts break the chain. Following audio is for playback only.',
-          'production.sceneStart' => 'Reset context here',
-          'production.independentOnce' => 'Skip context once',
-          'production.codesUsed' => 'Previous codes reused',
-          'production.audioUsed' => 'Previous WAV re-encoded',
-          'production.noPrior' => 'No previous context',
-          'production.scopeReset' => 'The voice, language or recording changed, so the context was reset',
-          'production.noCarry' => 'Not eligible as context',
-          'production.changedPrior' =>
-            'Earlier context changed; audio unchanged',
-          'production.checkSeam' => 'Listen across',
-          'production.accelerating' =>
-            'Two faster units in a row. Context paused for review.',
-          'production.overLimit' =>
-            'Unit exceeds engine limit. Split into shorter units',
-          'production.contextFull' => 'Model context full. Shorten the reference or reduce the unit size and split again.',
-          'production.importText' => 'Import TXT',
-          'production.roleLabels' => 'Parse speaker: dialogue',
-          'production.selectRole' => 'Select by role',
-          'production.keepBoundary' => 'Lock end boundary',
-          'production.splitAfter' => 'Split after caption',
-          'production.reflow' => 'Resplit to size',
-          'production.inQueue' => 'Queued',
-          'production.pauseAfter' => 'Pause after unit',
-          'production.pausing' => 'Finishing this unit',
-          'production.resumeQueue' => 'Resume queue',
-          'production.clearQueue' => 'Clear pending queue',
-          'production.batchVoices' => 'Queue by voice (independent units)',
-          'production.original' => 'Untrimmed original',
           'production.title' => 'Dubbing',
-          'production.script' => 'Script and segmentation',
-          'production.placeholder' =>
-            'Paste a script or leave blank to use the synthesis draft',
           'production.actor' => 'Character / style',
-          'production.group' => 'Group sentences',
-          'production.independent' => 'Independent',
-          'production.lines' => 'Keep line breaks',
-          'production.limit' => 'Unit length',
-          'production.newProject' => 'New project',
-          'production.append' => 'Append',
-          'production.open' => 'Open project',
-          'production.recent' => 'Resume',
-          'production.all' => 'Toggle all',
-          'production.assign' => 'Assign synthesis settings',
-          'production.review' => 'Review',
-          'production.queue' => 'Generate pending',
-          'production.batch' => 'Regenerate selected',
-          'production.export' => 'Export WAV and SRT',
-          'production.selected' => 'Selected',
-          'production.select' => 'Select',
-          'production.lock' => 'Lock',
-          'production.locked' => 'Locked',
-          'production.listen' => 'Processed',
-          'production.context' => 'With neighbors',
-          'production.edit' => 'Edit text and timing',
-          'production.assisted' =>
-            'Generate using previous take once (experimental)',
-          'production.redo' => 'Regenerate',
-          'production.merge' => 'Merge down',
-          'production.split' => 'Split first',
-          'production.ignore' => 'Dismiss',
-          'production.versions' => 'Compare and select',
           'production.badRange' =>
-            'Check the time range and subtitle boundaries',
-          'production.reference' => 'Save as recording',
+            'Check the time range and the caption boundaries',
+          'production.reference' => 'Save as reference audio',
           'production.start' => 'Start (s)',
           'production.end' => 'End (s)',
           'production.relink' => 'Edit and relink',
           'production.missingStyle' => 'Check missing or incompatible settings',
           'production.randomSeed' => 'Random seed each time',
-          'production.literal' =>
-            'Use the actual words in the recording, not the target script.',
+          'production.literal' => 'The reference text is what the audio actually says, not the text to synthesize.',
           'production.audition' => 'Choose audition clip',
           'production.saveStyle' => 'Also save a style preset',
           'production.duplicate' => 'Name already in use',
-          'production.captions' => 'One caption per line',
-          'production.neighbors' => 'Regenerate after text changes. Check the transition to unchanged neighbors.',
-          'production.cuts' =>
-            'Caption cuts (original seconds, comma separated)',
-          'production.estimated' =>
-            'Estimated alignment — review caption boundaries',
-          'production.nativeTiming' => 'Engine controls (set in Synthesis)',
-          'production.lockGaps' => 'Keep gaps fixed',
-          'production.totalTime' => 'Estimated duration',
-          'production.sourceTime' => 'Original',
-          'production.effectiveTempo' => 'Effective tempo',
-          'production.post' => 'Post-processing, not model delivery',
-          'production.speed' => 'Tempo',
-          'production.pitch' => 'Pitch (semitones)',
-          'production.sentence' => 'Sentence gap (s)',
-          'production.pause' => 'Unit gap (s)',
-          'production.target' => 'Target seconds (0 off)',
-          'production.normalize' => 'Normalize and limit',
-          'production.tooFar' => 'Outside ±12% — revise or regenerate',
-          'production.stale' => 'Text changed — regenerate or revert',
-          'production.similarity' => 'Voice similarity',
-          'production.changedTakes' => 'Takes changed. Please scan again.',
-          'production.playBatch' => 'Play filtered takes',
-          'production.stopBatch' => 'Stop playback',
-          'production.redoFlags' => 'Select only unlocked suspects',
-          'production.redoOne' => 'Select for retake',
-          'production.report' => 'Show project report',
-          'production.reviewHint' => 'Play a timestamp or the whole take. Values show take / group median. Pitch notes alone do not flag a take.',
-          'production.errors' => 'False positives / negatives',
-          'production.whole' => 'Whole take',
+          'production.noFfmpeg' => 'This needs FFmpeg. Install it, add it to PATH and open TTS Studio again.',
+          'production.missingTake' => ({
+            required Object n,
+          }) => 'Segment ${n} has no audio, or its text changed after it was made',
+          'production.badTiming' => ({
+            required Object n,
+          }) => 'The duration or speed set for segment ${n} cannot be reached. Adjust it.',
+          'production.uncertainSplit' => 'The caption boundaries are uncertain. Set the time between the captions before splitting.',
+          'production.startTitle' => 'Turn a script into finished dubbing',
+          'production.stepPaste' => 'Paste the script',
+          'production.stepVoices' => 'Choose LoRA / reference audio',
+          'production.stepGenerate' => 'Generate',
+          'production.stepListen' => 'Listen and redo',
+          'production.stepExport' => 'Export',
+          'production.placeholder' => 'Paste the script here. Lines written as “Anna: Is anyone there?” are assigned to that role.',
+          'production.importText' => 'Import TXT',
+          'production.notUtf8' =>
+            'This file is not in UTF-8. Save it as UTF-8 and import it again',
+          'production.useSynthesisText' => 'Use text from Synthesis',
+          'production.noSynthesisText' => 'Synthesis has no text yet',
+          'production.toPreview' => 'Next: preview segments',
+          'production.resume' => 'Continue a project',
+          'production.openOther' => 'Open another project',
+          'production.lastOpened' => ({
+            required Object n,
+            required Object done,
+          }) => 'Last opened · ${n} segments, ${done} done',
+          'production.continueProject' => 'Continue',
+          'production.back' => 'Back',
+          'production.newTitle' => 'New dubbing project',
+          'production.append' => 'Add lines',
+          'production.discard' => 'Discard',
+          'production.discarded' => 'Script discarded',
+          'production.create' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: 'Create ${n} segment',
+                  other: 'Create ${n} segments',
+                ),
+          'production.appendCount' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: 'Add ${n} segment',
+                  other: 'Add ${n} segments',
+                ),
+          'production.script' => 'Script',
+          'production.splitInto' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} segment',
+                  other: '${n} segments',
+                ),
+          'production.previewEmpty' =>
+            'Paste a script to see its segments here',
+          'production.labels' => 'Read “role: line”',
+          'production.breakLines' => 'Split at line breaks',
+          'production.limit' => 'At most',
+          'production.chars' => 'characters',
+          'production.group' => 'Group sentences',
+          'production.single' => 'One per sentence',
+          'production.roles' => 'Roles',
+          'production.rolesHint' =>
+            'They start with the current Synthesis settings',
+          'production.rolesHintAppend' =>
+            'Existing roles keep their settings in the project',
+          'production.narratorField' => 'Lines without a role go to',
+          'production.narrator' => 'Narrator',
+          'production.untitled' => 'Untitled',
+          'production.voiceProblem' => ({
+            required Object role,
+            required Object reason,
+          }) => '${role}: ${reason}',
+          'production.saveTo' => 'Save to',
+          'production.changeLocation' => 'Change',
+          'production.nameAndPlace' => 'Name and location',
+          'production.projectName' => 'Project name',
+          'production.defaultPlace' => 'Use default location',
+          'production.newProject' => 'New project',
+          'production.open' => 'Open project',
+          'production.recent' => 'Continue last project',
+          'production.rename' => 'Rename',
+          'production.showFolder' => 'Open project folder',
+          'production.progress' => ({
+            required Object done,
+            required Object n,
+          }) => '${done} / ${n} segments done',
+          'production.progressLength' => ({
+            required Object done,
+            required Object n,
+            required Object time,
+          }) => '${done} / ${n} segments done · about ${time}',
+          'production.inspect' => 'Review',
+          'production.export' => 'Export',
+          'production.exportBlocked' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} segment still to generate before exporting',
+                  other: '${n} segments still to generate before exporting',
+                ),
+          'production.generateRest' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: 'Generate ${n} segment',
+                  other: 'Generate ${n} segments',
+                ),
+          'production.continueQueue' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: 'Resume ${n} segment',
+                  other: 'Resume ${n} segments',
+                ),
+          'production.generateOptions' => 'Generation options',
+          'production.retryFailed' => 'Retry failed segments only',
+          'production.countSegments' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} segment',
+                  other: '${n} segments',
+                ),
+          'production.qwenOnly' => 'Qwen3 only',
+          'production.byVoice' =>
+            'Group segments with the same LoRA / reference audio',
+          'production.continuity' =>
+            'Continuity between segments (experimental)',
+          'production.continuityOff' => 'Off, each segment on its own',
+          'production.continuityCodes' => 'Continue from the previous segment',
+          'production.continuityAudio' => 'Refer to the previous audio',
+          'production.continuityHint' => 'Runs in script order and keeps the fixed reference audio. It borrows only the previous segment of the same role, up to 8 seconds. Older takes, doubtful segments, blank lines and restarts end the chain.',
+          'production.generating' => ({
+            required Object n,
+          }) => 'Generating segment ${n}',
+          'production.batchNote' => ({
+            required Object step,
+            required Object total,
+          }) => '${step} / ${total} in this batch · listen meanwhile; editing waits until it ends',
+          'production.loadingEngine' => ({
+            required Object name,
+            required Object n,
+          }) => 'Starting ${name} for segment ${n}',
+          'production.pauseAfter' => 'Pause after this segment',
+          'production.pausing' => 'Pausing after this segment',
+          'production.cancelling' => 'Cancelling',
+          'production.paused' => 'Paused',
+          'production.pausedNote' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} segment left; finished ones are kept',
+                  other: '${n} segments left; finished ones are kept',
+                ),
+          'production.clearQueue' => 'Clear queue',
+          'production.someFailed' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} segment failed',
+                  other: '${n} segments failed',
+                ),
+          'production.someFailedNote' =>
+            'Open a segment to see why; earlier versions are kept',
+          'production.assetGone' => ({
+            required Object name,
+            required Object path,
+          }) => '${name} not found: ${path}. It may have been moved or deleted. Choose another and retry.',
+          'production.finished' => 'All generated',
+          'production.finishedReview' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} segment to review; export once it sounds right',
+                  other:
+                      '${n} segments to review; export once they sound right',
+                ),
+          'production.finishedClean' =>
+            'Nothing left to review, ready to export',
+          'production.onlyReview' => 'Show only these',
+          'production.synthesisBusy' =>
+            'Synthesis is generating. Continue once it is done',
+          'production.allRoles' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: 'All ${n} role',
+                  other: 'All ${n} roles',
+                ),
+          'production.fewerRoles' => 'Show fewer',
+          'production.mixedVoices' => 'Several settings',
+          'production.changeVoice' => 'LoRA / reference audio',
+          'production.voiceFor' => ({
+            required Object role,
+          }) => '${role} · LoRA / reference audio',
+          'production.chooseVoice' => 'Choose LoRA / Reference audio',
+          'production.synthesisVoice' => 'Use the current Synthesis settings',
+          'production.presetVoices' => 'Presets (▶ to listen first)',
+          'production.trainedVoices' => 'LoRA models',
+          'production.recordings' => 'Reference audio',
+          'production.conditions' => 'Condition vectors / speaker embeddings',
+          'production.recordingsWith' => 'Engine',
+          'production.noVoices' => 'No matches',
+          'production.searchVoices' => 'Search',
+          'production.listenVoice' => 'Listen',
+          'production.noPreview' => 'No audio to listen to',
+          'production.noEngineFits' => 'No engine can use it',
+          'production.needsModel' => ({
+            required Object name,
+          }) => 'Needs the ${name} model',
+          'production.saveVoiceOf' => ({
+            required Object n,
+          }) => 'Save the settings of segment ${n} as a preset',
+          'production.changeVoiceTitle' => ({
+            required Object name,
+          }) => 'Change to “${name}”?',
+          'production.changeEngine' => ({
+            required Object name,
+            required Object engine,
+          }) => '“${name}” is generated by ${engine}, not the current engine. It loads before the first segment.',
+          'production.changeRedo' =>
+            ({
+              required num n,
+            }) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              n,
+              one:
+                  '${n} recorded segment needs to be redone. Its old take stays under Versions.',
+              other:
+                  '${n} recorded segments need to be redone. Their old takes stay under Versions.',
+            ),
+          'production.changeLocked' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} locked segment stays as it is.',
+                  other: '${n} locked segments stay as they are.',
+                ),
+          'production.changeConfirm' => 'Change',
+          'production.voiceChanged' => ({
+            required Object name,
+          }) => 'Changed to “${name}”',
+          'production.allLocked' => 'These segments are all locked',
+          'production.all' => 'All',
+          'production.unfinished' => 'Unfinished',
+          'production.review' => 'To review',
+          'production.selectAll' => 'Select all',
+          'production.selectSegment' => ({
+            required Object n,
+          }) => 'Select segment ${n}',
+          'production.selectReview' => 'Select all segments to review',
+          'production.acceptBatch' => 'Use all reliable caption boundaries',
+          'production.boundariesUsed' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: 'Caption boundaries set for ${n} segment',
+                  other: 'Caption boundaries set for ${n} segments',
+                ),
+          'production.nothingSelectable' => 'Nothing to select',
+          'production.selectedCount' => ({
+            required Object n,
+          }) => '${n} selected',
+          'production.byRole' => 'By role',
+          'production.selectFlagged' => 'To review',
+          'production.redoSelected' => 'Redo selected',
+          'production.clearSelection' => 'Clear selection',
+          'production.stateDone' => 'Done',
+          'production.stateReview' => 'To review',
+          'production.stateFailed' => 'Failed',
+          'production.stateRunning' => 'Generating',
+          'production.stateQueued' => 'Queued',
+          'production.stateMissing' => 'Not generated',
+          'production.stateStale' => 'Text changed',
+          'production.lockedHint' => 'Locked, will not be redone',
+          'production.listen' => 'Listen',
+          'production.retry' => 'Retry',
+          'production.seconds' => ({required Object n}) => '${n} s',
+          'production.emptyUnfinished' => 'Everything is generated',
+          'production.emptyReview' => 'Nothing to review',
+          'production.emptyProject' => 'No segments in this project',
+          'production.segmentList' => 'Segments',
+          'production.segment' => ({required Object n}) => 'Segment ${n}',
+          'production.previousSegment' => 'Previous segment',
+          'production.nextSegment' => 'Next segment',
+          'production.lock' => 'Lock, skipped when redoing',
+          'production.unlock' => 'Unlock',
+          'production.recording' => 'Audio',
+          'production.processed' => 'Processed',
+          'production.neighbours' => 'With neighbors',
+          'production.listenMode' => 'What to listen to',
+          'production.onTrack' => ({
+            required Object from,
+            required Object to,
+          }) => 'At ${from} to ${to} on the full track',
+          'production.captionsHint' => 'One caption per line',
+          'production.captionsCutHint' =>
+            'One caption per line, with the boundary times between',
+          'production.caption' => ({required Object n}) => 'Caption ${n}',
+          'production.setCut' => 'Set boundary',
+          'production.cutAt' => 'Boundary time',
+          'production.cutHelp' => 'Where the caption above ends in the audio. Leave it unset to let the export estimate it',
+          'production.clearCut' => 'Leave unset',
+          'production.listenHere' => 'Listen here',
+          'production.estimatedCuts' =>
+            'Caption boundaries are estimated on export',
+          'production.suggestedCuts' => ({
+            required Object times,
+          }) => 'Suggested boundaries ${times}, fairly certain',
+          'production.suggestedCutsUnsure' => ({
+            required Object times,
+          }) => 'Suggested boundaries ${times}, uncertain, listen first',
+          'production.useCuts' => 'Use',
+          'production.cutsIncomplete' => 'Set the time between every two captions, or leave all of them unset',
+          'production.versions' => 'Versions',
+          'production.versionsHint' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} take; redoing keeps the old ones',
+                  other: '${n} takes; redoing keeps the old ones',
+                ),
+          'production.inUse' => 'In use',
+          'production.useVersion' => 'Use this',
+          'production.versionInfo' => ({
+            required Object seed,
+          }) => 'Seed ${seed}',
+          'production.timing' => 'Duration and pauses',
+          'production.timingSummary' => ({
+            required Object speed,
+            required Object pause,
+          }) => '${speed}× · ${pause} s after',
+          'production.timingSummaryLast' => ({
+            required Object speed,
+          }) => '${speed}×',
+          'production.speed' => 'Speed',
+          'production.speedUnit' => '×',
+          'production.pitch' => 'Pitch',
+          'production.pitchUnit' => 'semitones',
+          'production.secondsUnit' => 's',
+          'production.sentencePause' => 'Between sentences',
+          'production.segmentPause' => 'Before the next segment',
+          'production.target' => 'Target length',
+          'production.noTarget' => '0 for no target',
+          'production.lockGaps' => 'Keep pauses fixed',
+          'production.lockGapsHint' =>
+            'Only the speed changes to reach the target',
+          'production.normalize' => 'Even out loudness',
+          'production.timingResult' => ({
+            required Object source,
+            required Object total,
+            required Object speed,
+          }) => 'Audio ${source} s, about ${total} s processed, at ${speed}×',
+          'production.tooFar' =>
+            'Outside the ±12% speed range. Change the text or redo it',
+          'production.nativeTiming' => ({
+            required Object values,
+          }) => 'Engine settings, changed in Synthesis: ${values}',
+          'production.revert' => 'Revert',
+          'production.apply' => 'Apply changes',
+          'production.redo' => 'Redo segment',
+          'production.generateOne' => 'Generate segment',
+          'production.textChanged' =>
+            'The text changed. Redo the segment to update the audio',
+          'production.lockedNote' => 'Locked. Unlock it to edit or redo',
+          'production.leaveTitle' => ({
+            required Object n,
+          }) => 'The changes to segment ${n} are not applied',
+          'production.leaveMessage' => 'Apply them first?',
+          'production.discardEdits' => 'Discard changes',
+          'production.keepEditing' => 'Keep editing',
+          'production.emptyDetails' =>
+            'Pick a segment to listen to and edit it here',
+          'production.splitAfter' => 'Split after sentence',
+          'production.mergeNext' => 'Merge with next',
+          'production.reflow' => ({
+            required Object n,
+          }) => 'Split again at ${n} characters',
+          'production.moveUp' => 'Move up',
+          'production.moveDown' => 'Move down',
+          'production.keepBoundary' => 'Keep apart from next',
+          'production.contextGroup' =>
+            'Carry the tone over from the previous (Qwen3)',
+          'production.sceneStart' => 'Start afresh here',
+          'production.independentOnce' => 'Redo without the previous segment',
+          'production.assisted' => 'Redo once with the previous tone',
+          'production.original' => 'Listen to the untrimmed take',
+          'production.saveVoice' => 'Save as preset',
+          'production.ignore' => 'Dismiss notes',
+          'production.unignore' => 'Restore notes',
+          'production.deleteSegment' => 'Delete segment',
+          'production.segmentDeleted' => ({
+            required Object n,
+          }) => 'Segment ${n} deleted',
+          'production.codesUsed' => 'Continued from the previous segment',
+          'production.audioUsed' => 'Referred to the previous audio',
+          'production.noPrior' => 'Not continued from the previous segment',
+          'production.scopeReset' => 'The LoRA, language or reference audio changed, so it started afresh',
+          'production.noCarry' =>
+            'The next segment does not continue from this take',
+          'production.changedPrior' =>
+            'The segment before was replaced later; this one is unchanged',
+          'production.checkSeam' => ({
+            required Object places,
+          }) => 'Listen across ${places}',
+          'production.accelerating' => 'Several segments in a row speed up. The next ones do not continue from here; please listen',
+          'production.acceleratingShort' => 'Speeding up',
+          'production.seamShort' => 'Check the join',
+          'production.overLimit' => ({
+            required Object chars,
+            required Object limit,
+          }) => 'This segment has ${chars} characters; the engine takes ${limit} at a time. Split it',
+          'production.overShort' => 'Too long',
+          'production.contextFull' => 'The reference audio and text exceed the model’s context length. Use shorter reference audio, or split into shorter segments',
+          'production.exportTitle' => 'Export dubbing',
+          'production.exportSummary' =>
+            ({required num n, required Object time}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} segment, about ${time}',
+                  other: '${n} segments, about ${time}',
+                ),
+          'production.exportTrack' => 'One complete track',
+          'production.exportTrackNote' => 'mix.wav, 48 kHz mono',
+          'production.exportCaptions' => 'One caption file',
+          'production.exportCaptionsNote' => 'mix.srt, timed to the track',
+          'production.exportParts' => 'Each segment and caption',
+          'production.exportPartsNote' => 'Named by order and role',
+          'production.exportEstimated' => ({
+            required Object list,
+          }) => 'The caption boundaries of segment ${list} are estimated. Listen to them after exporting.',
+          'production.exportEstimatedMore' => ({
+            required Object list,
+            required Object n,
+          }) => 'The caption boundaries of segment ${list} and others, ${n} in all, are estimated. Listen to them after exporting.',
+          'production.goSee' => 'Take a look',
+          'production.exportNewFolder' => 'Every export goes into a new folder',
+          'production.exporting' => 'Exporting',
+          'production.exported' => 'Exported',
+          'production.openFolder' => 'Open folder',
+          'production.toSegments' => 'Back to segments',
+          'production.qcTitle' => 'Review',
+          'production.qcSummary' => ({
+            required Object n,
+            required Object bad,
+          }) => '${n} checked, ${bad} with doubts',
+          'production.qcFolderSummary' => ({
+            required Object n,
+            required Object bad,
+          }) => '${n} files checked, ${bad} with doubts',
+          'production.qcIdle' => 'Not checked yet',
+          'production.qcEmptyTitle' => 'Check the audio for problems',
+          'production.qcEmpty' => 'Checks loudness, pauses, clipping, tempo and pitch. With a Whisper model chosen in Settings it also finds missing, extra and misread words, and suggests where to split captions.',
+          'production.qcNoRecordings' => 'No audio to check yet',
+          'production.qcNoDoubts' => 'No doubts found',
+          'production.qcSettings' => 'Settings',
+          'production.qcSettingsTitle' => 'Review settings',
+          'production.check' => 'Check',
+          'production.checkAgain' => 'Check again',
+          'production.checking' => 'Checking',
+          'production.checkFolder' => 'Check another WAV folder',
+          'production.projectReport' => 'Show project report',
+          'production.selectSuspects' => 'Select all doubtful segments',
+          'production.doubtful' => 'Doubtful',
+          'production.playAll' => 'Play them all',
+          'production.stopPlaying' => 'Stop',
+          'production.redoChosen' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: 'Redo ${n} selected',
+                  other: 'Redo ${n} selected',
+                ),
+          'production.redoOne' => 'Redo',
+          'production.good' => 'Fine',
+          'production.bad' => 'Faulty',
+          'production.verdict' => 'Verdict',
+          'production.ignoreShort' => 'Dismiss',
+          'production.heard' => ({required Object text}) => 'Heard: ${text}',
+          'production.suggestAt' => 'Suggested boundary',
+          'production.suggestSure' => 'fairly certain',
+          'production.suggestUnsure' => 'uncertain',
+          'production.whole' => 'Whole',
+          'production.labelled' => ({
+            required Object n,
+            required Object wrong,
+            required Object missed,
+          }) => '${n} marked: ${wrong} false alarms, ${missed} missed. The results are only hints and never change the audio.',
+          'production.qcReference' =>
+            'The results are only hints and never change the audio.',
+          'production.pitchValue' => ({required Object hz}) => 'Pitch ${hz} Hz',
+          'production.similarity' => ({
+            required Object n,
+          }) => 'Speaker similarity ${n}',
+          'production.changedTakes' => 'The audio changed. Please check again',
+          'production.python' => 'python.exe of a Python environment',
+          'production.pythonHelp' =>
+            'Needs NumPy, SciPy, SoundFile and librosa',
+          'production.root' => 'Local Qwen3-TTS source and model folder',
+          'production.whisper' => 'Whisper model folder (optional)',
+          'production.whisperHelp' => 'Leave it empty to skip missing, extra and misread words and caption boundaries',
+          'production.speaker' => 'Check speaker drift',
+          'production.speakerHelp' => 'Needs local Qwen3-TTS source and models',
+          'production.aliases' => 'Pronunciations (JSON, optional)',
+          'production.aliasesHelp' => 'For example {"TTS": "tee tee ess"}, so that reading is not an error',
+          'production.badAliases' => 'The pronunciations are not valid JSON',
+          'production.workerFailed' =>
+            'Choose a working python.exe in Settings first',
           'production.silence' => 'Long silence',
           'production.clip' => 'Possible clipping',
           'production.tail' => 'Possible abrupt ending',
@@ -3701,44 +4787,26 @@ extension on Translations {
           'production.music' => 'Possible tonal bed',
           'production.short' => 'Short or silent',
           'production.reverb' => 'Possible reverb',
-          'production.same' => 'Duplicate recording',
+          'production.same' => 'Duplicate audio',
           'production.omission' => 'Possible omission',
           'production.repeat' => 'Possible repetition',
           'production.extra' => 'Unexpected words',
           'production.substitution' => 'Possible misreading',
-          'production.asrRun' => 'Consecutive ASR differences',
-          'production.faster' => 'Accelerating',
-          'production.drift' => 'Continuous voice drift',
-          'production.different' => 'Differs from the group\'s voice',
-          'production.level' => 'Level outlier',
+          'production.asrRun' => 'Consecutive recognition differences',
+          'production.faster' => 'Speeding up',
+          'production.drift' => 'Continuous speaker drift',
+          'production.different' => 'Speaker differs from the group',
+          'production.level' => 'Loudness outlier',
           'production.tempo' => 'Tempo outlier',
           'production.register' => 'Note: different pitch',
-          'production.loud' => 'High pitch and level',
+          'production.loud' => 'High pitch and loud',
           'production.narrow' => 'Note: narrow pitch range',
-          'production.laboratory' => 'Dubbing review',
-          'production.python' => 'Python interpreter',
-          'production.root' => 'Local Qwen3-TTS checkout with models',
-          'production.whisper' => 'Whisper model folder (optional)',
-          'production.speaker' => 'Check voice drift',
-          'production.aliases' => 'Pronunciations (optional JSON)',
-          'production.analyze' => 'Check project',
-          'production.scan' => 'Analyze WAV folder',
-          'production.libraryHint' => 'Check project takes or local WAVs with matching TXT transcripts. Listen and flag issues without modifying audio.',
-          'production.workerFailed' => 'Choose a local Python executable',
-          'production.reviewText' => 'Script',
-          'production.annotation' => 'Human label',
-          'production.ok' => 'Acceptable',
-          'production.bad' => 'Problem',
-          'production.previous' => 'Previous',
-          'production.next' => 'Next',
-          'production.noFfmpeg' => 'This needs FFmpeg. Install it, add it to PATH and open TTS Studio again.',
-          'production.missingTake' => ({
-            required Object n,
-          }) => 'Segment ${n} has no recording, or its text changed after it was made',
-          'production.badTiming' => ({
-            required Object n,
-          }) => 'The duration or speed set for segment ${n} cannot be reached. Adjust it.',
-          'production.uncertainSplit' => 'The caption boundaries are uncertain. Set them in the text and timing editor before splitting.',
+          'production.versusGroup' => ({
+            required Object name,
+            required Object value,
+            required Object unit,
+            required Object median,
+          }) => '${name}: ${value} ${unit} (group median ${median} ${unit})',
           _ => null,
         };
   }

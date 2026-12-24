@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide EnginePhase;
@@ -27,7 +28,10 @@ import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/import_dialog.dart';
 import 'package:tts_studio/library/page.dart';
 import 'package:tts_studio/models/logic.dart';
+import 'package:tts_studio/production/logic.dart';
 import 'package:tts_studio/production/script.dart';
+import 'package:tts_studio/production/segment_details.dart';
+import 'package:tts_studio/production/segment_list.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/shared/problem.dart';
@@ -114,157 +118,399 @@ void main() {
     },
   );
 
-  testWidgets(
-    'review flags can be auditioned, selected and dismissed without generating',
-    (tester) async {
-      final dir = Directory.systemTemp.createTempSync('studio-review');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      final project = Script(dir);
-      final line = Line(['Hello.'], 'test', 'Narrator', {});
-      line.takes.add(
-        Take('one.wav', line.text, 4, {}, {
-          'review': ['clip 2.00s'],
-          'report': {
-            'f0': 201,
-            'findings': [
-              {'kind': 'clip', 'start': 2.0, 'end': 2.1},
-            ],
-          },
-        }),
-      );
-      line.choose(0);
-      project.lines.add(line);
+  group('dubbing', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('studio-dubbing'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    Line recorded(List<String> captions, {String role = 'Ann', Json? meta}) {
+      final line = Line(captions, 'test', role, {'seed': 42});
+      line.takes.add(Take('one.wav', line.text, 4, {'seed': 42}, {...?meta}));
+      return line..choose(0);
+    }
+
+    Dubbing state(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(StudioShell)))
+            .read(dubbingProvider);
+
+    /// Opens a project of [lines] from the start page, as after a restart.
+    Future<File> open(
+      WidgetTester tester,
+      List<Line> lines, {
+      Size size = const Size(1280, 800),
+      double textScale = 1,
+    }) async {
+      final project = Script(dir)..lines.addAll(lines);
       project.save();
       SharedPreferences.setMockInitialValues({
         'production.last': project.file.path,
       });
-      await _openStudio(tester, const Size(1320, 1120));
+      await _openStudio(tester, size, textScale: textScale);
       await _navigate(tester, Destination.production);
-      final l = t.production;
-      Future<void> tap(String label) async {
-        final f = find.text(label).first;
-        await tester.ensureVisible(f);
-        await tester.pumpAndSettle();
-        await tester.tap(f);
-        await tester.pumpAndSettle();
-      }
+      final resume = find.text(t.production.continueProject);
+      await tester.ensureVisible(resume);
+      await tester.pumpAndSettle();
+      await tester.tap(resume);
+      await tester.pumpAndSettle();
+      return project.file;
+    }
 
-      await tap(l.recent);
-      await tap(l.laboratory);
-      expect(find.text(l.clip), findsWidgets);
-      await tap('▶ 2.0 s');
+    /// Lets routes and taps finish beside a running batch, whose progress
+    /// never settles.
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+    }
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder.first);
+      await settle(tester);
+      await tester.tap(finder.first);
+      await settle(tester);
+    }
+
+    Future<void> press(
+      WidgetTester tester,
+      LogicalKeyboardKey key, {
+      LogicalKeyboardKey? hold,
+    }) async {
+      if (hold != null) await tester.sendKeyDownEvent(hold);
+      await tester.sendKeyEvent(key);
+      if (hold != null) await tester.sendKeyUpEvent(hold);
+      await settle(tester);
+    }
+
+    for (final (clip, shown) in [
+      ('', () => t.production.chooseVoice),
+      (_assetPath, () => _longAssetName),
+    ]) {
+      testWidgets('a new role shows what synthesis speaks with: "$clip"', (
+        tester,
+      ) async {
+        await _openStudio(tester, const Size(1280, 800));
+        await _navigate(tester, Destination.production);
+        state(tester).plan.folder = dir.path;
+        ProviderScope.containerOf(tester.element(find.byType(StudioShell)))
+            .read(draftProvider.notifier)
+            .setParam('test', 'clip', clip);
+        await tester.enterText(
+          find.byType(EditableText).first,
+          'Ann: Is anyone there? Here is a letter.',
+        );
+        await tester.pumpAndSettle();
+        await tap(tester, find.text(t.production.toPreview));
+        expect(find.text(shown()), findsOneWidget);
+        expect(find.text('Test engine'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a project names what its roles speak with', (tester) async {
+      await open(tester, [
+        Line(['One.'], 'test', 'Ann', {}),
+        Line(['Two.'], 'test', 'Ben', {'clip': _assetPath}),
+      ]);
+      expect(find.text(t.production.chooseVoice), findsWidgets);
+      expect(find.text(_longAssetName), findsOneWidget);
+      expect(find.text('Test engine'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a pasted script becomes a project, then takes more lines', (
+      tester,
+    ) async {
+      final l = t.production;
+      await _openStudio(tester, const Size(1280, 800));
+      await _navigate(tester, Destination.production);
+      final dubbing = state(tester);
+      dubbing.plan.folder = dir.path;
+      await tester.enterText(
+        find.byType(EditableText).first,
+        'Ann: Is anyone there?\nBen: Up here.\nAnn: Coming.',
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(l.toPreview));
+      expect(find.text(l.splitInto(n: 3)), findsWidgets);
+      await tap(tester, find.text(l.create(n: 3)));
+
+      final file = dubbing.project!.file;
+      expect(file.parent.parent.path, dir.path);
+      expect(Script.open(file).lines.map((line) => line.role), [
+        'Ann',
+        'Ben',
+        'Ann',
+      ]);
+      expect(find.text(l.generateRest(n: 3)), findsOneWidget);
+
+      await tap(tester, find.text(l.append));
+      await tester.enterText(find.byType(EditableText).first, 'Ben: Hello.');
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(l.appendCount(n: 1)));
+      expect(Script.open(file).lines, hasLength(4));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('edits wait to be applied and are asked about once', (
+      tester,
+    ) async {
+      final l = t.production;
+      final file = await open(tester, [
+        recorded(['Hello.']),
+        recorded(['Good night.']),
+      ]);
+      final field = find.descendant(
+        of: find.byType(SegmentDetails),
+        matching: find.byType(EditableText),
+      );
+      await tester.enterText(field.first, 'Hello again.');
+      await tester.pumpAndSettle();
+      expect(Script.open(file).lines.first.text, 'Hello.');
+
+      // Leaving asks; staying keeps the edit.
+      await tap(tester, find.text('Good night.'));
+      expect(find.text(l.leaveTitle(n: 1)), findsOneWidget);
+      await tap(tester, find.text(l.keepEditing));
+      expect(state(tester).activeIndex, 0);
+      await tap(tester, find.text('Good night.'));
+      await tap(tester, find.text(l.apply).last);
+      expect(state(tester).activeIndex, 1);
+      expect(Script.open(file).lines.first.text, 'Hello again.');
+      // The recording stays, but no longer counts as done.
+      expect(Script.open(file).lines.first.takes, hasLength(1));
+      expect(find.text(l.generateRest(n: 1)), findsOneWidget);
+
+      await tap(tester, find.text(t.common.undo));
+      expect(Script.open(file).lines.first.text, 'Hello.');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('locks, versions and reliable caption boundaries', (
+      tester,
+    ) async {
+      final l = t.production;
+      const captions = ['Hello.', ' Again!'];
+      final line = recorded(
+        captions,
+        meta: {
+          'alignment': {
+            'safe': true,
+            'captions': captions,
+            'cuts': [1.75],
+          },
+        },
+      );
+      line.takes.add(Take('two.wav', line.text, 3, {}, {}));
+      final file = await open(tester, [line], size: const Size(1360, 1000));
+      expect(find.text('Hello. Again!'), findsOneWidget);
+
+      await tap(tester, find.text(l.useCuts));
+      expect(Script.open(file).lines.single.cuts, isEmpty);
+      await tap(tester, find.text(l.apply));
+      expect(Script.open(file).lines.single.cuts, [1.75]);
+      await tap(tester, find.text(t.common.undo));
+      expect(Script.open(file).lines.single.cuts, isEmpty);
+
+      await tap(tester, find.bySemanticsLabel(l.useVersion));
+      expect(Script.open(file).lines.single.chosen, 1);
+
+      await tap(tester, find.bySemanticsLabel(l.lock));
+      expect(Script.open(file).lines.single.locked, isTrue);
+      expect(find.text(l.lockedNote), findsOneWidget);
+      await tap(tester, find.bySemanticsLabel(l.unlock));
+      expect(Script.open(file).lines.single.locked, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a batch pauses, survives a restart, resumes and retries', (
+      tester,
+    ) async {
+      final l = t.production;
+      final file = await open(tester, [
+        for (final word in ['first', 'locked', 'second', 'third'])
+          Line([word], 'test', 'actor', {})..locked = word == 'locked',
+      ]);
+      await tap(tester, find.text(l.generateRest(n: 3)));
+      expect(api.words, ['first']);
+      await tap(tester, find.text(l.pauseAfter));
+      api.response.completeError(StateError('test failure'));
+      await settle(tester);
+      final paused = Script.open(file);
+      expect(paused.remaining.map((line) => line.text), ['second', 'third']);
+      expect(paused.lines.first.failure, t.problem.other);
+      expect(api.errors.single, contains('test failure'));
+
+      // Only the unfinished part continues.
+      await tap(tester, find.text(l.continueQueue(n: 2)));
+      expect(api.words, ['first', 'second']);
+      await tap(tester, find.text(t.common.cancel));
+      expect(Script.open(file).remaining, isEmpty);
+
+      expect(find.text(l.someFailed(n: 1)), findsOneWidget);
+      expect(find.text(l.stateFailed), findsOneWidget);
+      await tap(tester, find.bySemanticsLabel(l.generateOptions));
+      await tap(tester, find.text(l.retryFailed));
+      expect(api.words, ['first', 'second', 'first']);
+      await tap(tester, find.text(t.common.cancel));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('doubts are listened to, judged and dismissed', (tester) async {
+      final l = t.production;
+      final file = await open(tester, [
+        recorded(
+          ['Hello.'],
+          meta: {
+            'review': ['clip 2.00s'],
+            'report': {
+              'f0': 201,
+              'findings': [
+                {'kind': 'clip', 'start': 2.0, 'end': 2.1},
+              ],
+            },
+          },
+        ),
+        // An estimated boundary alone is nothing to review.
+        recorded(['One.', ' Two.']),
+      ]);
+      expect(find.text('${l.review} 1'), findsOneWidget);
+      await tap(tester, find.text(l.inspect));
+      expect(find.text(l.clip), findsOneWidget);
+      await tap(tester, find.text(l.seconds(n: '2.0')));
       expect(
         _SilentPlayback.last.single.start,
         const Duration(milliseconds: 1150),
       );
-      await tap(l.playBatch);
+      await tap(tester, find.text(l.playAll));
       expect(_SilentPlayback.last.single.start, isNull);
-      await tap(l.redoFlags);
-      expect(find.textContaining('${l.selected} 1'), findsWidgets);
-      await tap(l.ignore);
-      expect(Script.open(project.file).lines.single.ignored, true);
-      await tap(l.ok);
-      final saved = Script.open(project.file).lines.single;
-      expect(saved.take!.meta['bad'], false);
-      expect(saved.ignored, false);
-      expect(saved.takes, hasLength(1));
+      await tap(tester, find.text(l.good));
+      expect(Script.open(file).lines.first.take!.meta['bad'], false);
+      await tap(tester, find.text('${l.all} 1'));
+      await tap(tester, find.text(l.ignoreShort));
+      expect(Script.open(file).lines.first.ignored, isTrue);
+      expect(Script.open(file).lines.first.takes, hasLength(1));
+      expect(api.words, isEmpty);
       expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets('dubbing restores the active take, locks and timing editor', (
-    tester,
-  ) async {
-    final dir = Directory.systemTemp.createTempSync('studio-script');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final project = Script(dir);
-    final line = Line(['Hello.', ' Again!'], 'test', 'Narrator', {'seed': 42});
-    line.takes.add(
-      Take('one.wav', line.text, 3, {}, {
-        'alignment': {
-          'safe': true,
-          'captions': [...line.captions],
-          'cuts': [1.75],
-        },
-      }),
-    );
-    line.choose(0);
-    project.lines.add(line);
-    project.save();
-    SharedPreferences.setMockInitialValues({
-      'production.last': project.file.path,
     });
-    await _openStudio(tester, const Size(1360, 1000));
-    await _navigate(tester, Destination.production);
-    await tester.tap(find.text(t.production.recent));
-    await tester.pumpAndSettle();
-    expect(find.text('Hello. Again!'), findsOneWidget);
-    await tester.tap(find.text(t.production.acceptBatch));
-    await tester.pumpAndSettle();
-    expect(Script.open(project.file).lines.first.cuts, [1.75]);
-    await tester.tap(find.text(t.common.undo));
-    await tester.pumpAndSettle();
-    expect(Script.open(project.file).lines.first.cuts, isEmpty);
-    await tester.tap(find.text(t.production.lock));
-    await tester.pumpAndSettle();
-    expect(Script.open(project.file).lines.first.locked, isTrue);
-    expect(find.text(t.production.edit), findsNothing);
-    expect(find.text(t.production.acceptBatch), findsNothing);
-    await tester.tap(find.text(t.production.locked));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(t.production.edit));
-    await tester.pumpAndSettle();
-    expect(find.text(t.production.post), findsOneWidget);
-    await tester.tap(find.text(t.common.cancel));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-  });
 
-  testWidgets(
-    'dubbing pauses between requests and cancels just the resumed batch',
-    (tester) async {
-      final dir = Directory.systemTemp.createTempSync('studio-queue');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      final project = Script(dir);
-      for (final word in ['first', 'locked', 'second', 'third']) {
-        project.lines.add(
-          Line([word], 'test', 'actor', {})..locked = word == 'locked',
-        );
-      }
-      project.save();
-      SharedPreferences.setMockInitialValues({
-        'production.last': project.file.path,
-      });
-      await _openStudio(tester, const Size(1440, 1100));
-      await _navigate(tester, Destination.production);
-      Future<void> tap(String text) async {
-        final finder = find.text(text);
-        expect(finder.hitTestable(), findsOneWidget);
-        await tester.tap(finder);
-        await tester.pumpAndSettle();
-      }
-
-      await tap(t.production.recent);
-      await tap(t.production.queue);
-      expect(api.words, ['first']);
-      await tap(t.production.pauseAfter);
-      api.response.completeError(StateError('test failure'));
+    testWidgets('the keyboard listens, moves, edits, applies and redoes', (
+      tester,
+    ) async {
+      final file = await open(tester, [
+        recorded(['One.']),
+        recorded(['Two.']),
+        recorded(['Three.']),
+      ]);
+      final dubbing = state(tester);
+      const alt = LogicalKeyboardKey.altLeft;
+      const control = LogicalKeyboardKey.controlLeft;
+      _SilentPlayback.last = const [];
+      await press(tester, LogicalKeyboardKey.arrowDown, hold: alt);
+      expect(dubbing.activeIndex, 1);
+      await press(tester, LogicalKeyboardKey.keyP, hold: control);
+      expect(_SilentPlayback.last, hasLength(1));
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(
+        FocusManager.instance.primaryFocus!.context!
+            .findAncestorWidgetOfExactType<SegmentDetails>(),
+        isNotNull,
+      );
+      dubbing.draft!.fields.first.controller.text = 'Two more.';
+      await press(tester, LogicalKeyboardKey.enter, hold: control);
+      expect(Script.open(file).lines[1].text, 'Two more.');
+      await press(tester, LogicalKeyboardKey.arrowUp, hold: alt);
+      expect(dubbing.activeIndex, 0);
+      await tester.sendKeyDownEvent(control);
+      await press(
+        tester,
+        LogicalKeyboardKey.enter,
+        hold: LogicalKeyboardKey.shiftLeft,
+      );
+      await tester.sendKeyUpEvent(control);
+      expect(api.words, ['One.']);
+      dubbing.cancel();
       await tester.pumpAndSettle();
-      final paused = Script.open(project.file);
-      expect(paused.remaining.map((l) => l.text), ['second', 'third']);
-      expect(paused.lines.first.failure, t.problem.other);
-      expect(api.errors.single, contains('test failure'));
-      await tap(t.production.recent);
-      await tap('${t.production.resumeQueue} (2)');
-      expect(api.words, ['first', 'second']);
-      await tap(t.common.cancel);
-      expect(Script.open(project.file).remaining, isEmpty);
-      await tap(t.frost.retry);
-      expect(api.words, ['first', 'second', 'first']);
-      await tap(t.common.cancel);
       expect(tester.takeException(), isNull);
-    },
-  );
+    });
+
+    testWidgets('exporting first says what is written and what is estimated', (
+      tester,
+    ) async {
+      final l = t.production;
+      await open(tester, [
+        recorded(['Hello.']),
+        recorded(['One.', ' Two.']),
+      ]);
+      await tap(tester, find.text(l.export));
+      expect(find.text(l.exportTitle), findsOneWidget);
+      expect(find.text(l.exportEstimated(list: '2')), findsOneWidget);
+      await tap(tester, find.text(l.goSee));
+      expect(state(tester).activeIndex, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('hundreds of segments build only the rows in view', (
+      tester,
+    ) async {
+      await open(tester, [
+        for (var i = 0; i < 400; i++)
+          recorded(['Line $i.'], role: 'Role ${i % 9}'),
+      ]);
+      expect(find.textContaining('Line '), findsAtLeast(8));
+      expect(
+        tester.widgetList(find.byType(SegmentRow, skipOffstage: false)).length,
+        lessThan(40),
+      );
+      expect(find.text(t.production.allRoles(n: 9)), findsOneWidget);
+      state(tester).select(300);
+      await tester.pumpAndSettle();
+      expect(find.text('Line 300.').hitTestable(), findsWidgets);
+    });
+
+    for (final (size, scale) in [
+      (const Size(900, 600), 1.0),
+      (const Size(900, 600), 2.0),
+      (const Size(1280, 800), 2.0),
+    ]) {
+      testWidgets('long scripts fit $size at text scale $scale', (
+        tester,
+      ) async {
+        final l = t.production;
+        await open(
+          tester,
+          [
+            for (var i = 0; i < 12; i++)
+              recorded(
+                i == 1
+                    ? ['A very long line that goes on and on. ' * 40]
+                    : [for (var c = 0; c < 9; c++) ' Caption $c of it.'],
+                role: 'A role with quite a long name $i',
+              ),
+          ],
+          size: size,
+          textScale: scale,
+        );
+        expect(tester.takeException(), isNull, reason: 'list');
+        final dubbing = state(tester);
+        for (final i in [1, 2]) {
+          dubbing.select(i, open: true);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: 'details $i');
+        }
+        dubbing.setSelected(dubbing.lines.take(3));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'selection');
+        dubbing.show(DubbingView.review);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'review');
+        dubbing.plan.input.text = 'Ann: Hello.\nBen: Hi.';
+        dubbing.openScript(append: false);
+        await tester.pumpAndSettle();
+        expect(find.text(l.create(n: 2)), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'script');
+      });
+    }
+  });
 
   /// The buttons under each engine problem, in both languages.
   for (final locale in AppLocale.values) {
@@ -1382,6 +1628,10 @@ class _SilentPlayback extends Playback {
 
   @override
   Future<void> play(String path) async {}
+
+  @override
+  Future<void> toggle(String path) async =>
+      last = [(path: path, label: '', start: null, end: null)];
 
   @override
   Future<void> review(List<ReviewClip> clips) async {

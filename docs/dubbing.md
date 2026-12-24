@@ -2,23 +2,59 @@
 
 [简体中文](dubbing_zh.md)
 
-1. Choose an engine and voice in Synthesis. For Qwen3-TTS, enable Semantic reference and supply a clip and its literal transcript. "Save as recording" under "More" on a result card saves all of it or a range to the voice library, optionally with a Qwen style preset.
-2. In Dubbing, paste a script or use the synthesis draft. Preview independent sentences or grouped units: each row is one request, with slashes between captions. Choose a parent folder for the new project. Keep the entire generated folder and reopen `script.json`. Units snapshot the assigned settings; later changes in Synthesis do not modify them. Apply presets to multiple units at once.
-3. Generate pending units or regenerate selected, unlocked ones. Grouping by voice only reorders independent Qwen jobs, not the script. Compare takes and lock the good ones. Before splitting a recording, review the cuts; enter manual boundaries in original seconds if uncertain.
-4. Edit captions one per line. Sentence gaps are additional silence; a unit gap is added once, by default never after the last unit. Targets include pauses. Revise or regenerate if the tempo correction would be too large. Processed previews and exports require FFmpeg on PATH. Each export creates a new folder with a 48 kHz mono mix, numbered per-role unit and sentence WAVs and `mix.srt`. Without explicit cuts, boundaries use text weights and low-energy windows. Review them before delivery.
+A dubbing project turns a script into one complete track with matching captions: paste the script, choose a LoRA model or reference audio for each role, generate, listen and redo segment by segment, export.
 
-**Character styles**: Give each style a distinct preset name and reuse the character name. History references use the actual seed unless you choose random. Use Presets → Edit and relink in Synthesis to replace moved voices, references or previews. Check the literal transcript after changing clips. Project tempo and pauses travel with the preset, not the duration target. History references are independent library copies; project auditions link to the project WAV.
+## Start a project
 
-**Timing and timeline:** the unit editor shows the source duration, estimated duration and effective tempo. Configure native engine controls in Synthesis. Post-processing always reads the selected recording. A target includes pauses: adjust the following gap first, then enabled sentence gaps, then tempo within ±12% of the chosen speed. Keep gaps fixed permits only tempo adjustment. No extra unit gap is added at the end. Confirmed cuts stay on the source clock for each version. Tempo changes apply between cuts; the timeline and captions count samples rather than rounded milliseconds. Absolute positions stop at the first missing or outdated take.
+1. In Dubbing, paste a script or read a UTF-8 file with "Import TXT", then click "Next: preview segments".
+2. Each row on the right is a segment, that is, one generation; slashes separate captions. With "Read 'role: line'" on, role names at the start of a line are not spoken, and lines without one continue the previous role. "Split at line breaks" makes every line a segment; blank lines separate scenes. "Group sentences" joins the sentences of one role until a segment has "At most" that many characters; each sentence keeps its own caption.
+3. Below, choose a LoRA model or reference audio for each role. Roles start with the current Synthesis settings. Choose a preset instead, or any entry of the LoRA / Reference audio page directly, without saving a preset first. For reference audio you also choose the engine; engines without zero-shot support are not offered.
+4. Click "Create". The project is named after the first line and saved in `user/projects/`; click its title to rename or move it.
 
-**Multi-role scripts:** paste text or append a UTF-8 file with Import TXT. With Parse speaker: dialogue on, line-leading role labels are not spoken and unlabelled continuation lines inherit the previous role. Preview, then select by role and assign a voice or preset; names do not automatically select voices. Preserve lines keeps lines separate; blank lines separate scenes. Lock end boundary prevents merging without locking the recording. Reduce the unit size to resplit an oversized unit without overwriting audio. Pause after a unit, then Resume queue even after reopening the project. Only remaining unlocked units run. Cancel interrupts the current request and clears this batch, keeping completed versions.
+Segments keep the parameters they were created with; later changes in Synthesis do not affect them. A project is a folder: move or back up all of it, and choose its `script.json` to open it again.
 
-**Across units (Qwen experiment):** Synthesis continuation applies only within one request. Dubbing has a separate project switch, off by default. Reuse codes and Re-encode WAV run in script order, keeping the fixed style and adding just the preceding same-role transcript and generated codes or project recording. Use a trained voice with or without a fixed reference, or a Base clone with a transcript. Only one complete chunk up to 8 seconds is eligible. Codes stay with the project take, outside presets and shared history. Legacy, independent and split recordings lack this context. Switching modes never regenerates them. With continuity off, pure LoRA still offers one-off borrowing.
+## Generate and edit
 
-Blank lines, Reset context here, changes to role, model, voice, strength, language, reference or preceding content, failures and flagged takes break continuity. Skip context once affects just one request. A selected redo can borrow a locked predecessor without changing either neighbour. Use the numbered seam hints to audition both sides. Later audio is for playback only; seam hints alone do not queue adjacent units for regeneration. Generation stops passing on sustained acceleration. Project review can use Whisper and speaker embeddings to flag consecutive recognition discrepancies and voice drift. Run `tool/qwen_reference_test.py` with `--project` to compare independent, grouped, fixed-reference, code reuse and re-encoded treatments.
+Segments are listed on the left, and the details of the current one are on the right. In a narrow window the details cover the list; Esc returns.
 
-**Align captions to speech:** choose a local Whisper model in Dubbing review and click Check project. Timestamp-capable models suggest cuts for unlocked multi-caption takes without existing cuts or pending text edits. For takes up to 28 seconds within the text window, the worker aligns the script to decoder attention using dynamic time warping (DTW). Longer takes use matched ASR word times. It checks text coverage, order and nearby quiet gaps. Click a time to listen. Only Use caption cuts or Apply all confident cuts changes the timeline; both support undo. Enter uncertain or missing cuts manually in original seconds. Each take keeps its own cuts.
+- **Generate:** the main button only fills in segments that have no audio or whose text changed. You can listen while a batch runs; editing waits until it ends. After "Pause after this segment" you can close the program, open the project again and continue. Cancel stops the current request and keeps finished versions. A failed segment says why, and "Retry" redoes only the failed ones.
+- **Change:** the menu beside a role changes its LoRA model or reference audio; select several segments to change them together. A change to another engine is announced first. Existing audio has to be redone, earlier versions stay, and the change can be undone.
+- **Edit:** change the text, boundaries, duration and pauses in the details. "Apply changes" puts them into effect; leaving a segment with unapplied changes asks once. Each line is a caption, and Enter adds one.
+- **Versions:** redoing adds a version and never overwrites one; switch back at any time. Locked segments are skipped when redoing several.
+- **Split and merge:** under "More" in the details. Check the caption boundaries before splitting a segment that has audio.
+- **Filter:** "Unfinished" shows segments without audio or with changed text. "To review" shows failed segments, doubts found by the review and joins worth hearing. Estimated caption boundaries do not count; the export mentions them.
 
-In Dubbing review, filter suspects, play the list in sequence or click a time for a short contextual preview. Recognition uses word times if available or estimates from text length. Whole-take deviations show the value / group median, grouped by role, language and style. Pitch alone is informational. Compare the script and transcript by ear: speaker similarity does not establish pronunciation. Click a human label again to clear it. Ignore hides the flag without counting a label. Reports, labels and exclusions belong to individual project takes. Select unlocked suspects or toggle individual takes, then explicitly regenerate the selection. A selection never overwrites audio.
+Keyboard: in the list, Up and Down change the segment, Space listens and Enter edits. Anywhere, Alt+Up and Alt+Down change the segment, Ctrl+P listens, Ctrl+Enter applies the changes, Ctrl+Shift+Enter redoes the segment, and Esc leaves the editor or closes the details.
 
-**Dubbing review:** choose Python with NumPy, SciPy, SoundFile and librosa. Check project takes or a WAV folder with matching TXT transcripts. Offline transcription needs Transformers, PyTorch and a local Whisper model. Pronunciation aliases use JSON, e.g. {"TTS":"tee tee ess"}. Optional voice drift checks use PyTorch, safetensors and a local Qwen3-TTS checkout with models/Qwen3-TTS-12Hz-1.7B-Base. Review flags by ear; the original recordings are unchanged.
+## Duration and timeline
+
+"Duration and pauses" in the details shows the length of the audio, the processed length and the actual tempo. Processing always starts from the original audio of the current version. A target length includes pauses: the pause after the segment is adjusted first, then enabled sentence pauses, then the tempo within ±12% of the chosen speed; "Keep pauses fixed" permits only the tempo. No pause follows the last segment. The engine's own parameters are set in Synthesis. Tempo changes apply between boundaries, and the timeline and captions count actual samples. Positions on the track are not shown after a segment without audio.
+
+## Continuation across segments with Qwen3-TTS (experimental)
+
+Shown only when the project has Qwen3 segments, off by default, and set under "Generation options":
+
+- "Continue from the previous segment" reuses its codes; "Refer to the previous audio" encodes its WAV again. Both run in script order, keep the fixed reference audio and borrow only the directly preceding segment of the same role, up to 8 seconds. They work with a LoRA model, with or without reference audio, and with reference audio that has a reference text.
+- A blank line, "Start afresh here", another role, or a change of model, LoRA, scale, language or reference audio ends the chain, as does a preceding segment that failed, has changed text or keeps speeding up. Switching the mode never redoes existing segments.
+- "Redo without the previous segment" affects one generation. With continuation off, a segment that uses only a LoRA still offers "Redo once with the previous tone".
+- Redoing a segment can borrow from a locked predecessor and does not change its neighbours. When a row says "Check the join", listen "With neighbors".
+- "Group segments with the same LoRA / reference audio" reduces switching. It changes the order of generation, not of the script.
+
+`tool/qwen_reference_test.py` with `--project` generates independent, grouped, fixed-reference, code-reuse and re-encoded versions for comparison.
+
+## Review
+
+"Review" checks loudness, pauses, clipping, tempo and pitch. Its Settings take:
+
+- A Python environment with NumPy, SciPy, SoundFile and librosa.
+- Optionally a local Whisper model, which also needs Transformers and PyTorch: it finds missing, extra and misread words and suggests caption boundaries.
+- Optionally pronunciations, for example `{"TTS": "tee tee ess"}`.
+- Optionally a speaker drift check, which needs PyTorch, safetensors and a Qwen3-TTS checkout with `models/Qwen3-TTS-12Hz-1.7B-Base`.
+
+Every doubt gives its reason; click its time to hear the place. Places come from word times when available and are otherwise estimated from the text. Deviations of a whole segment show its value and the median of the same role, language and style. A change of pitch is only a note, and a similar speaker does not prove correct pronunciation. Click "Fine" or "Faulty" again to clear the verdict; "Dismiss" hides the doubts without counting as a verdict. Results belong to a version of the audio. They never change the audio and never start a redo. "Check another WAV folder" checks any WAV files, with TXT files of the same name as their text.
+
+**Caption boundaries:** a Whisper model with timestamps suggests them for unlocked segments of several captions that have no boundaries and no changed text. Up to 28 seconds, the script is aligned to the decoder's attention with dynamic time warping (DTW); longer audio is matched by the recognized word times. Quiet places nearby and the text coverage are then checked. Only "Use" writes a suggestion; listen first when it is uncertain, or set the seconds yourself in the details. Each version keeps its own boundaries.
+
+## Export
+
+Before exporting, a summary lists the files and the segments whose caption boundaries are estimated. Every export goes into a new folder: `mix.wav` (48 kHz mono), `mix.srt`, and a WAV for each segment and caption named by order and role. Boundaries that are not set are estimated from the text and low-energy places; listen to them. Exporting and listening to processed audio need FFmpeg on PATH.

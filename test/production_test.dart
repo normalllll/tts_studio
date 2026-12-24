@@ -5,36 +5,53 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/production/audio.dart';
+import 'package:tts_studio/production/draft.dart';
 import 'package:tts_studio/production/script.dart';
+import 'package:tts_studio/production/voices.dart';
+import 'package:tts_studio/shared/problem.dart';
 
 void main() {
   test('mixed language groups retain source characters and quoted stops', () {
     const source = 'Dr. Chen measured 3.14 kg. Next?\n「本当？」真的！\n再试试。';
     final groups = segment(source);
     expect(groups.expand((g) => g).join(), source);
-    expect(groups.first.first, 'Dr. Chen measured 3.14 kg.');
-    expect(groups[1].first, '「本当？」');
-    expect(groups.length, 3);
+    expect(groups, [
+      ['Dr. Chen measured 3.14 kg.', ' Next?\n'],
+      ['「本当？」', '真的！\n'],
+      ['再试试。'],
+    ]);
     expect(segment(source, group: false).length, 5);
     final long = '这是一个非常非常长的测试段落🙂' * 60;
     final parts = segment(long, limit: 20);
     expect(parts.expand((g) => g).join(), long);
     expect(parts.every((g) => g.join().runes.length <= 20), isTrue);
   });
-  test('segmentation respects language, question turns and engine limits', () {
+  test('segmentation respects language and engine limits', () {
     const source = '  Dr. Lin: 3.14 kg. OK?\r\nYes!\r\n\r\n「大丈夫？」大丈夫です。';
     final groups = segment(source, preserveLines: false);
-    expect(groups.map(spoken), [
-      'Dr. Lin: 3.14 kg. OK?',
-      'Yes!',
-      '「大丈夫？」大丈夫です。',
-    ]);
+    expect(groups.map(spoken), ['Dr. Lin: 3.14 kg. OK? Yes!', '「大丈夫？」大丈夫です。']);
     expect(groups.expand((g) => g).join(), source);
-    expect(segment('好了吗？还没有。', preserveLines: false).map(spoken), [
-      '好了吗？',
-      '还没有。',
+    // Sentences of one line share a segment up to the limit, whatever they end
+    // with; each stays a caption of its own.
+    const line = '有人吗？我来取一封信。';
+    expect(segment(line, limit: 11), [
+      ['有人吗？', '我来取一封信。'],
     ]);
+    expect(segment(line, limit: 10), [
+      ['有人吗？'],
+      ['我来取一封信。'],
+    ]);
+    expect(segment(line, group: false), hasLength(2));
+    expect(
+      parseScript(
+        '林晚：$line\n周伯：你来得早。',
+        limit: 100,
+        labels: true,
+      ).map((unit) => (unit.role, unit.captions.length)),
+      [('林晚', 2), ('周伯', 1)],
+    );
     expect(
       segment('重量大约为3.14159千克', limit: 8).map(spoken),
       contains('3.14159千'),
@@ -350,6 +367,18 @@ void main() {
     expect(reopened.lines.first.role, 'A');
     expect(reopened.lines.first.take!.text, 'A. B.');
   });
+  test('a merged segment is followed by the pause of its last part', () {
+    final script = Script(Directory('unused'));
+    script.lines.addAll([
+      Line(['A.'], 'q', 'A', {})..effects = {'gain': 2, 'pause': 0},
+      Line([' B.'], 'q', 'A', {})..effects = {'pause': .6},
+      Line(['C.'], 'q', 'A', {}),
+    ]);
+    script.merge(0);
+    expect(script.lines.first.effects, {'gain': 2, 'pause': .6});
+    script.merge(0);
+    expect(script.lines.first.effects, {'gain': 2});
+  });
   test(
     'alignment is opt-in, versioned and never replaces manual or locked cuts',
     () async {
@@ -490,4 +519,91 @@ void main() {
         ? false
         : 'Requires FFmpeg',
   );
+
+  test('only real doubts need review, an estimated boundary does not', () {
+    Line line(Json meta) {
+      final line = Line(['One.', ' Two.'], 'test', 'A', {});
+      line.takes.add(Take('one.wav', line.text, 3, {}, meta));
+      return line..choose(0);
+    }
+
+    final estimated = line({});
+    expect((estimated.estimatedCuts, estimated.needsReview), (true, false));
+    final flagged = line({
+      'review': ['clip'],
+      'report': {
+        'findings': [
+          {'kind': 'clip', 'start': 1.0},
+        ],
+      },
+    });
+    expect(flagged.needsReview, isTrue);
+    flagged.ignored = true;
+    expect(flagged.needsReview, isFalse);
+  });
+
+  test('edits reach the line only when applied, and must fit the take', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final line = Line(['One.', ' Two.'], 'test', 'A', {});
+    line.takes.add(Take('one.wav', line.text, 3, {}, {}));
+    line.choose(0);
+    final draft = SegmentDraft(line);
+    addTearDown(draft.dispose);
+    expect(draft.dirty, isFalse);
+
+    draft
+      ..setEffect('speed', 1.1)
+      ..setCut(draft.fields.first, 1.5);
+    expect(draft.dirty, isTrue);
+    expect(line.effects, isEmpty);
+    expect(line.cuts, isEmpty);
+    draft.apply(last: true);
+    expect(line.effects, {'speed': 1.1});
+    expect(line.cuts, [1.5]);
+    expect(draft.dirty, isFalse);
+
+    // Back at the default is no edit.
+    draft
+      ..setEffect('pitch', 2)
+      ..setEffect('pitch', 0);
+    expect(draft.dirty, isFalse);
+
+    draft.setCut(draft.fields.first, 9);
+    expect(() => draft.apply(last: true), throwsA(isA<UserMessage>()));
+    expect(line.cuts, [1.5]);
+    draft.reset();
+
+    // A typed line break starts a caption; other words leave the take behind.
+    draft.fields.last.controller.text = 'Two\nThree.';
+    expect(draft.texts, ['One.', 'Two', 'Three.']);
+    draft.apply(last: true);
+    expect(line.captions, ['One.', ' Two', ' Three.']);
+    expect(line.done, isFalse);
+    expect(line.takes, hasLength(1));
+  });
+
+  test('a project keeps its given name and falls back to its folder', () {
+    final dir = Directory.systemTemp.createTempSync('studio-name');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final script = Script(dir)..lines.add(Line(['One.'], 'test', 'A', {}));
+    script.save();
+    expect(Script.open(script.file).title, p.basename(dir.path));
+    script
+      ..name = 'Rain'
+      ..save();
+    expect(Script.open(script.file).title, 'Rain');
+  });
+
+  test('a deleted reference is named before an engine is asked', () {
+    final file = File('engines/qwen3tts/params.json');
+    final form = EngineDescription.fromJson(
+      jsonDecode(file.readAsStringSync()),
+    );
+    expect(missingAsset(form, {'reference': file.absolute.path}), isNull);
+    expect(missingAsset(form, {'reference': ''}), isNull);
+    expect(
+      missingAsset(form, {'reference': 'no/such/clip.wav'}),
+      contains('no/such/clip.wav'),
+    );
+  });
 }
