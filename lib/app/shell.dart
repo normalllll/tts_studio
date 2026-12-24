@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart';
@@ -77,6 +79,7 @@ class StudioShell extends ConsumerWidget {
     final destinations = ref.watch(visibleDestinationsProvider);
     final destination = ref.watch(destinationProvider);
     final errors = ref.watch(unseenLogErrorsProvider);
+    final window = MediaQuery.sizeOf(context);
     final shell = FrostShell(
       brand: brand,
       destinations: [
@@ -114,14 +117,48 @@ class StudioShell extends ConsumerWidget {
           builder: (context) => const LogPanel(),
         ),
       ),
-      child: child,
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(size: window),
+          child: child,
+        ),
+      ),
     );
     return FrostShortcuts(
       bindings: {
         const FrostShortcut(LogicalKeyboardKey.f5): () => _refresh(ref),
       },
-      child: shell,
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          size: _labelsFit(context, destinations)
+              ? window
+              : Size(min(window.width, _railOnlyWidth), window.height),
+        ),
+        child: shell,
+      ),
     );
+  }
+
+  /// Frost's expanded sidebar grows to 240 for its labels, 172 of it for the
+  /// label itself, and cuts longer ones short. Below a window width of 1080 it
+  /// shows only icons, with the labels as tooltips.
+  static const _labelRoom = 172.0, _railOnlyWidth = 1079.0;
+
+  /// Whether every destination can be read in the expanded sidebar at the
+  /// current text size.
+  static bool _labelsFit(BuildContext context, List<Destination> shown) {
+    final style = FrostTypography.of(context).style(FrostTextRole.callout);
+    return shown.every((destination) {
+      final painter = TextPainter(
+        text: TextSpan(text: destination.label, style: style),
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: Directionality.of(context),
+        maxLines: 1,
+      )..layout();
+      final fits = painter.width <= _labelRoom;
+      painter.dispose();
+      return fits;
+    });
   }
 
   /// F5 reloads the data of the page on screen.

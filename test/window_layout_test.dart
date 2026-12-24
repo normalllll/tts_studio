@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1198,6 +1199,57 @@ void main() {
     expect(container.read(engineSelectionProvider), 'test');
   });
 
+  for (final locale in [AppLocale.en, AppLocale.zhCn]) {
+    for (final scale in [1.0, 1.25, 1.5, 2.0]) {
+      testWidgets('no destination is cut short in $locale at $scale', (
+        tester,
+      ) async {
+        LocaleSettings.setLocaleSync(locale);
+        addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.en));
+        await _openStudio(tester, const Size(1360, 1000), textScale: scale);
+        final shell = find.byType(StudioShell);
+        for (final destination in Destination.values) {
+          final label = find.descendant(
+            of: shell,
+            matching: find.text(destination.label),
+          );
+          for (final element in label.evaluate()) {
+            final paragraph =
+                find
+                        .descendant(
+                          of: find.byElementPredicate(
+                            (other) => other == element,
+                          ),
+                          matching: find.byType(RichText),
+                        )
+                        .evaluate()
+                        .first
+                        .renderObject!
+                    as RenderParagraph;
+            expect(
+              paragraph.didExceedMaxLines,
+              isFalse,
+              reason: destination.label,
+            );
+          }
+        }
+        // Icons take over only where a label would not fit.
+        if (scale == 1 && locale == AppLocale.zhCn) {
+          expect(
+            find.descendant(of: shell, matching: find.text(t.app.library)),
+            findsWidgets,
+          );
+        }
+        // Pages keep the size of the window.
+        expect(
+          MediaQuery.sizeOf(tester.element(find.byType(DestinationPages))),
+          const Size(1360, 1000),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('no installed engines shows the rescan state', (tester) async {
     api.engines = '[]';
     await _openStudio(tester, const Size(1360, 900));
@@ -1285,6 +1337,9 @@ void main() {
   });
 
   testWidgets('Jianying is hidden without its injector', (tester) async {
+    // The test font is too wide for the English names beside the icons.
+    LocaleSettings.setLocaleSync(AppLocale.zhCn);
+    addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.en));
     api.injector = false;
     await _openStudio(tester, const Size(1360, 900));
     expect(find.text(t.app.jianying), findsNothing);
@@ -1292,6 +1347,9 @@ void main() {
   });
 
   testWidgets('a folded sidebar stays folded', (tester) async {
+    // The test font is too wide for the English names beside the icons.
+    LocaleSettings.setLocaleSync(AppLocale.zhCn);
+    addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.en));
     await _openStudio(tester, const Size(1360, 900));
     final label = find.text(t.app.library).hitTestable();
     expect(label, findsOneWidget);
