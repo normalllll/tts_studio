@@ -242,7 +242,6 @@ class _General extends ConsumerWidget {
           children: [
             FrostListRow(
               title: t.guide.reopen,
-              subtitle: FrostRowSubtitle(t.guide.reopenHint),
               trailing: FrostButton.outlined(
                 label: t.guide.open,
                 onPressed: () {
@@ -808,7 +807,6 @@ class _Directories extends ConsumerWidget {
           child: FrostPathField(
             path: settings.assetDir,
             label: t.settings.assetDir,
-            help: t.settings.assetDirHelp,
             onChoose: () async {
               final picked = await FilePicker.pickDirectory(
                 dialogTitle: t.settings.assetDir,

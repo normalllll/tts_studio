@@ -13,6 +13,7 @@
 #include <map>
 #include <optional>
 #include <random>
+#include <set>
 #include <stdexcept>
 #include <string_view>
 
@@ -251,14 +252,17 @@ Json Synthesizer::describe() const {
     for (auto &value : params) {
         if (json::require_string(value, "key") != "language") continue;
         auto param = value.as_object();
-        Json::Array options = {Json::make_object({{"value", Json::make_null()},
-                                                 {"label", Json::make_string("Auto")}})};
-        std::vector<std::string> languages;
+        // The declared languages the model has, then any others by its own name.
+        std::set<std::string> languages;
         for (const auto &[language, id] : assets_->config.talker.codec_language_id) {
             (void)id;
-            languages.push_back(language);
+            languages.insert(language);
         }
-        std::sort(languages.begin(), languages.end());
+        Json::Array options;
+        for (const auto &option : value.require("options").as_array()) {
+            const auto &id = option.require("value");
+            if (id.is_null() || languages.erase(id.as_string())) options.push_back(option);
+        }
         for (const auto &language : languages) options.push_back(choice(language, language));
         param["options"] = Json::make_array(std::move(options));
         value = Json::make_object(std::move(param));

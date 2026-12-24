@@ -306,6 +306,29 @@ Json requestParams(List<ParamSpec> specs, Json edited) {
   return values;
 }
 
+/// How an engine takes the voice it speaks with, as its parameters declare it.
+extension VoiceSources on List<ParamSpec> {
+  AssetParam? get _reference =>
+      whereType<AssetParam>().where((spec) => spec.acceptsWav).firstOrNull;
+
+  /// Whether reference audio alone is enough, without a LoRA model.
+  bool get zeroShot {
+    final reference = _reference;
+    if (reference == null) return false;
+    final values = withDefaults(this, {reference.key: reference.key});
+    return whereType<AssetParam>().every(
+      (spec) =>
+          !spec.required ||
+          !spec.isVisible(values) ||
+          (values[spec.key] as String? ?? '').isNotEmpty,
+    );
+  }
+
+  /// Whether reference audio is needed beside a LoRA model too.
+  bool get alwaysNeedsReference =>
+      (_reference?.required ?? false) && _reference?.visibleWhen == null;
+}
+
 /// Client-side check mirroring the host's validation, for inline feedback.
 String? validateValue(ParamSpec spec, Object? value, Json values) {
   if (!spec.isVisible(values)) return null;

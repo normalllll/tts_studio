@@ -4,13 +4,14 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/models.dart' as core;
 
-/// What the user starts from.
+/// What the engine speaks with: a LoRA model, or reference audio alone.
 enum GuidePurpose { trained, recording }
 
 /// The choices made in the guide, kept across launches because a model can
@@ -36,7 +37,7 @@ class GuideState {
   /// Base model identifier.
   final String? base;
 
-  /// Asset ids of the trained voice and the recording.
+  /// Asset ids of the LoRA model and the reference audio.
   final String? voice;
   final String? reference;
 
@@ -118,13 +119,13 @@ class GuideController extends Notifier<GuideState> {
       active: true,
       done: state.done,
       purpose: purpose,
-      // A recording needs no particular model, so the recommended one is set.
-      base: purpose == GuidePurpose.recording ? recordingBases.first : null,
+      base: state.base,
+      voice: state.voice,
       reference: state.reference,
     ),
   );
 
-  /// A voice stays chosen only with the model it was trained on.
+  /// A LoRA model stays chosen only with the model it was trained on.
   void chooseBase(String base) => _set(
     GuideState(
       active: true,
@@ -136,12 +137,12 @@ class GuideController extends Notifier<GuideState> {
     ),
   );
 
-  /// The files of a trained voice also tell its base model.
+  /// The files of a LoRA model also tell its base model.
   void chooseVoice(AssetEntry voice) => _set(
     GuideState(
       active: true,
       done: state.done,
-      purpose: state.purpose,
+      purpose: GuidePurpose.trained,
       base: voice.model ?? state.base,
       voice: voice.id,
       reference: state.reference,
@@ -164,14 +165,14 @@ final guideProvider = NotifierProvider<GuideController, GuideState>(
   GuideController.new,
 );
 
-const indexTtsBase = 'index-tts-2.5';
-
-/// Models offered for a recording, the recommended one first.
-const recordingBases = [
-  'qwen3-tts-12hz-1.7b-base',
-  'qwen3-tts-12hz-0.6b-base',
-  indexTtsBase,
-];
+/// The engine that runs [base].
+String? engineFor(
+  String? base,
+  List<core.EngineModel> engines,
+  List<core.ModelEntry> models,
+) =>
+    engines.where((e) => e.baseModel == base).firstOrNull?.engineId ??
+    models.where((m) => m.baseModel == base).firstOrNull?.engineId;
 
 /// The engine setting that holds a usable [base] model now or after switching
 /// to [path], which is null when it is already set.
@@ -208,18 +209,21 @@ class GuideProgress {
     required this.reference,
     required this.needsReference,
     required this.purpose,
+    required this.zeroShot,
   });
 
   final GuideModel? model;
   final AssetEntry? voice;
   final AssetEntry? reference;
 
-  /// Whether a recording is needed, alone or beside the trained voice.
+  /// Whether reference audio is needed, alone or beside the LoRA model.
   final bool needsReference;
-  final GuidePurpose? purpose;
+  final GuidePurpose purpose;
+
+  /// Whether the model can speak with reference audio alone.
+  final bool zeroShot;
 
   bool get voiceDone => switch (purpose) {
-    null => false,
     GuidePurpose.trained =>
       voice != null && (!needsReference || reference != null),
     GuidePurpose.recording => reference != null,
@@ -232,20 +236,24 @@ final guideProgressProvider = Provider<GuideProgress>((ref) {
       ref.watch(assetLibraryContentProvider).value?.assets ?? const [];
   AssetEntry? find(String? id) =>
       assets.where((asset) => asset.id == id).firstOrNull;
-  final voice = guide.purpose == GuidePurpose.trained
-      ? find(guide.voice)
-      : null;
+  final engines =
+      ref.watch(engineModelsProvider).value ?? const <core.EngineModel>[];
+  final models = ref.watch(modelsProvider).value ?? const <core.ModelEntry>[];
+  final engine = engineFor(guide.base, engines, models);
+  final specs = engine == null
+      ? const <ParamSpec>[]
+      : ref.watch(engineFormProvider(engine))?.params ?? const <ParamSpec>[];
+  final purpose = specs.zeroShot && guide.purpose == GuidePurpose.recording
+      ? GuidePurpose.recording
+      : GuidePurpose.trained;
   return GuideProgress(
-    purpose: guide.purpose,
-    model: modelFor(
-      guide.base,
-      ref.watch(engineModelsProvider).value ?? const [],
-      ref.watch(modelsProvider).value ?? const [],
-    ),
-    voice: voice,
+    purpose: purpose,
+    zeroShot: specs.zeroShot,
+    model: modelFor(guide.base, engines, models),
+    voice: purpose == GuidePurpose.trained ? find(guide.voice) : null,
     reference: find(guide.reference),
     needsReference:
-        guide.purpose == GuidePurpose.recording || guide.base == indexTtsBase,
+        purpose == GuidePurpose.recording || specs.alwaysNeedsReference,
   );
 });
 

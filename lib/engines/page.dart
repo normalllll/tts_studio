@@ -591,11 +591,7 @@ class _StartFields extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       ParamField(
-        spec: BoolParam({
-          'key': 'auto_start',
-          'label': t.engines.autoStart,
-          'comment': t.engines.autoStartHint,
-        }),
+        spec: BoolParam({'key': 'auto_start', 'label': t.engines.autoStart}),
         value: config.autoStart,
         onChanged: (v) => onEdit(config.copyWith(autoStart: v == true)),
       ),

@@ -48,8 +48,8 @@
         "it"
       ],
       "description": {
-        "zh": "支持 10 种语言。用一段录音就能模仿声音，也能使用训练好的声音。",
-        "en": "Speaks 10 languages. Imitates a voice from one recording, or uses a voice you trained."
+        "zh": "10 种语言。支持 zero-shot 和 LoRA。",
+        "en": "10 languages. Supports zero-shot and LoRA."
       },
       "files": [
         {
@@ -85,8 +85,8 @@
         "it"
       ],
       "description": {
-        "zh": "比 1.7B 小，占用的显存更少，声音没有那么细致。用 0.6B 训练的声音要用它。",
-        "en": "Smaller than 1.7B and lighter on GPU memory, with less detailed voices. Needed for voices trained on 0.6B."
+        "zh": "10 种语言。支持 zero-shot 和 LoRA。比 1.7B 显存占用更少，音质略低。",
+        "en": "10 languages. Supports zero-shot and LoRA. Uses less GPU memory than 1.7B at slightly lower quality."
       },
       "files": [
         {
@@ -116,8 +116,8 @@
         "es"
       ],
       "description": {
-        "zh": "模仿一段录音里的声音，并能单独控制情感。始终需要参考录音。",
-        "en": "Imitates the voice in a recording, with separate control of emotion. Always needs a reference recording."
+        "zh": "中、英、日、西班牙语。支持 zero-shot、LoRA 和条件向量，可单独控制情感。始终需要参考音频。",
+        "en": "Chinese, English, Japanese and Spanish. Supports zero-shot, LoRA and condition vectors, with separate emotion control. Always needs reference audio."
       },
       "files": [
         {
@@ -144,8 +144,8 @@
         "ja"
       ],
       "description": {
-        "zh": "日语。使用训练好的声音，或模仿一段录音；也能按文字描述生成声音。",
-        "en": "Japanese. Uses a voice you trained, imitates a recording, or follows a written description."
+        "zh": "日语。支持 zero-shot、LoRA 和声音描述。",
+        "en": "Japanese. Supports zero-shot, LoRA and voice descriptions."
       },
       "files": [
         {
@@ -242,8 +242,8 @@
         "ja"
       ],
       "description": {
-        "zh": "日语。适合用 v4 或 v4.1 Small 训练的声音。",
-        "en": "Japanese. For voices trained on v4 or v4.1 Small."
+        "zh": "日语。支持 zero-shot，以及用 v4 或 v4.1 Small 训练的 LoRA。",
+        "en": "Japanese. Supports zero-shot, and LoRAs trained on v4 or v4.1 Small."
       },
       "files": [
         {
@@ -340,8 +340,8 @@
         "ja"
       ],
       "description": {
-        "zh": "日语。模型最大，适合用 v4 Large 训练的声音，需要大显存。",
-        "en": "Japanese. The largest model, for voices trained on v4 Large; needs a lot of video memory."
+        "zh": "日语。支持 zero-shot，以及用 v4 Large 训练的 LoRA。显存占用最大。",
+        "en": "Japanese. Supports zero-shot, and LoRAs trained on v4 Large. Uses the most GPU memory."
       },
       "files": [
         {

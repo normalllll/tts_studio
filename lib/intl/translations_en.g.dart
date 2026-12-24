@@ -169,6 +169,9 @@ class Translations$common$en {
   /// en: ', '
   String get listSeparator => ', ';
 
+  /// en: ': '
+  String get colon => ': ';
+
   /// en: 'Advanced'
   String get advanced => 'Advanced';
 
@@ -430,8 +433,8 @@ class Translations$app$en {
   /// en: 'Engines'
   String get engines => 'Engines';
 
-  /// en: 'Voice library'
-  String get library => 'Voice library';
+  /// en: 'LoRA / Reference audio'
+  String get library => 'LoRA / Reference audio';
 
   /// en: 'Jianying'
   String get jianying => 'Jianying';
@@ -451,8 +454,8 @@ class Translations$app$en {
   /// en: 'Startup failed: $error'
   String startupFailed({required Object error}) => 'Startup failed: ${error}';
 
-  /// en: 'Service for other software'
-  String get gateway => 'Service for other software';
+  /// en: 'Local gateway'
+  String get gateway => 'Local gateway';
 
   /// en: '$name did not start'
   String engineFailed({required Object name}) => '${name} did not start';
@@ -460,8 +463,8 @@ class Translations$app$en {
   /// en: 'Loading $name'
   String engineLoading({required Object name}) => 'Loading ${name}';
 
-  /// en: 'The service for other software did not start'
-  String get gatewayFailed => 'The service for other software did not start';
+  /// en: 'The local gateway did not start'
+  String get gatewayFailed => 'The local gateway did not start';
 }
 
 // Path: logs
@@ -577,9 +580,9 @@ class Translations$params$en {
 
   // Translations
 
-  /// en: 'This engine version cannot give a trained voice the delivery of a recording'
+  /// en: 'This engine version cannot use reference audio together with a LoRA'
   String get unsupportedReference =>
-      'This engine version cannot give a trained voice the delivery of a recording';
+      'This engine version cannot use reference audio together with a LoRA';
 
   /// en: 'These settings no longer work. Choose them again: $fields'
   String incompatible({required Object fields}) =>
@@ -588,8 +591,8 @@ class Translations$params$en {
   /// en: 'Parameters'
   String get title => 'Parameters';
 
-  /// en: 'Refresh parameters and voice library'
-  String get refresh => 'Refresh parameters and voice library';
+  /// en: 'Refresh parameters, LoRAs and reference audio'
+  String get refresh => 'Refresh parameters, LoRAs and reference audio';
 
   /// en: 'Parameters refreshed'
   String get refreshed => 'Parameters refreshed';
@@ -666,15 +669,15 @@ class Translations$params$en {
   /// en: 'None'
   String get noAsset => 'None';
 
-  /// en: 'Not in the voice library'
-  String get notInLibrary => 'Not in the voice library';
+  /// en: 'Not imported'
+  String get notInLibrary => 'Not imported';
 
-  /// en: 'No recordings yet. Choose one with the microphone button.'
+  /// en: 'No reference audio yet. Import some with the button beside this.'
   String get noReferences =>
-      'No recordings yet. Choose one with the microphone button.';
+      'No reference audio yet. Import some with the button beside this.';
 
-  /// en: 'The voice library has none of these yet.'
-  String get noAssets => 'The voice library has none of these yet.';
+  /// en: 'None imported yet'
+  String get noAssets => 'None imported yet';
 
   /// en: 'Required'
   String get required => 'Required';
@@ -691,8 +694,8 @@ class Translations$params$en {
   /// en: 'Choose again'
   String get chooseAgain => 'Choose again';
 
-  /// en: 'Choose a recording…'
-  String get chooseRecording => 'Choose a recording…';
+  /// en: 'Import reference audio'
+  String get chooseRecording => 'Import reference audio';
 }
 
 // Path: engines
@@ -812,15 +815,12 @@ class Translations$engines$en {
   /// en: 'Start with TTS Studio'
   String get autoStart => 'Start with TTS Studio';
 
-  /// en: 'Starts this engine when the app opens.'
-  String get autoStartHint => 'Starts this engine when the app opens.';
-
   /// en: 'Start on request'
   String get onDemand => 'Start on request';
 
-  /// en: 'Starts the engine when other software asks for speech while it is not running. At the limit of running engines the request fails instead of stopping another engine.'
+  /// en: 'At the limit of running engines the request fails instead of stopping another engine.'
   String get onDemandHint =>
-      'Starts the engine when other software asks for speech while it is not running. At the limit of running engines the request fails instead of stopping another engine.';
+      'At the limit of running engines the request fails instead of stopping another engine.';
 
   /// en: 'Engine log'
   String get log => 'Engine log';
@@ -844,23 +844,14 @@ class Translations$library$en {
 
   // Translations
 
-  /// en: 'Recording'
-  String get kindReference => 'Recording';
+  /// en: 'Reference audio'
+  String get kindReference => 'Reference audio';
 
-  /// en: 'Qwen3 voice'
-  String get kindQwen3Voice => 'Qwen3 voice';
+  /// en: 'Speaker embedding'
+  String get kindSpeakerEmbedding => 'Speaker embedding';
 
-  /// en: 'Irodori voice'
-  String get kindIrodoriLora => 'Irodori voice';
-
-  /// en: 'Speaker profile'
-  String get kindSpeakerEmbedding => 'Speaker profile';
-
-  /// en: 'IndexTTS voice (condition vector)'
-  String get kindGptCondition => 'IndexTTS voice (condition vector)';
-
-  /// en: 'IndexTTS voice (LoRA)'
-  String get kindS2melLora => 'IndexTTS voice (LoRA)';
+  /// en: 'Condition vector'
+  String get kindGptCondition => 'Condition vector';
 
   /// en: 'Automatic'
   String get unspecified => 'Automatic';
@@ -895,12 +886,11 @@ class Translations$library$en {
   /// en: 'Italian'
   String get italian => 'Italian';
 
-  /// en: 'Recording (phone recording, MP3, WAV and more)…'
-  String get importReference =>
-      'Recording (phone recording, MP3, WAV and more)…';
+  /// en: 'Import reference audio'
+  String get importReference => 'Import reference audio';
 
-  /// en: 'Import recording'
-  String get importTitle => 'Import recording';
+  /// en: 'Import reference audio'
+  String get importTitle => 'Import reference audio';
 
   /// en: 'Type'
   String get type => 'Type';
@@ -911,25 +901,24 @@ class Translations$library$en {
   /// en: 'All engines'
   String get allEngines => 'All engines';
 
-  /// en: 'Open voice library folder'
-  String get openFolder => 'Open voice library folder';
+  /// en: 'Open folder'
+  String get openFolder => 'Open folder';
 
   /// en: 'Import'
   String get import => 'Import';
 
-  /// en: 'The voice library cannot be read. $error'
+  /// en: 'The LoRA / reference audio folder cannot be read. $error'
   String readFailed({required Object error}) =>
-      'The voice library cannot be read. ${error}';
+      'The LoRA / reference audio folder cannot be read. ${error}';
 
-  /// en: 'Reading the voice library'
-  String get reading => 'Reading the voice library';
+  /// en: 'Reading LoRA / reference audio'
+  String get reading => 'Reading LoRA / reference audio';
 
-  /// en: 'The voice library is empty'
-  String get empty => 'The voice library is empty';
+  /// en: 'No LoRA models or reference audio yet'
+  String get empty => 'No LoRA models or reference audio yet';
 
-  /// en: 'Import a voice from a training project or add a recording. You can also drop a recording here.'
-  String get emptyHint =>
-      'Import a voice from a training project or add a recording. You can also drop a recording here.';
+  /// en: 'Choose Import, or drop an audio file here.'
+  String get emptyHint => 'Choose Import, or drop an audio file here.';
 
   /// en: '(one) {$n folder could not be read} (other) {$n folders could not be read}'
   String unreadable({required num n}) =>
@@ -939,8 +928,8 @@ class Translations$library$en {
         other: '${n} folders could not be read',
       );
 
-  /// en: 'No voices or recordings match the filters'
-  String get noMatches => 'No voices or recordings match the filters';
+  /// en: 'Nothing matches the filters'
+  String get noMatches => 'Nothing matches the filters';
 
   /// en: 'Deleted “$name”'
   String deleted({required Object name}) => 'Deleted “${name}”';
@@ -954,12 +943,12 @@ class Translations$library$en {
   /// en: 'Name'
   String get name => 'Name';
 
-  /// en: 'Words in the recording'
-  String get referenceText => 'Words in the recording';
+  /// en: 'Reference text'
+  String get referenceText => 'Reference text';
 
-  /// en: 'Write down exactly what is said for a closer match. It also works without; leave it empty when the voice will speak another language.'
+  /// en: 'Word for word what the audio says, or empty. Best left empty to synthesize another language.'
   String get referenceTextHelp =>
-      'Write down exactly what is said for a closer match. It also works without; leave it empty when the voice will speak another language.';
+      'Word for word what the audio says, or empty. Best left empty to synthesize another language.';
 
   /// en: 'Language'
   String get language => 'Language';
@@ -968,49 +957,45 @@ class Translations$library$en {
   String get unreadableHint =>
       'Their content is incomplete, so they were skipped. The log has the details.';
 
-  /// en: 'Delete voice'
-  String get deleteVoice => 'Delete voice';
-
-  /// en: 'Delete recording'
-  String get deleteRecording => 'Delete recording';
-
-  /// en: 'Delete “$name” from TTS Studio? Only the copy in the app is deleted. The files in your training folder stay.'
-  String deleteVoiceMessage({required Object name}) =>
-      'Delete “${name}” from TTS Studio? Only the copy in the app is deleted. The files in your training folder stay.';
-
-  /// en: 'Delete “$name” from TTS Studio? Only the copy in the app is deleted. The file you chose stays.'
-  String deleteRecordingMessage({required Object name}) =>
-      'Delete “${name}” from TTS Studio? Only the copy in the app is deleted. The file you chose stays.';
-
   /// en: 'Enter a name'
   String get nameRequired => 'Enter a name';
 
   /// en: '$seconds s long'
   String recordingLength({required Object seconds}) => '${seconds} s long';
 
-  /// en: 'This recording is $seconds s long. 3 to 15 s work best, so the first $kept s are selected. You can choose another part and play it.'
+  /// en: 'The reference audio is $seconds s long; 3–15 s work best. The first $kept s are selected; you can choose another part.'
   String recordingLong({required Object seconds, required Object kept}) =>
-      'This recording is ${seconds} s long. 3 to 15 s work best, so the first ${kept} s are selected. You can choose another part and play it.';
+      'The reference audio is ${seconds} s long; 3–15 s work best. The first ${kept} s are selected; you can choose another part.';
 
-  /// en: 'This recording is only $seconds s long. 3 to 15 s work best, and a short one gives a weaker match.'
+  /// en: 'The reference audio is only $seconds s long; 3–15 s work best.'
   String recordingShort({required Object seconds}) =>
-      'This recording is only ${seconds} s long. 3 to 15 s work best, and a short one gives a weaker match.';
+      'The reference audio is only ${seconds} s long; 3–15 s work best.';
 
-  /// en: 'Reading the recording'
-  String get readingRecording => 'Reading the recording';
+  /// en: 'Reading the reference audio'
+  String get readingRecording => 'Reading the reference audio';
 
   /// en: '$seconds s selected'
   String selectedLength({required Object seconds}) => '${seconds} s selected';
 
-  /// en: 'Release to import this recording'
-  String get dropRecording => 'Release to import this recording';
+  /// en: 'Release to import reference audio'
+  String get dropRecording => 'Release to import reference audio';
 
-  /// en: 'This file cannot be used. Drop a recording, one of $formats.'
+  /// en: 'This file cannot be used. Drop an audio file, one of $formats.'
   String dropUnsupported({required Object formats}) =>
-      'This file cannot be used. Drop a recording, one of ${formats}.';
+      'This file cannot be used. Drop an audio file, one of ${formats}.';
 
-  /// en: 'Choose another…'
-  String get chooseAnother => 'Choose another…';
+  /// en: 'Choose another'
+  String get chooseAnother => 'Choose another';
+
+  /// en: 'LoRA models'
+  String get kindLora => 'LoRA models';
+
+  /// en: 'Delete “$name”?'
+  String deleteTitle({required Object name}) => 'Delete “${name}”?';
+
+  /// en: 'Only the copy in the app is deleted. The original files stay.'
+  String get deleteMessage =>
+      'Only the copy in the app is deleted. The original files stay.';
 }
 
 // Path: models
@@ -1023,9 +1008,6 @@ class Translations$models$en {
 
   /// en: 'Models'
   String get title => 'Models';
-
-  /// en: 'Base models; once downloaded, they can speak'
-  String get subtitle => 'Base models; once downloaded, they can speak';
 
   /// en: 'Checking models'
   String get reading => 'Checking models';
@@ -1145,12 +1127,11 @@ class Translations$models$en {
   /// en: 'Use a model file you have'
   String get existing => 'Use a model file you have';
 
-  /// en: 'GGUF files you downloaded or copied from elsewhere work too.'
-  String get existingHint =>
-      'GGUF files you downloaded or copied from elsewhere work too.';
+  /// en: 'GGUF format'
+  String get existingHint => 'GGUF format';
 
-  /// en: 'Choose file…'
-  String get chooseFile => 'Choose file…';
+  /// en: 'Choose file'
+  String get chooseFile => 'Choose file';
 
   /// en: 'In use: $name'
   String current({required Object name}) => 'In use: ${name}';
@@ -1161,8 +1142,8 @@ class Translations$models$en {
   /// en: 'Use the downloaded one'
   String get useDownloaded => 'Use the downloaded one';
 
-  /// en: 'Choose a model file you have…'
-  String get chooseExisting => 'Choose a model file you have…';
+  /// en: 'Choose an existing model file'
+  String get chooseExisting => 'Choose an existing model file';
 
   /// en: '$name (your file)'
   String userFile({required Object name}) => '${name} (your file)';
@@ -1243,9 +1224,9 @@ class Translations$problem$en {
   String missingFile({required Object detail}) =>
       '${detail} is missing. Choose the complete folder the training software saved.';
 
-  /// en: '$detail is missing. It holds the speaker's voice, which cannot be restored without it. The training project's environment can extract it again.'
+  /// en: 'The speaker embedding is missing: $detail. The training project's environment can extract it again.'
   String missingSpeakerEmbedding({required Object detail}) =>
-      '${detail} is missing. It holds the speaker\'s voice, which cannot be restored without it. The training project\'s environment can extract it again.';
+      'The speaker embedding is missing: ${detail}. The training project\'s environment can extract it again.';
 
   /// en: '$detail is damaged or incomplete. Use another checkpoint, or copy it again.'
   String damagedFile({required Object detail}) =>
@@ -1259,17 +1240,17 @@ class Translations$problem$en {
   String get fullModel =>
       'This is a complete fine-tuned model, which is not supported. Train a LoRA to import it.';
 
-  /// en: 'This is an original base model, not a training result. Choose the folder your training was saved in.'
+  /// en: 'This is a base model, not a training result. Choose the folder your training was saved in.'
   String get baseModelFolder =>
-      'This is an original base model, not a training result. Choose the folder your training was saved in.';
+      'This is a base model, not a training result. Choose the folder your training was saved in.';
 
   /// en: 'It was trained on $detail, which TTS Studio does not support. Train on a supported model instead.'
   String unsupportedVersion({required Object detail}) =>
       'It was trained on ${detail}, which TTS Studio does not support. Train on a supported model instead.';
 
-  /// en: '$detail is not a voice that TTS Studio supports. Choose a training result (LoRA) of Qwen3-TTS, IndexTTS or Irodori-TTS.'
+  /// en: 'Unsupported LoRA model: $detail. LoRAs of Qwen3-TTS, IndexTTS and Irodori-TTS are supported.'
   String unknownLora({required Object detail}) =>
-      '${detail} is not a voice that TTS Studio supports. Choose a training result (LoRA) of Qwen3-TTS, IndexTTS or Irodori-TTS.';
+      'Unsupported LoRA model: ${detail}. LoRAs of Qwen3-TTS, IndexTTS and Irodori-TTS are supported.';
 
   /// en: 'No training result was recognized here: $detail. Choose the folder your training software saves to, or the one above it.'
   String notTrainingResult({required Object detail}) =>
@@ -1287,9 +1268,9 @@ class Translations$problem$en {
   String invalidConfig({required Object detail}) =>
       'The configuration has a problem: ${detail}. Use another checkpoint, or copy the whole folder again.';
 
-  /// en: 'The voice strength must be between 0 and $detail.'
+  /// en: 'The LoRA scale must be between 0 and $detail.'
   String invalidScale({required Object detail}) =>
-      'The voice strength must be between 0 and ${detail}.';
+      'The LoRA scale must be between 0 and ${detail}.';
 
   /// en: '$detail is in PyTorch format and has to be exported with the training project's environment first.'
   String pytorchFormat({required Object detail}) =>
@@ -1315,9 +1296,9 @@ class Translations$problem$en {
   String baseFolderUnusable({required Object detail}) =>
       'This folder is not the original Qwen3-TTS Base model: ${detail}. Choose the Base model folder used for training.';
 
-  /// en: 'This audio cannot be used: $detail. Choose the WAV recording used for training.'
+  /// en: 'This audio cannot be used: $detail. Choose the WAV file used for training.'
   String audioUnusable({required Object detail}) =>
-      'This audio cannot be used: ${detail}. Choose the WAV recording used for training.';
+      'This audio cannot be used: ${detail}. Choose the WAV file used for training.';
 
   /// en: 'The export failed: $detail. Try another Python environment; details are in the user/logs folder.'
   String exportFailed({required Object detail}) =>
@@ -1343,13 +1324,13 @@ class Translations$problem$en {
   String get precisionUnsupported =>
       'This graphics card does not support the chosen precision (BF16 and TF32 need an RTX 30 series card or newer). Restore the default precision and start again.';
 
-  /// en: 'The voice does not fit the base model: it was trained on $detail. Switch the engine to that base model on the Models page, or choose another voice.'
+  /// en: 'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on $detail. Switch the engine to that base model on the Models page, or choose another one.'
   String voiceMismatch({required Object detail}) =>
-      'The voice does not fit the base model: it was trained on ${detail}. Switch the engine to that base model on the Models page, or choose another voice.';
+      'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on ${detail}. Switch the engine to that base model on the Models page, or choose another one.';
 
-  /// en: 'The voice does not fit the base model: it was trained on a different one. Switch to the matching base model on the Models page, or choose another voice.'
+  /// en: 'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on a different one. Switch to the matching base model on the Models page, or choose another one.'
   String get voiceMismatchPlain =>
-      'The voice does not fit the base model: it was trained on a different one. Switch to the matching base model on the Models page, or choose another voice.';
+      'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on a different one. Switch to the matching base model on the Models page, or choose another one.';
 
   /// en: 'Port in use: $detail is taken by another program or reserved by Windows. Use another port, or close that program and try again.'
   String portInUse({required Object detail}) =>
@@ -1359,29 +1340,29 @@ class Translations$problem$en {
   String get other =>
       'That did not work. Try again. If it keeps failing, open Logs at the bottom left for the details.';
 
-  /// en: 'Program files are incomplete: a speech engine is missing, possibly removed by antivirus software. Extract the package again. If it happens again, add the program folder to the antivirus exclusions.'
+  /// en: 'Program files are incomplete: an engine is missing, possibly removed by antivirus software. Extract the package again. If it happens again, add the program folder to the antivirus exclusions.'
   String get engineMissing =>
-      'Program files are incomplete: a speech engine is missing, possibly removed by antivirus software. Extract the package again. If it happens again, add the program folder to the antivirus exclusions.';
+      'Program files are incomplete: an engine is missing, possibly removed by antivirus software. Extract the package again. If it happens again, add the program folder to the antivirus exclusions.';
 
-  /// en: 'The speech engine stopped unexpectedly. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory. The log has the details.'
+  /// en: 'The engine stopped unexpectedly. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory. The log has the details.'
   String get engineExited =>
-      'The speech engine stopped unexpectedly. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory. The log has the details.';
+      'The engine stopped unexpectedly. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory. The log has the details.';
 
-  /// en: 'The speech engine did not become ready in time. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory.'
+  /// en: 'The engine did not start in time. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory.'
   String get engineTimeout =>
-      'The speech engine did not become ready in time. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory.';
+      'The engine did not start in time. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory.';
 
-  /// en: 'The speech service you entered cannot be reached. Make sure it is running and check its address on the Engines page.'
+  /// en: 'The service at the address you entered cannot be reached. Make sure it is running and check the address on the Engines page.'
   String get engineUnreachable =>
-      'The speech service you entered cannot be reached. Make sure it is running and check its address on the Engines page.';
+      'The service at the address you entered cannot be reached. Make sure it is running and check the address on the Engines page.';
 
-  /// en: 'This audio format cannot be opened. Save the recording as MP3, M4A or WAV in your recording app and choose it again.'
+  /// en: 'This audio format is not supported. Convert it to MP3, M4A or WAV and choose it again.'
   String get audioUnsupported =>
-      'This audio format cannot be opened. Save the recording as MP3, M4A or WAV in your recording app and choose it again.';
+      'This audio format is not supported. Convert it to MP3, M4A or WAV and choose it again.';
 
-  /// en: 'This file cannot be read and may be damaged. Choose another recording.'
+  /// en: 'This file cannot be read and may be damaged. Choose another audio file.'
   String get audioUnreadable =>
-      'This file cannot be read and may be damaged. Choose another recording.';
+      'This file cannot be read and may be damaged. Choose another audio file.';
 }
 
 // Path: training
@@ -1392,33 +1373,33 @@ class Translations$training$en {
 
   // Translations
 
-  /// en: 'From a training project…'
-  String get fromProject => 'From a training project…';
+  /// en: 'Import LoRA folder'
+  String get fromProject => 'Import LoRA folder';
 
-  /// en: 'From a file (.zip, .safetensors)…'
-  String get fromFile => 'From a file (.zip, .safetensors)…';
+  /// en: 'Import LoRA file (.zip / .safetensors)'
+  String get fromFile => 'Import LoRA file (.zip / .safetensors)';
 
-  /// en: 'Choose a training project or output folder'
-  String get chooseProject => 'Choose a training project or output folder';
+  /// en: 'Choose the LoRA folder'
+  String get chooseProject => 'Choose the LoRA folder';
 
-  /// en: 'Choose a voice file'
-  String get chooseFile => 'Choose a voice file';
+  /// en: 'Choose the LoRA file'
+  String get chooseFile => 'Choose the LoRA file';
 
-  /// en: 'Import trained voices'
-  String get title => 'Import trained voices';
+  /// en: 'Import LoRA models / condition vectors'
+  String get title => 'Import LoRA models / condition vectors';
 
-  /// en: 'Looking for training results'
-  String get scanning => 'Looking for training results';
+  /// en: 'Looking for LoRA models / condition vectors'
+  String get scanning => 'Looking for LoRA models / condition vectors';
 
   /// en: 'Files are only read; the project is not changed.'
   String get scanningHint => 'Files are only read; the project is not changed.';
 
-  /// en: 'No training results found'
-  String get empty => 'No training results found';
+  /// en: 'No LoRA models or condition vectors found'
+  String get empty => 'No LoRA models or condition vectors found';
 
-  /// en: 'LoRAs of Irodori-TTS and Qwen3-TTS, and LoRAs and condition vectors of IndexTTS are supported. Make sure the folder is the one your training was saved in. Complete fine-tuned models are not supported.'
+  /// en: 'LoRAs of Irodori-TTS and Qwen3-TTS, and LoRAs and condition vectors of IndexTTS are supported. Complete fine-tuned models are not. Choose the output folder of your training.'
   String get emptyHint =>
-      'LoRAs of Irodori-TTS and Qwen3-TTS, and LoRAs and condition vectors of IndexTTS are supported. Make sure the folder is the one your training was saved in. Complete fine-tuned models are not supported.';
+      'LoRAs of Irodori-TTS and Qwen3-TTS, and LoRAs and condition vectors of IndexTTS are supported. Complete fine-tuned models are not. Choose the output folder of your training.';
 
   /// en: 'Choose another folder'
   String get chooseAgain => 'Choose another folder';
@@ -1431,9 +1412,8 @@ class Translations$training$en {
         other: '${n} folders could not be opened and were skipped',
       );
 
-  /// en: 'Select the voices to import. You can take several from one training and compare them afterwards.'
-  String get hint =>
-      'Select the voices to import. You can take several from one training and compare them afterwards.';
+  /// en: 'You can select several and compare them after importing.'
+  String get hint => 'You can select several and compare them after importing.';
 
   /// en: 'Import $n'
   String importSelected({required Object n}) => 'Import ${n}';
@@ -1441,8 +1421,8 @@ class Translations$training$en {
   /// en: 'final'
   String get finalStage => 'final';
 
-  /// en: 'saved voice'
-  String get saved => 'saved voice';
+  /// en: 'saved version'
+  String get saved => 'saved version';
 
   /// en: 'best'
   String get best => 'best';
@@ -1456,24 +1436,24 @@ class Translations$training$en {
   /// en: 'epoch $n'
   String epoch({required Object n}) => 'epoch ${n}';
 
-  /// en: 'voice (LoRA)'
-  String get kindVoice => 'voice (LoRA)';
+  /// en: 'LoRA model'
+  String get kindVoice => 'LoRA model';
 
-  /// en: 'speaker profile'
-  String get kindSpeaker => 'speaker profile';
+  /// en: 'speaker embedding'
+  String get kindSpeaker => 'speaker embedding';
 
-  /// en: 'voice (condition vector)'
-  String get kindCondition => 'voice (condition vector)';
+  /// en: 'condition vector'
+  String get kindCondition => 'condition vector';
 
   /// en: 'Base model'
   String get base => 'Base model';
 
-  /// en: 'Which model was it trained on?'
-  String get baseQuestion => 'Which model was it trained on?';
+  /// en: 'Base model used for training'
+  String get baseQuestion => 'Base model used for training';
 
-  /// en: 'The files do not say which model it was trained on; please choose it'
+  /// en: 'The files do not say which base model was used for training. Choose it.'
   String get baseUnknown =>
-      'The files do not say which model it was trained on; please choose it';
+      'The files do not say which base model was used for training. Choose it.';
 
   /// en: 'Choose base model'
   String get chooseBase => 'Choose base model';
@@ -1481,8 +1461,8 @@ class Translations$training$en {
   /// en: 'from the training configuration'
   String get evidenceConfig => 'from the training configuration';
 
-  /// en: 'from the voice's record'
-  String get evidenceRecord => 'from the voice\'s record';
+  /// en: 'from the record saved with it'
+  String get evidenceRecord => 'from the record saved with it';
 
   /// en: 'from the structure of the weights'
   String get evidenceTensors => 'from the structure of the weights';
@@ -1490,8 +1470,8 @@ class Translations$training$en {
   /// en: 'chosen by you'
   String get evidenceUser => 'chosen by you';
 
-  /// en: 'Already in the voice library'
-  String get stateImported => 'Already in the voice library';
+  /// en: 'Already imported'
+  String get stateImported => 'Already imported';
 
   /// en: 'Adjust'
   String get adjust => 'Adjust';
@@ -1502,12 +1482,12 @@ class Translations$training$en {
   /// en: 'Name'
   String get name => 'Name';
 
-  /// en: 'Voice strength'
-  String get strength => 'Voice strength';
+  /// en: 'LoRA scale'
+  String get strength => 'LoRA scale';
 
-  /// en: 'Raise it when the voice is not close enough, lower it when speech is unclear or distorted. You can change it later on the Speak page.'
+  /// en: 'Raise it for a closer match, lower it when speech is unclear or distorted.'
   String get strengthHelp =>
-      'Raise it when the voice is not close enough, lower it when speech is unclear or distorted. You can change it later on the Speak page.';
+      'Raise it for a closer match, lower it when speech is unclear or distorted.';
 
   /// en: 'Done'
   String get done => 'Done';
@@ -1522,9 +1502,9 @@ class Translations$training$en {
   String get exportAdapter =>
       'Its weights are in PyTorch format, so the Python environment used for training is needed once to convert them.';
 
-  /// en: 'It lacks the speaker's voice, which is computed again from the recording used for training.'
+  /// en: 'It lacks the speaker embedding, which is computed again from the audio used for training.'
   String get exportSpeaker =>
-      'It lacks the speaker\'s voice, which is computed again from the recording used for training.';
+      'It lacks the speaker embedding, which is computed again from the audio used for training.';
 
   /// en: 'TTS Studio runs its own script. It installs nothing and does not change the training project.'
   String get exportPromise =>
@@ -1536,8 +1516,8 @@ class Translations$training$en {
   /// en: 'None found in the folder; choose python.exe'
   String get pythonNone => 'None found in the folder; choose python.exe';
 
-  /// en: 'Choose python.exe…'
-  String get choosePython => 'Choose python.exe…';
+  /// en: 'Choose python.exe'
+  String get choosePython => 'Choose python.exe';
 
   /// en: 'Checking this environment'
   String get pythonChecking => 'Checking this environment';
@@ -1549,11 +1529,11 @@ class Translations$training$en {
   String get baseFolderHelp =>
       'The one used for training, with config.json and model.safetensors.';
 
-  /// en: 'Recording used for training'
-  String get audio => 'Recording used for training';
+  /// en: 'Audio used for training'
+  String get audio => 'Audio used for training';
 
-  /// en: 'Another recording changes the voice.'
-  String get audioHelp => 'Another recording changes the voice.';
+  /// en: 'Other audio gives a different speaker embedding.'
+  String get audioHelp => 'Other audio gives a different speaker embedding.';
 
   /// en: 'Not chosen'
   String get notChosen => 'Not chosen';
@@ -1567,15 +1547,22 @@ class Translations$training$en {
   /// en: 'Exported and ready to import'
   String get exported => 'Exported and ready to import';
 
-  /// en: 'The final version is selected. Import it, or select more to compare them afterwards.'
+  /// en: 'The final version is selected. You can select several and compare them after importing.'
   String get hintSingle =>
-      'The final version is selected. Import it, or select more to compare them afterwards.';
+      'The final version is selected. You can select several and compare them after importing.';
 
   /// en: 'Select all'
   String get selectAll => 'Select all';
 
   /// en: 'Select none'
   String get selectNone => 'Select none';
+
+  /// en: 'Import LoRA / condition vector folder'
+  String get withConditionFolder => 'Import LoRA / condition vector folder';
+
+  /// en: 'Import LoRA / condition vector file (.zip / .safetensors)'
+  String get withConditionFile =>
+      'Import LoRA / condition vector file (.zip / .safetensors)';
 }
 
 // Path: guide
@@ -1586,11 +1573,11 @@ class Translations$guide$en {
 
   // Translations
 
-  /// en: 'Hear your first voice'
-  String get title => 'Hear your first voice';
+  /// en: 'Getting started'
+  String get title => 'Getting started';
 
-  /// en: 'Skip'
-  String get skip => 'Skip';
+  /// en: 'Skip guide'
+  String get skip => 'Skip guide';
 
   /// en: 'Tutorial'
   String get tutorial => 'Tutorial';
@@ -1604,97 +1591,56 @@ class Translations$guide$en {
   /// en: 'Getting started'
   String get reopen => 'Getting started';
 
-  /// en: 'Open the three steps again: prepare a model, add a voice, listen'
-  String get reopenHint =>
-      'Open the three steps again: prepare a model, add a voice, listen';
-
   /// en: 'Open'
   String get open => 'Open';
 
-  /// en: 'Prepare a model'
-  String get stepModel => 'Prepare a model';
+  /// en: 'Base model'
+  String get stepModel => 'Base model';
 
-  /// en: 'Add a voice'
-  String get stepVoice => 'Add a voice';
+  /// en: 'LoRA model / Reference audio'
+  String get stepVoice => 'LoRA model / Reference audio';
 
   /// en: 'Listen'
   String get stepListen => 'Listen';
 
-  /// en: 'What do you have?'
-  String get purpose => 'What do you have?';
+  /// en: 'LoRA model'
+  String get trained => 'LoRA model';
 
-  /// en: 'A voice I trained'
-  String get trained => 'A voice I trained';
+  /// en: 'Reference audio (zero-shot)'
+  String get recording => 'Reference audio (zero-shot)';
 
-  /// en: 'A voice trained with other software (LoRA)'
-  String get trainedHint => 'A voice trained with other software (LoRA)';
-
-  /// en: 'Only a recording'
-  String get recording => 'Only a recording';
-
-  /// en: 'Imitates the voice in it, no training needed. A phone recording works'
-  String get recordingHint =>
-      'Imitates the voice in it, no training needed. A phone recording works';
-
-  /// en: 'No recording and no trained voice yet? Record 3 to 15 seconds of one person speaking clearly on your phone, copy it to this computer and come back.'
-  String get nothing =>
-      'No recording and no trained voice yet? Record 3 to 15 seconds of one person speaking clearly on your phone, copy it to this computer and come back.';
-
-  /// en: 'Which model was it trained on?'
-  String get modelTrained => 'Which model was it trained on?';
-
-  /// en: 'Choose a model'
-  String get modelRecording => 'Choose a model';
-
-  /// en: 'Not sure? Choose the training folder first; TTS Studio reads it from the files where it can.'
+  /// en: 'A LoRA model only works with the base model it was trained on.'
   String get modelUnknown =>
-      'Not sure? Choose the training folder first; TTS Studio reads it from the files where it can.';
+      'A LoRA model only works with the base model it was trained on.';
 
-  /// en: 'Read it from the training folder'
-  String get identify => 'Read it from the training folder';
+  /// en: 'Read the base model from a LoRA folder'
+  String get identify => 'Read the base model from a LoRA folder';
 
   /// en: 'Recommended'
   String get recommended => 'Recommended';
 
-  /// en: 'Separate control of the emotion'
-  String get emotion => 'Separate control of the emotion';
+  /// en: 'Separate emotion control'
+  String get emotion => 'Separate emotion control';
 
   /// en: '$name cannot be downloaded here yet. Choose a GGUF file you have.'
   String noDownload({required Object name}) =>
       '${name} cannot be downloaded here yet. Choose a GGUF file you have.';
 
-  /// en: 'Choose the folder of your training project and tick the voice to use.'
-  String get voiceTrained =>
-      'Choose the folder of your training project and tick the voice to use.';
-
-  /// en: 'Voice to use'
-  String get voiceChosen => 'Voice to use';
-
-  /// en: 'From a training project…'
-  String get importVoice => 'From a training project…';
-
-  /// en: 'From a file…'
-  String get importFile => 'From a file…';
-
   /// en: 'Choose'
   String get choose => 'Choose';
 
-  /// en: 'Nothing added yet'
-  String get noneYet => 'Nothing added yet';
+  /// en: 'not added'
+  String get noneYet => 'not added';
 
-  /// en: 'Recording'
-  String get reference => 'Recording';
+  /// en: 'Reference audio'
+  String get reference => 'Reference audio';
 
-  /// en: 'Choose 3 to 15 seconds of one person speaking clearly. Phone recordings, MP3 and WAV all work, and you can drop the file into the window.'
-  String get referenceHint =>
-      'Choose 3 to 15 seconds of one person speaking clearly. Phone recordings, MP3 and WAV all work, and you can drop the file into the window.';
+  /// en: '3–15 s, one speaker'
+  String get referenceHint => '3–15 s, one speaker';
 
-  /// en: 'IndexTTS needs a recording even with a trained voice.'
+  /// en: 'IndexTTS still needs reference audio with a LoRA or condition vector'
   String get indexReference =>
-      'IndexTTS needs a recording even with a trained voice.';
-
-  /// en: 'Choose a recording…'
-  String get addReference => 'Choose a recording…';
+      'IndexTTS still needs reference audio with a LoRA or condition vector';
 
   /// en: 'What to say'
   String get text => 'What to say';
@@ -1709,12 +1655,12 @@ class Translations$guide$en {
   /// en: 'Generating'
   String get generating => 'Generating';
 
-  /// en: 'It works! From now on, type any text on the Synthesis page to hear it.'
+  /// en: 'Generated. From now on, enter text on the Synthesis page.'
   String get success =>
-      'It works! From now on, type any text on the Synthesis page to hear it.';
+      'Generated. From now on, enter text on the Synthesis page.';
 
-  /// en: 'Start using it'
-  String get finish => 'Start using it';
+  /// en: 'Done'
+  String get finish => 'Done';
 
   /// en: 'Finish step 1 first'
   String get needModel => 'Finish step 1 first';
@@ -1722,9 +1668,9 @@ class Translations$guide$en {
   /// en: 'Finish step 2 first'
   String get needVoice => 'Finish step 2 first';
 
-  /// en: 'Program files are incomplete: the speech engine for it is missing. Extract the package again.'
+  /// en: 'Program files are incomplete: the engine for it is missing. Extract the package again.'
   String get engineMissing =>
-      'Program files are incomplete: the speech engine for it is missing. Extract the package again.';
+      'Program files are incomplete: the engine for it is missing. Extract the package again.';
 
   /// en: '你好，很高兴认识你。今天天气不错，我们一起出去走走吧。'
   String get sampleZh => '你好，很高兴认识你。今天天气不错，我们一起出去走走吧。';
@@ -1742,25 +1688,30 @@ class Translations$guide$en {
   /// en: 'Next'
   String get next => 'Next';
 
-  /// en: 'Using “$name”. You can change it above.'
-  String usingVoice({required Object name}) =>
-      'Using “${name}”. You can change it above.';
+  /// en: 'Using “$name”'
+  String usingVoice({required Object name}) => 'Using “${name}”';
 
   /// en: 'Generate again'
   String get regenerate => 'Generate again';
 
-  /// en: 'Uses less GPU memory, for modest computers'
-  String get lighter => 'Uses less GPU memory, for modest computers';
+  /// en: 'Uses less GPU memory'
+  String get lighter => 'Uses less GPU memory';
 
   /// en: '$step: $value'
   String stepDone({required Object step, required Object value}) =>
       '${step}: ${value}';
 
-  /// en: '$voice, recording “$recording”'
+  /// en: '$voice + $recording'
   String voiceAndRecording({
     required Object voice,
     required Object recording,
-  }) => '${voice}, recording “${recording}”';
+  }) => '${voice} + ${recording}';
+
+  /// en: 'LoRA model / Condition vector'
+  String get trainedOrCondition => 'LoRA model / Condition vector';
+
+  /// en: '$n languages'
+  String languages({required Object n}) => '${n} languages';
 }
 
 // Path: history
@@ -1843,8 +1794,8 @@ class Translations$history$en {
   /// en: 'Details'
   String get details => 'Details';
 
-  /// en: 'Save as recording'
-  String get saveRecording => 'Save as recording';
+  /// en: 'Save as reference audio'
+  String get saveRecording => 'Save as reference audio';
 
   /// en: 'Open folder'
   String get openFolder => 'Open folder';
@@ -1883,15 +1834,15 @@ class Translations$jianying$en {
   /// en: 'Jianying dubbing'
   String get title => 'Jianying dubbing';
 
-  /// en: 'Jianying's text to speech uses the local engine instead. Pick any of its voices: the settings below decide the actual voice and parameters.'
+  /// en: 'Jianying's text to speech uses the local engine with the settings below, whichever of its voices you pick.'
   String get intro =>
-      'Jianying\'s text to speech uses the local engine instead. Pick any of its voices: the settings below decide the actual voice and parameters.';
+      'Jianying\'s text to speech uses the local engine with the settings below, whichever of its voices you pick.';
 
-  /// en: 'Service running'
-  String get stepGateway => 'Service running';
+  /// en: 'Gateway running'
+  String get stepGateway => 'Gateway running';
 
-  /// en: 'Voice engine ready'
-  String get stepEngine => 'Voice engine ready';
+  /// en: 'Engine ready'
+  String get stepEngine => 'Engine ready';
 
   /// en: 'Jianying injected'
   String get stepInjected => 'Jianying injected';
@@ -1899,11 +1850,11 @@ class Translations$jianying$en {
   /// en: 'Endpoints'
   String get interface => 'Endpoints';
 
-  /// en: 'Stop service'
-  String get stopGateway => 'Stop service';
+  /// en: 'Stop gateway'
+  String get stopGateway => 'Stop gateway';
 
-  /// en: 'Start service'
-  String get startGateway => 'Start service';
+  /// en: 'Start gateway'
+  String get startGateway => 'Start gateway';
 
   /// en: 'Injected'
   String get injected => 'Injected';
@@ -1932,15 +1883,11 @@ class Translations$jianying$en {
   /// en: 'Inject into Jianying'
   String get inject => 'Inject into Jianying';
 
-  /// en: 'Voice engine'
-  String get voiceEngine => 'Voice engine';
+  /// en: 'Engine'
+  String get voiceEngine => 'Engine';
 
   /// en: 'Save to history'
   String get saveHistory => 'Save to history';
-
-  /// en: 'Audio made for Jianying is also recorded on the History page, so you can replay and reuse it.'
-  String get saveHistoryHint =>
-      'Audio made for Jianying is also recorded on the History page, so you can replay and reuse it.';
 
   /// en: 'Choose an engine first.'
   String get chooseEngine => 'Choose an engine first.';
@@ -1981,8 +1928,8 @@ class Translations$settings$en {
   /// en: 'Appearance'
   String get appearance => 'Appearance';
 
-  /// en: 'For other software'
-  String get gateway => 'For other software';
+  /// en: 'Gateway'
+  String get gateway => 'Gateway';
 
   /// en: 'Engines'
   String get engines => 'Engines';
@@ -2118,15 +2065,15 @@ class Translations$settings$en {
   /// en: 'Brightness'
   String get brightness => 'Brightness';
 
-  /// en: 'Saved. Applies after the service restarts.'
-  String get restartToApply => 'Saved. Applies after the service restarts.';
+  /// en: 'Saved. Applies after the gateway restarts.'
+  String get restartToApply => 'Saved. Applies after the gateway restarts.';
 
   /// en: 'Restart now'
   String get restartNow => 'Restart now';
 
-  /// en: 'Changes apply after this service restarts. With “LAN”, other devices on your network can use it too.'
+  /// en: 'Changes apply after the gateway restarts. With “LAN”, other devices on your network can access it too.'
   String get gatewayFooter =>
-      'Changes apply after this service restarts. With “LAN”, other devices on your network can use it too.';
+      'Changes apply after the gateway restarts. With “LAN”, other devices on your network can access it too.';
 
   /// en: 'Listen address'
   String get listenAddress => 'Listen address';
@@ -2143,9 +2090,9 @@ class Translations$settings$en {
   /// en: 'Start with TTS Studio'
   String get gatewayAutoStart => 'Start with TTS Studio';
 
-  /// en: 'Other software can generate speech through this address (HTTP, POST /tts). Jianying uses it too. You can ignore it if you do not need it.'
+  /// en: 'HTTP endpoint: POST /tts. Jianying dubbing uses the gateway too.'
   String get gatewayHint =>
-      'Other software can generate speech through this address (HTTP, POST /tts). Jianying uses it too. You can ignore it if you do not need it.';
+      'HTTP endpoint: POST /tts. Jianying dubbing uses the gateway too.';
 
   /// en: 'Status'
   String get status => 'Status';
@@ -2181,12 +2128,8 @@ class Translations$settings$en {
   String get outputDirHelp =>
       'Each result is saved as a WAV file with a JSON record of the same name.';
 
-  /// en: 'Voice library folder'
-  String get assetDir => 'Voice library folder';
-
-  /// en: 'Voices and recordings are kept here, one subfolder each.'
-  String get assetDirHelp =>
-      'Voices and recordings are kept here, one subfolder each.';
+  /// en: 'LoRA / reference audio folder'
+  String get assetDir => 'LoRA / reference audio folder';
 
   /// en: 'Engine folders'
   String get engineDirs => 'Engine folders';
@@ -2784,6 +2727,7 @@ extension on Translations {
             required Object error,
           }) => 'Refresh failed: ${error}',
           'common.listSeparator' => ', ',
+          'common.colon' => ': ',
           'common.advanced' => 'Advanced',
           'common.stop' => 'Stop',
           'common.more' => 'More',
@@ -2891,7 +2835,7 @@ extension on Translations {
                 ),
           'app.synthesis' => 'Synthesis',
           'app.engines' => 'Engines',
-          'app.library' => 'Voice library',
+          'app.library' => 'LoRA / Reference audio',
           'app.jianying' => 'Jianying',
           'app.history' => 'History',
           'app.settings' => 'Settings',
@@ -2900,12 +2844,12 @@ extension on Translations {
           'app.startupFailed' => ({
             required Object error,
           }) => 'Startup failed: ${error}',
-          'app.gateway' => 'Service for other software',
+          'app.gateway' => 'Local gateway',
           'app.engineFailed' => ({
             required Object name,
           }) => '${name} did not start',
           'app.engineLoading' => ({required Object name}) => 'Loading ${name}',
-          'app.gatewayFailed' => 'The service for other software did not start',
+          'app.gatewayFailed' => 'The local gateway did not start',
           'logs.source' => 'Log source',
           'logs.all' => 'All',
           'logs.engines' => 'Engines',
@@ -2952,12 +2896,12 @@ extension on Translations {
             required Object seconds,
           }) => 'Loading the model, ${seconds} s so far. The first time can take a few minutes.',
           'synthesis.allResults' => 'Show all',
-          'params.unsupportedReference' => 'This engine version cannot give a trained voice the delivery of a recording',
+          'params.unsupportedReference' => 'This engine version cannot use reference audio together with a LoRA',
           'params.incompatible' => ({
             required Object fields,
           }) => 'These settings no longer work. Choose them again: ${fields}',
           'params.title' => 'Parameters',
-          'params.refresh' => 'Refresh parameters and voice library',
+          'params.refresh' => 'Refresh parameters, LoRAs and reference audio',
           'params.refreshed' => 'Parameters refreshed',
           'params.resetAll' => 'Restore defaults',
           'params.allReset' => 'All parameters reset to defaults',
@@ -2994,10 +2938,10 @@ extension on Translations {
           'params.chooseFolder' => 'Choose a folder',
           'params.chooseFile' => 'Choose a file',
           'params.noAsset' => 'None',
-          'params.notInLibrary' => 'Not in the voice library',
+          'params.notInLibrary' => 'Not imported',
           'params.noReferences' =>
-            'No recordings yet. Choose one with the microphone button.',
-          'params.noAssets' => 'The voice library has none of these yet.',
+            'No reference audio yet. Import some with the button beside this.',
+          'params.noAssets' => 'None imported yet',
           'params.required' => 'Required',
           'params.tooSmall' => ({
             required Object min,
@@ -3007,7 +2951,7 @@ extension on Translations {
           }) => 'Must be at most ${max}',
           'params.notNumber' => 'Enter a number',
           'params.chooseAgain' => 'Choose again',
-          'params.chooseRecording' => 'Choose a recording…',
+          'params.chooseRecording' => 'Import reference audio',
           'engines.notStarted' => 'Not started',
           'engines.starting' => 'Starting',
           'engines.generating' => 'Generating',
@@ -3053,9 +2997,8 @@ extension on Translations {
           'engines.externalHint' => 'Connects to a service with the same interface that is already running.',
           'engines.serviceUrl' => 'Service URL',
           'engines.autoStart' => 'Start with TTS Studio',
-          'engines.autoStartHint' => 'Starts this engine when the app opens.',
           'engines.onDemand' => 'Start on request',
-          'engines.onDemandHint' => 'Starts the engine when other software asks for speech while it is not running. At the limit of running engines the request fails instead of stopping another engine.',
+          'engines.onDemandHint' => 'At the limit of running engines the request fails instead of stopping another engine.',
           'engines.log' => 'Engine log',
           'engines.problem.title' => 'The engine did not start',
           'engines.problem.download' => 'Download',
@@ -3074,12 +3017,9 @@ extension on Translations {
           'engines.problem.openFolder' => 'Open program folder',
           'engines.scanProblemsHint' => 'They lack files or have invalid content and were skipped. The log has the details.',
           'engines.runtimeInfo' => 'Runtime',
-          'library.kindReference' => 'Recording',
-          'library.kindQwen3Voice' => 'Qwen3 voice',
-          'library.kindIrodoriLora' => 'Irodori voice',
-          'library.kindSpeakerEmbedding' => 'Speaker profile',
-          'library.kindGptCondition' => 'IndexTTS voice (condition vector)',
-          'library.kindS2melLora' => 'IndexTTS voice (LoRA)',
+          'library.kindReference' => 'Reference audio',
+          'library.kindSpeakerEmbedding' => 'Speaker embedding',
+          'library.kindGptCondition' => 'Condition vector',
           'library.unspecified' => 'Automatic',
           'library.chinese' => 'Chinese',
           'library.japanese' => 'Japanese',
@@ -3091,20 +3031,19 @@ extension on Translations {
           'library.portuguese' => 'Portuguese',
           'library.spanish' => 'Spanish',
           'library.italian' => 'Italian',
-          'library.importReference' =>
-            'Recording (phone recording, MP3, WAV and more)…',
-          'library.importTitle' => 'Import recording',
+          'library.importReference' => 'Import reference audio',
+          'library.importTitle' => 'Import reference audio',
           'library.type' => 'Type',
           'library.allTypes' => 'All types',
           'library.allEngines' => 'All engines',
-          'library.openFolder' => 'Open voice library folder',
+          'library.openFolder' => 'Open folder',
           'library.import' => 'Import',
           'library.readFailed' => ({
             required Object error,
-          }) => 'The voice library cannot be read. ${error}',
-          'library.reading' => 'Reading the voice library',
-          'library.empty' => 'The voice library is empty',
-          'library.emptyHint' => 'Import a voice from a training project or add a recording. You can also drop a recording here.',
+          }) => 'The LoRA / reference audio folder cannot be read. ${error}',
+          'library.reading' => 'Reading LoRA / reference audio',
+          'library.empty' => 'No LoRA models or reference audio yet',
+          'library.emptyHint' => 'Choose Import, or drop an audio file here.',
           'library.unreadable' =>
             ({required num n}) =>
                 (_root.$meta.cardinalResolver ??
@@ -3113,25 +3052,17 @@ extension on Translations {
                   one: '${n} folder could not be read',
                   other: '${n} folders could not be read',
                 ),
-          'library.noMatches' => 'No voices or recordings match the filters',
+          'library.noMatches' => 'Nothing matches the filters',
           'library.deleted' => ({required Object name}) => 'Deleted “${name}”',
           'library.openInExplorer' => 'Open in File Explorer',
           'library.imported' => ({
             required Object name,
           }) => 'Imported “${name}”',
           'library.name' => 'Name',
-          'library.referenceText' => 'Words in the recording',
-          'library.referenceTextHelp' => 'Write down exactly what is said for a closer match. It also works without; leave it empty when the voice will speak another language.',
+          'library.referenceText' => 'Reference text',
+          'library.referenceTextHelp' => 'Word for word what the audio says, or empty. Best left empty to synthesize another language.',
           'library.language' => 'Language',
           'library.unreadableHint' => 'Their content is incomplete, so they were skipped. The log has the details.',
-          'library.deleteVoice' => 'Delete voice',
-          'library.deleteRecording' => 'Delete recording',
-          'library.deleteVoiceMessage' => ({
-            required Object name,
-          }) => 'Delete “${name}” from TTS Studio? Only the copy in the app is deleted. The files in your training folder stay.',
-          'library.deleteRecordingMessage' => ({
-            required Object name,
-          }) => 'Delete “${name}” from TTS Studio? Only the copy in the app is deleted. The file you chose stays.',
           'library.nameRequired' => 'Enter a name',
           'library.recordingLength' => ({
             required Object seconds,
@@ -3139,21 +3070,26 @@ extension on Translations {
           'library.recordingLong' => ({
             required Object seconds,
             required Object kept,
-          }) => 'This recording is ${seconds} s long. 3 to 15 s work best, so the first ${kept} s are selected. You can choose another part and play it.',
+          }) => 'The reference audio is ${seconds} s long; 3–15 s work best. The first ${kept} s are selected; you can choose another part.',
           'library.recordingShort' => ({
             required Object seconds,
-          }) => 'This recording is only ${seconds} s long. 3 to 15 s work best, and a short one gives a weaker match.',
-          'library.readingRecording' => 'Reading the recording',
+          }) => 'The reference audio is only ${seconds} s long; 3–15 s work best.',
+          'library.readingRecording' => 'Reading the reference audio',
           'library.selectedLength' => ({
             required Object seconds,
           }) => '${seconds} s selected',
-          'library.dropRecording' => 'Release to import this recording',
+          'library.dropRecording' => 'Release to import reference audio',
           'library.dropUnsupported' => ({
             required Object formats,
-          }) => 'This file cannot be used. Drop a recording, one of ${formats}.',
-          'library.chooseAnother' => 'Choose another…',
+          }) => 'This file cannot be used. Drop an audio file, one of ${formats}.',
+          'library.chooseAnother' => 'Choose another',
+          'library.kindLora' => 'LoRA models',
+          'library.deleteTitle' => ({
+            required Object name,
+          }) => 'Delete “${name}”?',
+          'library.deleteMessage' =>
+            'Only the copy in the app is deleted. The original files stay.',
           'models.title' => 'Models',
-          'models.subtitle' => 'Base models; once downloaded, they can speak',
           'models.reading' => 'Checking models',
           'models.readFailed' => ({
             required Object error,
@@ -3215,13 +3151,12 @@ extension on Translations {
             'Delete or move it in its folder, then install again.',
           'models.showFile' => 'Show in folder',
           'models.existing' => 'Use a model file you have',
-          'models.existingHint' =>
-            'GGUF files you downloaded or copied from elsewhere work too.',
-          'models.chooseFile' => 'Choose file…',
+          'models.existingHint' => 'GGUF format',
+          'models.chooseFile' => 'Choose file',
           'models.current' => ({required Object name}) => 'In use: ${name}',
           'models.yourFile' => 'Using the file you chose',
           'models.useDownloaded' => 'Use the downloaded one',
-          'models.chooseExisting' => 'Choose a model file you have…',
+          'models.chooseExisting' => 'Choose an existing model file',
           'models.userFile' => ({
             required Object name,
           }) => '${name} (your file)',
@@ -3274,7 +3209,7 @@ extension on Translations {
           }) => '${detail} is missing. Choose the complete folder the training software saved.',
           'problem.missingSpeakerEmbedding' => ({
             required Object detail,
-          }) => '${detail} is missing. It holds the speaker\'s voice, which cannot be restored without it. The training project\'s environment can extract it again.',
+          }) => 'The speaker embedding is missing: ${detail}. The training project\'s environment can extract it again.',
           'problem.damagedFile' => ({
             required Object detail,
           }) => '${detail} is damaged or incomplete. Use another checkpoint, or copy it again.',
@@ -3282,13 +3217,13 @@ extension on Translations {
             required Object detail,
           }) => 'This checkpoint was not saved completely (${detail}); training may have been interrupted. Choose another one.',
           'problem.fullModel' => 'This is a complete fine-tuned model, which is not supported. Train a LoRA to import it.',
-          'problem.baseModelFolder' => 'This is an original base model, not a training result. Choose the folder your training was saved in.',
+          'problem.baseModelFolder' => 'This is a base model, not a training result. Choose the folder your training was saved in.',
           'problem.unsupportedVersion' => ({
             required Object detail,
           }) => 'It was trained on ${detail}, which TTS Studio does not support. Train on a supported model instead.',
           'problem.unknownLora' => ({
             required Object detail,
-          }) => '${detail} is not a voice that TTS Studio supports. Choose a training result (LoRA) of Qwen3-TTS, IndexTTS or Irodori-TTS.',
+          }) => 'Unsupported LoRA model: ${detail}. LoRAs of Qwen3-TTS, IndexTTS and Irodori-TTS are supported.',
           'problem.notTrainingResult' => ({
             required Object detail,
           }) => 'No training result was recognized here: ${detail}. Choose the folder your training software saves to, or the one above it.',
@@ -3303,7 +3238,7 @@ extension on Translations {
           }) => 'The configuration has a problem: ${detail}. Use another checkpoint, or copy the whole folder again.',
           'problem.invalidScale' => ({
             required Object detail,
-          }) => 'The voice strength must be between 0 and ${detail}.',
+          }) => 'The LoRA scale must be between 0 and ${detail}.',
           'problem.pytorchFormat' => ({
             required Object detail,
           }) => '${detail} is in PyTorch format and has to be exported with the training project\'s environment first.',
@@ -3324,7 +3259,7 @@ extension on Translations {
           }) => 'This folder is not the original Qwen3-TTS Base model: ${detail}. Choose the Base model folder used for training.',
           'problem.audioUnusable' => ({
             required Object detail,
-          }) => 'This audio cannot be used: ${detail}. Choose the WAV recording used for training.',
+          }) => 'This audio cannot be used: ${detail}. Choose the WAV file used for training.',
           'problem.exportFailed' => ({
             required Object detail,
           }) => 'The export failed: ${detail}. Try another Python environment; details are in the user/logs folder.',
@@ -3337,29 +3272,28 @@ extension on Translations {
           'problem.precisionUnsupported' => 'This graphics card does not support the chosen precision (BF16 and TF32 need an RTX 30 series card or newer). Restore the default precision and start again.',
           'problem.voiceMismatch' => ({
             required Object detail,
-          }) => 'The voice does not fit the base model: it was trained on ${detail}. Switch the engine to that base model on the Models page, or choose another voice.',
-          'problem.voiceMismatchPlain' => 'The voice does not fit the base model: it was trained on a different one. Switch to the matching base model on the Models page, or choose another voice.',
+          }) => 'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on ${detail}. Switch the engine to that base model on the Models page, or choose another one.',
+          'problem.voiceMismatchPlain' => 'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on a different one. Switch to the matching base model on the Models page, or choose another one.',
           'problem.portInUse' => ({
             required Object detail,
           }) => 'Port in use: ${detail} is taken by another program or reserved by Windows. Use another port, or close that program and try again.',
           'problem.other' => 'That did not work. Try again. If it keeps failing, open Logs at the bottom left for the details.',
-          'problem.engineMissing' => 'Program files are incomplete: a speech engine is missing, possibly removed by antivirus software. Extract the package again. If it happens again, add the program folder to the antivirus exclusions.',
-          'problem.engineExited' => 'The speech engine stopped unexpectedly. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory. The log has the details.',
-          'problem.engineTimeout' => 'The speech engine did not become ready in time. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory.',
-          'problem.engineUnreachable' => 'The speech service you entered cannot be reached. Make sure it is running and check its address on the Engines page.',
-          'problem.audioUnsupported' => 'This audio format cannot be opened. Save the recording as MP3, M4A or WAV in your recording app and choose it again.',
-          'problem.audioUnreadable' => 'This file cannot be read and may be damaged. Choose another recording.',
-          'training.fromProject' => 'From a training project…',
-          'training.fromFile' => 'From a file (.zip, .safetensors)…',
-          'training.chooseProject' =>
-            'Choose a training project or output folder',
-          'training.chooseFile' => 'Choose a voice file',
-          'training.title' => 'Import trained voices',
-          'training.scanning' => 'Looking for training results',
+          'problem.engineMissing' => 'Program files are incomplete: an engine is missing, possibly removed by antivirus software. Extract the package again. If it happens again, add the program folder to the antivirus exclusions.',
+          'problem.engineExited' => 'The engine stopped unexpectedly. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory. The log has the details.',
+          'problem.engineTimeout' => 'The engine did not start in time. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory.',
+          'problem.engineUnreachable' => 'The service at the address you entered cannot be reached. Make sure it is running and check the address on the Engines page.',
+          'problem.audioUnsupported' => 'This audio format is not supported. Convert it to MP3, M4A or WAV and choose it again.',
+          'problem.audioUnreadable' => 'This file cannot be read and may be damaged. Choose another audio file.',
+          'training.fromProject' => 'Import LoRA folder',
+          'training.fromFile' => 'Import LoRA file (.zip / .safetensors)',
+          'training.chooseProject' => 'Choose the LoRA folder',
+          'training.chooseFile' => 'Choose the LoRA file',
+          'training.title' => 'Import LoRA models / condition vectors',
+          'training.scanning' => 'Looking for LoRA models / condition vectors',
           'training.scanningHint' =>
             'Files are only read; the project is not changed.',
-          'training.empty' => 'No training results found',
-          'training.emptyHint' => 'LoRAs of Irodori-TTS and Qwen3-TTS, and LoRAs and condition vectors of IndexTTS are supported. Make sure the folder is the one your training was saved in. Complete fine-tuned models are not supported.',
+          'training.empty' => 'No LoRA models or condition vectors found',
+          'training.emptyHint' => 'LoRAs of Irodori-TTS and Qwen3-TTS, and LoRAs and condition vectors of IndexTTS are supported. Complete fine-tuned models are not. Choose the output folder of your training.',
           'training.chooseAgain' => 'Choose another folder',
           'training.unreadable' =>
             ({required num n}) =>
@@ -3369,116 +3303,108 @@ extension on Translations {
                   one: '${n} folder could not be opened and was skipped',
                   other: '${n} folders could not be opened and were skipped',
                 ),
-          'training.hint' => 'Select the voices to import. You can take several from one training and compare them afterwards.',
+          'training.hint' =>
+            'You can select several and compare them after importing.',
           'training.importSelected' => ({required Object n}) => 'Import ${n}',
           'training.finalStage' => 'final',
-          'training.saved' => 'saved voice',
+          'training.saved' => 'saved version',
           'training.best' => 'best',
           'training.bestStep' => ({required Object n}) => 'best, step ${n}',
           'training.step' => ({required Object n}) => 'step ${n}',
           'training.epoch' => ({required Object n}) => 'epoch ${n}',
-          'training.kindVoice' => 'voice (LoRA)',
-          'training.kindSpeaker' => 'speaker profile',
-          'training.kindCondition' => 'voice (condition vector)',
+          'training.kindVoice' => 'LoRA model',
+          'training.kindSpeaker' => 'speaker embedding',
+          'training.kindCondition' => 'condition vector',
           'training.base' => 'Base model',
-          'training.baseQuestion' => 'Which model was it trained on?',
-          'training.baseUnknown' => 'The files do not say which model it was trained on; please choose it',
+          'training.baseQuestion' => 'Base model used for training',
+          'training.baseUnknown' => 'The files do not say which base model was used for training. Choose it.',
           'training.chooseBase' => 'Choose base model',
           'training.evidenceConfig' => 'from the training configuration',
-          'training.evidenceRecord' => 'from the voice\'s record',
+          'training.evidenceRecord' => 'from the record saved with it',
           'training.evidenceTensors' => 'from the structure of the weights',
           'training.evidenceUser' => 'chosen by you',
-          'training.stateImported' => 'Already in the voice library',
+          'training.stateImported' => 'Already imported',
           'training.adjust' => 'Adjust',
           'training.adjustTitle' => ({
             required Object name,
           }) => 'Adjust “${name}”',
           'training.name' => 'Name',
-          'training.strength' => 'Voice strength',
-          'training.strengthHelp' => 'Raise it when the voice is not close enough, lower it when speech is unclear or distorted. You can change it later on the Speak page.',
+          'training.strength' => 'LoRA scale',
+          'training.strengthHelp' => 'Raise it for a closer match, lower it when speech is unclear or distorted.',
           'training.done' => 'Done',
           'training.export' => 'Export with the project\'s environment',
           'training.exportTitle' => ({
             required Object name,
           }) => 'Export “${name}”',
           'training.exportAdapter' => 'Its weights are in PyTorch format, so the Python environment used for training is needed once to convert them.',
-          'training.exportSpeaker' => 'It lacks the speaker\'s voice, which is computed again from the recording used for training.',
+          'training.exportSpeaker' => 'It lacks the speaker embedding, which is computed again from the audio used for training.',
           'training.exportPromise' => 'TTS Studio runs its own script. It installs nothing and does not change the training project.',
           'training.python' => 'Python environment',
           'training.pythonNone' =>
             'None found in the folder; choose python.exe',
-          'training.choosePython' => 'Choose python.exe…',
+          'training.choosePython' => 'Choose python.exe',
           'training.pythonChecking' => 'Checking this environment',
           'training.baseFolder' =>
             'Folder of the original Qwen3-TTS Base model',
           'training.baseFolderHelp' => 'The one used for training, with config.json and model.safetensors.',
-          'training.audio' => 'Recording used for training',
-          'training.audioHelp' => 'Another recording changes the voice.',
+          'training.audio' => 'Audio used for training',
+          'training.audioHelp' =>
+            'Other audio gives a different speaker embedding.',
           'training.notChosen' => 'Not chosen',
           'training.startExport' => 'Export',
           'training.exporting' => 'Exporting; this can take a minute or two',
           'training.exported' => 'Exported and ready to import',
-          'training.hintSingle' => 'The final version is selected. Import it, or select more to compare them afterwards.',
+          'training.hintSingle' => 'The final version is selected. You can select several and compare them after importing.',
           'training.selectAll' => 'Select all',
           'training.selectNone' => 'Select none',
-          'guide.title' => 'Hear your first voice',
-          'guide.skip' => 'Skip',
+          'training.withConditionFolder' =>
+            'Import LoRA / condition vector folder',
+          'training.withConditionFile' =>
+            'Import LoRA / condition vector file (.zip / .safetensors)',
+          'guide.title' => 'Getting started',
+          'guide.skip' => 'Skip guide',
           'guide.tutorial' => 'Tutorial',
           'guide.tutorialChinese' => 'Tutorial (in Chinese)',
           'guide.tutorialHint' => 'Opens in the browser',
           'guide.reopen' => 'Getting started',
-          'guide.reopenHint' =>
-            'Open the three steps again: prepare a model, add a voice, listen',
           'guide.open' => 'Open',
-          'guide.stepModel' => 'Prepare a model',
-          'guide.stepVoice' => 'Add a voice',
+          'guide.stepModel' => 'Base model',
+          'guide.stepVoice' => 'LoRA model / Reference audio',
           'guide.stepListen' => 'Listen',
-          'guide.purpose' => 'What do you have?',
-          'guide.trained' => 'A voice I trained',
-          'guide.trainedHint' => 'A voice trained with other software (LoRA)',
-          'guide.recording' => 'Only a recording',
-          'guide.recordingHint' => 'Imitates the voice in it, no training needed. A phone recording works',
-          'guide.nothing' => 'No recording and no trained voice yet? Record 3 to 15 seconds of one person speaking clearly on your phone, copy it to this computer and come back.',
-          'guide.modelTrained' => 'Which model was it trained on?',
-          'guide.modelRecording' => 'Choose a model',
-          'guide.modelUnknown' => 'Not sure? Choose the training folder first; TTS Studio reads it from the files where it can.',
-          'guide.identify' => 'Read it from the training folder',
+          'guide.trained' => 'LoRA model',
+          'guide.recording' => 'Reference audio (zero-shot)',
+          'guide.modelUnknown' =>
+            'A LoRA model only works with the base model it was trained on.',
+          'guide.identify' => 'Read the base model from a LoRA folder',
           'guide.recommended' => 'Recommended',
-          'guide.emotion' => 'Separate control of the emotion',
+          'guide.emotion' => 'Separate emotion control',
           'guide.noDownload' => ({
             required Object name,
           }) => '${name} cannot be downloaded here yet. Choose a GGUF file you have.',
-          'guide.voiceTrained' => 'Choose the folder of your training project and tick the voice to use.',
-          'guide.voiceChosen' => 'Voice to use',
-          'guide.importVoice' => 'From a training project…',
-          'guide.importFile' => 'From a file…',
           'guide.choose' => 'Choose',
-          'guide.noneYet' => 'Nothing added yet',
-          'guide.reference' => 'Recording',
-          'guide.referenceHint' => 'Choose 3 to 15 seconds of one person speaking clearly. Phone recordings, MP3 and WAV all work, and you can drop the file into the window.',
-          'guide.indexReference' =>
-            'IndexTTS needs a recording even with a trained voice.',
-          'guide.addReference' => 'Choose a recording…',
+          'guide.noneYet' => 'not added',
+          'guide.reference' => 'Reference audio',
+          'guide.referenceHint' => '3–15 s, one speaker',
+          'guide.indexReference' => 'IndexTTS still needs reference audio with a LoRA or condition vector',
           'guide.text' => 'What to say',
           'guide.listen' => 'Generate and listen',
           'guide.listenHint' =>
             'The first time loads the model, which can take a few minutes.',
           'guide.generating' => 'Generating',
-          'guide.success' => 'It works! From now on, type any text on the Synthesis page to hear it.',
-          'guide.finish' => 'Start using it',
+          'guide.success' =>
+            'Generated. From now on, enter text on the Synthesis page.',
+          'guide.finish' => 'Done',
           'guide.needModel' => 'Finish step 1 first',
           'guide.needVoice' => 'Finish step 2 first',
-          'guide.engineMissing' => 'Program files are incomplete: the speech engine for it is missing. Extract the package again.',
+          'guide.engineMissing' => 'Program files are incomplete: the engine for it is missing. Extract the package again.',
           'guide.sampleZh' => '你好，很高兴认识你。今天天气不错，我们一起出去走走吧。',
           'guide.sampleJa' => 'こんにちは。今日はとてもいい天気ですね。一緒に散歩に行きましょう。',
           'guide.sampleEn' => 'Hello, nice to meet you. The weather is lovely today, so let\'s go for a walk.',
           'guide.change' => 'Change',
           'guide.next' => 'Next',
-          'guide.usingVoice' => ({
-            required Object name,
-          }) => 'Using “${name}”. You can change it above.',
+          'guide.usingVoice' => ({required Object name}) => 'Using “${name}”',
           'guide.regenerate' => 'Generate again',
-          'guide.lighter' => 'Uses less GPU memory, for modest computers',
+          'guide.lighter' => 'Uses less GPU memory',
           'guide.stepDone' => ({
             required Object step,
             required Object value,
@@ -3486,7 +3412,9 @@ extension on Translations {
           'guide.voiceAndRecording' => ({
             required Object voice,
             required Object recording,
-          }) => '${voice}, recording “${recording}”',
+          }) => '${voice} + ${recording}',
+          'guide.trainedOrCondition' => 'LoRA model / Condition vector',
+          'guide.languages' => ({required Object n}) => '${n} languages',
           'history.searchPlaceholder' => 'Search text or engine',
           'history.source' => 'Source',
           'history.all' => 'All',
@@ -3524,7 +3452,7 @@ extension on Translations {
           'history.waveform' => 'Waveform',
           'history.hideDetails' => 'Hide details',
           'history.details' => 'Details',
-          'history.saveRecording' => 'Save as recording',
+          'history.saveRecording' => 'Save as reference audio',
           'history.openFolder' => 'Open folder',
           'history.copyJson' => 'Copy JSON',
           'history.jsonCopied' => 'JSON copied',
@@ -3537,16 +3465,13 @@ extension on Translations {
           'history.fields.warning' => 'Engine message',
           'history.fields.chunks' => 'Parts',
           'jianying.title' => 'Jianying dubbing',
-          'jianying.intro' => 'Jianying\'s text to speech uses the local engine instead. Pick any of its voices: the settings below decide the actual voice and parameters.',
-          'jianying.stepGateway' => 'Service running',
-          'jianying.stepEngine' => 'Voice engine ready',
-          _ => null,
-        } ??
-        switch (path) {
+          'jianying.intro' => 'Jianying\'s text to speech uses the local engine with the settings below, whichever of its voices you pick.',
+          'jianying.stepGateway' => 'Gateway running',
+          'jianying.stepEngine' => 'Engine ready',
           'jianying.stepInjected' => 'Jianying injected',
           'jianying.interface' => 'Endpoints',
-          'jianying.stopGateway' => 'Stop service',
-          'jianying.startGateway' => 'Start service',
+          'jianying.stopGateway' => 'Stop gateway',
+          'jianying.startGateway' => 'Start gateway',
           'jianying.injected' => 'Injected',
           'jianying.injecting' => 'Injecting',
           'jianying.unresponsive' => 'Not responding',
@@ -3556,9 +3481,11 @@ extension on Translations {
           'jianying.port' => 'Gateway port',
           'jianying.reinject' => 'Inject again',
           'jianying.inject' => 'Inject into Jianying',
-          'jianying.voiceEngine' => 'Voice engine',
+          _ => null,
+        } ??
+        switch (path) {
+          'jianying.voiceEngine' => 'Engine',
           'jianying.saveHistory' => 'Save to history',
-          'jianying.saveHistoryHint' => 'Audio made for Jianying is also recorded on the History page, so you can replay and reuse it.',
           'jianying.chooseEngine' => 'Choose an engine first.',
           'jianying.engineRequired' => 'Parameters can be edited once the engine is ready. While it is not running, Jianying tasks fail unless “Start on request” is on for it on the Engines page.',
           'jianying.voiceSettings' => 'Dubbing settings',
@@ -3568,7 +3495,7 @@ extension on Translations {
           'jianying.defaultsApplied' => 'Default parameters restored',
           'jianying.failed' => 'Jianying could not be connected. Close it, open it again and choose “Inject”.',
           'settings.appearance' => 'Appearance',
-          'settings.gateway' => 'For other software',
+          'settings.gateway' => 'Gateway',
           'settings.engines' => 'Engines',
           'settings.directories' => 'Folders',
           'settings.title' => 'Settings',
@@ -3617,15 +3544,16 @@ extension on Translations {
           'settings.saturation' => 'Saturation',
           'settings.brightness' => 'Brightness',
           'settings.restartToApply' =>
-            'Saved. Applies after the service restarts.',
+            'Saved. Applies after the gateway restarts.',
           'settings.restartNow' => 'Restart now',
-          'settings.gatewayFooter' => 'Changes apply after this service restarts. With “LAN”, other devices on your network can use it too.',
+          'settings.gatewayFooter' => 'Changes apply after the gateway restarts. With “LAN”, other devices on your network can access it too.',
           'settings.listenAddress' => 'Listen address',
           'settings.localOnly' => 'This PC (127.0.0.1)',
           'settings.lan' => 'LAN (0.0.0.0)',
           'settings.port' => 'Port',
           'settings.gatewayAutoStart' => 'Start with TTS Studio',
-          'settings.gatewayHint' => 'Other software can generate speech through this address (HTTP, POST /tts). Jianying uses it too. You can ignore it if you do not need it.',
+          'settings.gatewayHint' =>
+            'HTTP endpoint: POST /tts. Jianying dubbing uses the gateway too.',
           'settings.status' => 'Status',
           'settings.copyAddress' => 'Copy address',
           'settings.addressCopied' => 'Address copied',
@@ -3638,9 +3566,7 @@ extension on Translations {
           }) => 'Relative paths start from the program folder: ${dir}',
           'settings.outputDir' => 'Audio output folder',
           'settings.outputDirHelp' => 'Each result is saved as a WAV file with a JSON record of the same name.',
-          'settings.assetDir' => 'Voice library folder',
-          'settings.assetDirHelp' =>
-            'Voices and recordings are kept here, one subfolder each.',
+          'settings.assetDir' => 'LoRA / reference audio folder',
           'settings.engineDirs' => 'Engine folders',
           'settings.engineDirsHelp' => 'Subfolders containing engine.json are picked up. Separate several folders with semicolons.',
           'settings.settingsFile' => 'Settings file',

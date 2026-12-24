@@ -411,6 +411,29 @@ Future<Map<String, Object?>> _screenshot(Map<String, Object?> request) async {
   }
 }
 
+/// Shows the app at another text size than Windows is set to. The app starts
+/// over in the same window when this is first used.
+void _scaleText(double scale) {
+  final binding = WidgetsBinding.instance;
+  final view = (binding.rootElement!.widget as RootWidget).child! as View;
+  final child = view.child;
+  binding.attachRootWidget(
+    View(
+      view: view.view,
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child is Builder
+              ? (child.build(context) as MediaQuery).child
+              : child,
+        ),
+      ),
+    ),
+  );
+}
+
 void main() {
   enableFlutterDriverExtension(
     enableTextEntryEmulation: false,
@@ -437,6 +460,10 @@ void main() {
           return jsonEncode({'queued': _picker.queue.length});
         case 'resize':
           return jsonEncode(await _resize(request));
+        case 'textScale':
+          _scaleText((request['value'] as num).toDouble());
+          await _frame();
+          return jsonEncode(_state());
         case 'unfocus':
           FocusManager.instance.primaryFocus?.unfocus();
           await _frame();

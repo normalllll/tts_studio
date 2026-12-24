@@ -374,7 +374,6 @@ class _VoiceSettingsState extends ConsumerState<_VoiceSettings> {
           spec: BoolParam({
             'key': 'save_history',
             'label': t.jianying.saveHistory,
-            'comment': t.jianying.saveHistoryHint,
           }),
           value: settings.jianyingSaveHistory,
           onChanged: (v) =>

@@ -20,8 +20,8 @@ import 'package:tts_studio/training/import_dialog.dart';
 /// The family filter's value for assets every engine accepts.
 const _shared = '';
 
-/// The asset library: what engines can be given as a voice, with import,
-/// preview and delete.
+/// The asset library: LoRA models, reference audio and what else an engine
+/// speaks with, with import, preview and delete.
 class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key});
 
@@ -30,6 +30,7 @@ class LibraryPage extends ConsumerStatefulWidget {
 }
 
 class _LibraryPageState extends ConsumerState<LibraryPage> {
+  /// Name of the only kind shown.
   String? _kind;
   String? _family;
 
@@ -57,18 +58,18 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final content = library.value;
     final all = content?.assets ?? const <AssetEntry>[];
     final entries = all
-        .where((a) => _kind == null || a.kind == _kind)
+        .where((a) => _kind == null || assetKindName(a) == _kind)
         .where((a) => _family == null || (a.family ?? _shared) == _family)
         .toList();
     final families = {_shared: t.common.shared, ...assetFamilies};
     final imports = [
       FrostMenuAction(
-        t.training.fromProject,
+        t.training.withConditionFolder,
         onSelected: () =>
             _import(() async => (await chooseTraining(context)).isNotEmpty),
       ),
       FrostMenuAction(
-        t.training.fromFile,
+        t.training.withConditionFile,
         onSelected: () => _import(
           () async => (await chooseTraining(context, file: true)).isNotEmpty,
         ),
@@ -85,18 +86,18 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       controls: [
         FrostToolbarItem.menu(
           label: t.library.type,
-          valueLabel: _kind == null ? t.library.allTypes : assetKinds[_kind],
+          valueLabel: _kind ?? t.library.allTypes,
           entries: [
             FrostMenuAction(
               t.library.allTypes,
               checked: _kind == null,
               onSelected: () => setState(() => _kind = null),
             ),
-            for (final MapEntry(:key, :value) in assetKinds.entries)
+            for (final kind in assetKinds.values.toSet())
               FrostMenuAction(
-                value,
-                checked: _kind == key,
-                onSelected: () => setState(() => _kind = key),
+                kind,
+                checked: _kind == kind,
+                onSelected: () => setState(() => _kind = kind),
               ),
           ],
         ),
@@ -179,19 +180,21 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                     else
                       // One section per type, in the type filter's order.
                       for (final (index, kind)
-                          in [
-                                ...assetKinds.keys,
-                                ...{for (final a in entries) a.kind}
-                                    .difference(assetKinds.keys.toSet()),
-                              ]
-                              .where((k) => entries.any((a) => a.kind == k))
+                          in {
+                                ...assetKinds.values,
+                                for (final a in entries) assetKindName(a),
+                              }
+                              .where(
+                                (k) =>
+                                    entries.any((a) => assetKindName(a) == k),
+                              )
                               .indexed) ...[
                         if (index > 0) const SizedBox(height: FrostGap.section),
                         FrostGroupedSection(
-                          header: assetKinds[kind] ?? kind,
+                          header: kind,
                           children: [
                             for (final asset in entries)
-                              if (asset.kind == kind)
+                              if (assetKindName(asset) == kind)
                                 _AssetRow(
                                   key: ValueKey(asset.id),
                                   asset: asset,
@@ -231,17 +234,11 @@ class _AssetRow extends ConsumerWidget {
 
   final AssetEntry asset;
 
-  String get _deleteLabel => asset.kind == 'reference'
-      ? t.library.deleteRecording
-      : t.library.deleteVoice;
-
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final confirmed = await showFrostConfirm(
       context: context,
-      title: _deleteLabel,
-      message: asset.kind == 'reference'
-          ? t.library.deleteRecordingMessage(name: asset.name)
-          : t.library.deleteVoiceMessage(name: asset.name),
+      title: t.library.deleteTitle(name: asset.name),
+      message: t.library.deleteMessage,
       confirmLabel: t.common.delete,
     );
     if (!confirmed) return;
@@ -277,7 +274,7 @@ class _AssetRow extends ConsumerWidget {
           ),
           FrostButton.icon(
             icon: icons.delete,
-            label: _deleteLabel,
+            label: t.common.delete,
             role: FrostButtonRole.destructive,
             onPressed: () => _delete(context, ref),
           ),

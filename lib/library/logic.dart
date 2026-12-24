@@ -46,15 +46,19 @@ class AssetLibraryContent extends _$AssetLibraryContent {
   }
 }
 
-/// Kinds in the order the type filter lists them.
+/// What a kind is called; kinds with the same name are listed together, in
+/// this order.
 Map<String, String> get assetKinds => {
-  'reference': t.library.kindReference,
-  'qwen3_voice': t.library.kindQwen3Voice,
-  'lora': t.library.kindIrodoriLora,
-  'speaker_embedding': t.library.kindSpeakerEmbedding,
+  'qwen3_voice': t.library.kindLora,
+  'lora': t.library.kindLora,
+  's2mel_lora': t.library.kindLora,
   'gpt_condition': t.library.kindGptCondition,
-  's2mel_lora': t.library.kindS2melLora,
+  'speaker_embedding': t.library.kindSpeakerEmbedding,
+  'reference': t.library.kindReference,
 };
+
+String assetKindName(core.AssetEntry asset) =>
+    assetKinds[asset.kind] ?? asset.kind;
 
 const assetFamilies = {
   'qwen3_tts': 'Qwen3-TTS',
@@ -91,7 +95,7 @@ List<core.AssetEntry> assetsFor(
 /// Type, engine family, base model and language, for the line under a name;
 /// without the type where a heading already names it.
 String assetSummary(core.AssetEntry asset, {bool kind = true}) => [
-  if (kind) assetKinds[asset.kind] ?? asset.kind,
+  if (kind) assetKindName(asset),
   if (asset.family case final family?)
     assetFamilies[family] ?? family
   else

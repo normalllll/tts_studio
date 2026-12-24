@@ -32,8 +32,8 @@ import 'package:tts_studio/training/import_dialog.dart';
 import 'package:tts_studio/training/voice.dart' show baseModelName;
 import 'package:tts_studio/ui/custom/setup_steps.dart';
 
-/// The way to the first spoken sentence, in three steps: a model, a voice,
-/// and listening. A step is done when what it needs is on the disk; it then
+/// The way to the first spoken sentence, in three steps: a base model, a LoRA
+/// model or reference audio, and listening. A step is done when what it needs is on the disk; it then
 /// folds to one line and the next one opens.
 class GuideView extends ConsumerStatefulWidget {
   const GuideView({super.key});
@@ -87,7 +87,8 @@ class _GuideViewState extends ConsumerState<GuideView> {
 
   void _imported(AssetEntry recording) {
     final guide = ref.read(guideProvider.notifier);
-    if (ref.read(guideProvider).purpose == null) {
+    final progress = ref.read(guideProgressProvider);
+    if (progress.zeroShot && !progress.needsReference) {
       guide.choosePurpose(GuidePurpose.recording);
     }
     guide.chooseReference(recording.id);
@@ -111,27 +112,36 @@ class _GuideViewState extends ConsumerState<GuideView> {
       });
     });
     final next = _current(progress);
+    final skip = ref.read(guideProvider.notifier).close;
     final current = _opened ?? next;
     final voice = progress.voice?.name, recording = progress.reference?.name;
     final steps = [
       (
         t.guide.stepModel,
         progress.model != null,
-        guide.base == null ? '' : baseModelName(guide.base!),
+        guide.base == null
+            ? null
+            : t.guide.stepDone(
+                step: t.guide.stepModel,
+                value: baseModelName(guide.base!),
+              ),
       ),
       (
         t.guide.stepVoice,
         progress.voiceDone,
         voice == null
-            ? recording ?? ''
-            : progress.needsReference
-            ? t.guide.voiceAndRecording(
-                voice: voice,
-                recording: recording ?? '',
-              )
-            : voice,
+            ? t.guide.stepDone(step: t.guide.reference, value: recording ?? '')
+            : t.guide.stepDone(
+                step: assetKindName(progress.voice!),
+                value: progress.needsReference
+                    ? t.guide.voiceAndRecording(
+                        voice: voice,
+                        recording: recording ?? '',
+                      )
+                    : voice,
+              ),
       ),
-      (t.guide.stepListen, _heard, ''),
+      (t.guide.stepListen, _heard, null),
     ];
     return RecordingDrop(
       destination: Destination.synthesis,
@@ -149,12 +159,13 @@ class _GuideViewState extends ConsumerState<GuideView> {
                 showsLabel: true,
                 onPressed: () => openInBrowser(tutorial.url),
               ),
-            FrostToolbarItem.action(
-              icon: FrostIconSet.of(context).close,
-              label: t.guide.skip,
-              showsLabel: true,
+            FrostToolbarItem.custom(
+              builder: (_) =>
+                  FrostButton.outlined(label: t.guide.skip, onPressed: skip),
+              minWidth: MediaQuery.textScalerOf(context).scale(100),
               priority: FrostToolbarPriority.high,
-              onPressed: ref.read(guideProvider.notifier).close,
+              plated: true,
+              overflowEntry: FrostMenuAction(t.guide.skip, onSelected: skip),
             ),
           ],
         ),
@@ -182,16 +193,14 @@ class _GuideViewState extends ConsumerState<GuideView> {
                                 _show(index);
                               },
                       ),
-                      for (final (index, (label, done, value))
+                      for (final (index, (label, done, summary))
                           in steps.indexed) ...[
                         const SizedBox(height: FrostGap.group),
                         KeyedSubtree(
                           key: _keys[index],
                           child: _Step(
                             title: '${index + 1}. $label',
-                            summary: done && value.isNotEmpty
-                                ? t.guide.stepDone(step: label, value: value)
-                                : null,
+                            summary: done ? summary : null,
                             open: index == current,
                             onOpen: index > next ? null : () => _open(index),
                             // The last step keeps its result while folded.
@@ -201,7 +210,7 @@ class _GuideViewState extends ConsumerState<GuideView> {
                                 progress: progress,
                                 onNext: done ? () => _open(null) : null,
                               ),
-                              1 => _VoiceStep(
+                              1 => _SpeakerStep(
                                 guide: guide,
                                 progress: progress,
                                 onNext: done ? () => _open(null) : null,
@@ -324,7 +333,7 @@ class _Next extends StatelessWidget {
         );
 }
 
-/// Lets the user pick trained voices and continues with the first of them.
+/// Lets the user pick LoRA models and continues with the first of them.
 Future<void> _importVoice(
   BuildContext context,
   WidgetRef ref, {
@@ -350,89 +359,65 @@ class _ModelStep extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(guideProvider.notifier);
-    final trained = guide.purpose == GuidePurpose.trained;
+    final models = ref.watch(modelsProvider).value ?? const <ModelEntry>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FrostText(t.guide.purpose, role: FrostTextRole.callout),
-        const SizedBox(height: FrostGap.related),
-        FrostPicker<GuidePurpose>.cards(
-          label: t.guide.purpose,
-          value: guide.purpose,
+        FrostPicker<String>.cards(
+          label: t.guide.stepModel,
+          value: guide.base,
           options: [
-            FrostPickerOption(
-              value: GuidePurpose.trained,
-              label: t.guide.trained,
-              subtitle: t.guide.trainedHint,
-            ),
-            FrostPickerOption(
-              value: GuidePurpose.recording,
-              label: t.guide.recording,
-              subtitle: t.guide.recordingHint,
-            ),
+            for (final base in baseModels())
+              FrostPickerOption(
+                value: base.id,
+                label: base.name,
+                subtitle: _facts(base.id, models),
+              ),
           ],
-          onChanged: controller.choosePurpose,
+          onChanged: controller.chooseBase,
         ),
-        if (guide.purpose == null) ...[
+        if (guide.base == null) ...[
           const SizedBox(height: FrostGap.group),
           FrostText(
-            t.guide.nothing,
+            t.guide.modelUnknown,
             role: FrostTextRole.footnote,
             tone: FrostTextTone.secondary,
           ),
-        ] else ...[
-          const SizedBox(height: FrostGap.section),
-          FrostText(
-            trained ? t.guide.modelTrained : t.guide.modelRecording,
-            role: FrostTextRole.callout,
-          ),
           const SizedBox(height: FrostGap.related),
-          FrostPicker<String>.cards(
-            label: trained ? t.guide.modelTrained : t.guide.modelRecording,
-            value: guide.base,
-            options: [
-              if (trained)
-                for (final base in baseModels())
-                  FrostPickerOption(value: base.id, label: base.name)
-              else
-                for (final (index, id) in recordingBases.indexed)
-                  FrostPickerOption(
-                    value: id,
-                    label: baseModelName(id),
-                    subtitle: switch (index) {
-                      0 => t.guide.recommended,
-                      1 => t.guide.lighter,
-                      _ => t.guide.emotion,
-                    },
-                  ),
-            ],
-            onChanged: controller.chooseBase,
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FrostButton.outlined(
+              label: t.guide.identify,
+              onPressed: () => _importVoice(context, ref),
+            ),
           ),
-          if (trained && guide.base == null) ...[
-            const SizedBox(height: FrostGap.group),
-            FrostText(
-              t.guide.modelUnknown,
-              role: FrostTextRole.footnote,
-              tone: FrostTextTone.secondary,
-            ),
-            const SizedBox(height: FrostGap.related),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FrostButton.outlined(
-                label: t.guide.identify,
-                onPressed: () => _importVoice(context, ref),
-              ),
-            ),
-          ],
-          if (guide.base case final base?) ...[
-            const SizedBox(height: FrostGap.group),
-            _Install(base: base, model: progress.model),
-          ],
+        ],
+        if (guide.base case final base?) ...[
+          const SizedBox(height: FrostGap.group),
+          _Install(base: base, model: progress.model),
         ],
         _Next(onNext: onNext),
       ],
     );
   }
+}
+
+/// What sets a base model apart from the others.
+String _facts(String base, List<ModelEntry> models) {
+  final languages =
+      models.where((m) => m.baseModel == base).firstOrNull?.languages ??
+      const <String>[];
+  return [
+    if (base == 'qwen3-tts-12hz-1.7b-base') t.guide.recommended,
+    if (base == 'qwen3-tts-12hz-0.6b-base') t.guide.lighter,
+    if (languages.length > 3)
+      t.guide.languages(n: languages.length)
+    else if (languages.isNotEmpty)
+      languages
+          .map((code) => assetLanguages[code] ?? code)
+          .join(t.common.listSeparator),
+    if (base.startsWith('index-tts')) t.guide.emotion,
+  ].join(' · ');
 }
 
 /// The download of a base model, or the way to a file the user has.
@@ -510,8 +495,8 @@ class _Install extends ConsumerWidget {
   }
 }
 
-class _VoiceStep extends ConsumerWidget {
-  const _VoiceStep({
+class _SpeakerStep extends ConsumerWidget {
+  const _SpeakerStep({
     required this.guide,
     required this.progress,
     required this.onNext,
@@ -534,8 +519,10 @@ class _VoiceStep extends ConsumerWidget {
     final assets =
         ref.watch(assetLibraryContentProvider).value?.assets ??
         const <AssetEntry>[];
-    final trained = guide.purpose == GuidePurpose.trained;
-    final voices = trainedVoices(assets, guide.base);
+    final trained = progress.purpose == GuidePurpose.trained;
+    // Only IndexTTS has condition vectors, imported from the same places.
+    final conditions = guide.base?.startsWith('index-tts') ?? false;
+    final lora = conditions ? t.guide.trainedOrCondition : t.guide.trained;
     final references = [
       for (final asset in assets)
         if (asset.kind == 'reference') asset,
@@ -543,16 +530,24 @@ class _VoiceStep extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        FrostPicker<GuidePurpose>.cards(
+          label: t.guide.stepVoice,
+          value: progress.purpose,
+          options: [
+            FrostPickerOption(value: GuidePurpose.trained, label: lora),
+            if (progress.zeroShot)
+              FrostPickerOption(
+                value: GuidePurpose.recording,
+                label: t.guide.recording,
+              ),
+          ],
+          onChanged: controller.choosePurpose,
+        ),
+        const SizedBox(height: FrostGap.group),
         if (trained) ...[
-          FrostText(
-            t.guide.voiceTrained,
-            role: FrostTextRole.callout,
-            tone: FrostTextTone.secondary,
-          ),
-          const SizedBox(height: FrostGap.group),
           _Choice(
-            label: t.guide.voiceChosen,
-            assets: voices,
+            label: lora,
+            assets: trainedVoices(assets, guide.base),
             value: progress.voice,
             onChanged: controller.chooseVoice,
           ),
@@ -560,26 +555,30 @@ class _VoiceStep extends ConsumerWidget {
           FrostWrap(
             children: [
               FrostButton.tinted(
-                label: t.guide.importVoice,
+                label: conditions
+                    ? t.training.withConditionFolder
+                    : t.training.fromProject,
                 onPressed: () => _importVoice(context, ref),
               ),
               FrostButton.outlined(
-                label: t.guide.importFile,
+                label: conditions
+                    ? t.training.withConditionFile
+                    : t.training.fromFile,
                 onPressed: () => _importVoice(context, ref, file: true),
               ),
             ],
           ),
         ],
         if (progress.needsReference) ...[
-          if (trained) const SizedBox(height: FrostGap.section),
-          FrostText(
-            trained
-                ? '${t.guide.indexReference} ${t.guide.referenceHint}'
-                : t.guide.referenceHint,
-            role: FrostTextRole.callout,
-            tone: FrostTextTone.secondary,
-          ),
-          const SizedBox(height: FrostGap.group),
+          if (trained) ...[
+            const SizedBox(height: FrostGap.section),
+            FrostText(
+              t.guide.indexReference,
+              role: FrostTextRole.callout,
+              tone: FrostTextTone.secondary,
+            ),
+            const SizedBox(height: FrostGap.related),
+          ],
           _Choice(
             label: t.guide.reference,
             assets: references,
@@ -587,13 +586,20 @@ class _VoiceStep extends ConsumerWidget {
             onChanged: (asset) => controller.chooseReference(asset.id),
           ),
           const SizedBox(height: FrostGap.related),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FrostButton.tinted(
-              label: t.guide.addReference,
-              icon: AppIcons.recording,
-              onPressed: () => _addReference(context, ref),
-            ),
+          FrostWrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FrostButton.tinted(
+                label: t.library.importReference,
+                icon: AppIcons.recording,
+                onPressed: () => _addReference(context, ref),
+              ),
+              FrostText(
+                t.guide.referenceHint,
+                role: FrostTextRole.footnote,
+                tone: FrostTextTone.secondary,
+              ),
+            ],
           ),
         ],
         _Next(onNext: onNext),

@@ -5,8 +5,8 @@
   "version": "0.1.0",
   "languages": ["zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it"],
   "description": {
-    "zh": "多语种语音合成（12Hz Base 模型）。支持训练出的音色和参考音频克隆。",
-    "en": "Multilingual speech synthesis (12Hz Base model). Supports trained voices and reference audio cloning."
+    "zh": "多语种语音合成（12Hz Base 模型）。支持 zero-shot 和 LoRA。",
+    "en": "Multilingual speech synthesis (12Hz Base model). Supports zero-shot and LoRA."
   },
   "launch": {
     "command": "${studio_dir}/bin/qwen3tts/qwen3tts.exe",
@@ -17,6 +17,7 @@
   "settings": [
     {
       "key": "base_model",
+      "advanced": true,
       "type": "file",
       "default": "models/qwen3-tts-12hz-1.7b-base.gguf",
       "required": true,
@@ -38,6 +39,7 @@
     },
     {
       "key": "weight_precision",
+      "advanced": true,
       "type": "enum",
       "default": "auto",
       "label": {"zh": "权重精度", "en": "Weight precision"},
@@ -52,6 +54,7 @@
     },
     {
       "key": "compute_precision",
+      "advanced": true,
       "type": "enum",
       "default": "f32",
       "label": {"zh": "计算精度", "en": "Compute precision"},
@@ -63,6 +66,7 @@
     },
     {
       "key": "tf32",
+      "advanced": true,
       "type": "bool",
       "default": false,
       "label": {"zh": "TF32", "en": "TF32"},
@@ -71,6 +75,7 @@
     },
     {
       "key": "threads",
+      "advanced": true,
       "type": "int",
       "default": 8,
       "min": 1,

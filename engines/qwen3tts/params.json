@@ -5,8 +5,8 @@
     {
       "key": "voice",
       "label": {
-        "zh": "音色",
-        "en": "Voice"
+        "zh": "LoRA / 参考音频",
+        "en": "LoRA / Reference audio"
       }
     },
     {
@@ -34,12 +34,12 @@
       "family": "qwen3_tts",
       "default": "",
       "label": {
-        "zh": "音色",
-        "en": "Voice"
+        "zh": "LoRA 模型",
+        "en": "LoRA model"
       },
       "comment": {
-        "zh": "训练出的音色包；不使用时按参考音频克隆。",
-        "en": "A trained voice; without one the reference audio is cloned."
+        "zh": "不使用时按参考音频合成（zero-shot）。",
+        "en": "Without one, speech follows the reference audio (zero-shot)."
       },
       "group": "voice"
     },
@@ -48,8 +48,12 @@
       "type": "bool",
       "default": false,
       "label": {
-        "zh": "语义参考（语气与节奏）",
-        "en": "Semantic reference (delivery and rhythm)"
+        "zh": "同时使用参考音频的语气和节奏",
+        "en": "Follow the delivery of reference audio"
+      },
+      "comment": {
+        "zh": "说话人来自 LoRA，语气和节奏来自参考音频。",
+        "en": "The speaker comes from the LoRA, the tone and rhythm from the reference audio."
       },
       "group": "voice",
       "visible_when": {
@@ -71,8 +75,8 @@
         "en": "Reference audio"
       },
       "comment": {
-        "zh": "建议 3–10 秒。搭配训练音色时须提供真实转写。建议用同角色录音，跨角色参考可能影响口音。",
-        "en": "Use 3–10 s. With a trained voice, supply the actual transcript. A different speaker may influence accent."
+        "zh": "3–15 秒，单人，最好与合成文本同一种语言。",
+        "en": "3–15 s, one speaker, ideally in the language of the text."
       },
       "group": "voice",
       "visible_when": {
@@ -97,8 +101,8 @@
         "en": "Reference text"
       },
       "comment": {
-        "zh": "参考资产优先使用自带转写。直接选择 WAV 时填写原话；仅 Base 可留空以克隆音色向量。",
-        "en": "Asset transcripts take priority. Transcribe a WAV literally; leave blank only for Base speaker-only cloning."
+        "zh": "与参考音频逐字一致，相似度更高。不用 LoRA 时可留空，合成其他语言时建议留空；与 LoRA 一起使用时必填。",
+        "en": "Word for word what the reference audio says, for a closer match. Optional without a LoRA, best left empty to synthesize another language, and required with a LoRA."
       },
       "group": "voice",
       "visible_when": {
@@ -112,10 +116,6 @@
         ]
       },
       "multiline": true,
-      "placeholder": {
-        "zh": "参考音频说的内容",
-        "en": "Transcript of the reference audio"
-      },
       "omit_when_hidden": true
     },
     {
@@ -126,13 +126,21 @@
         "zh": "语言",
         "en": "Language"
       },
-      "comment": {
-        "zh": "目标文本的语言。",
-        "en": "Language of the text."
-      },
       "group": "voice",
       "nullable": true,
-      "options": []
+      "options": [
+        {"value": null, "label": {"zh": "自动", "en": "Automatic"}},
+        {"value": "chinese", "label": {"zh": "中文", "en": "Chinese"}},
+        {"value": "english", "label": {"zh": "英语", "en": "English"}},
+        {"value": "japanese", "label": {"zh": "日语", "en": "Japanese"}},
+        {"value": "korean", "label": {"zh": "韩语", "en": "Korean"}},
+        {"value": "german", "label": {"zh": "德语", "en": "German"}},
+        {"value": "french", "label": {"zh": "法语", "en": "French"}},
+        {"value": "russian", "label": {"zh": "俄语", "en": "Russian"}},
+        {"value": "portuguese", "label": {"zh": "葡萄牙语", "en": "Portuguese"}},
+        {"value": "spanish", "label": {"zh": "西班牙语", "en": "Spanish"}},
+        {"value": "italian", "label": {"zh": "意大利语", "en": "Italian"}}
+      ]
     },
     {
       "key": "lora_scale",
@@ -143,8 +151,8 @@
         "en": "LoRA scale"
       },
       "comment": {
-        "zh": "只在选择了音色时生效；留空使用音色包的默认强度。",
-        "en": "Applies only with a voice; empty uses the voice package default."
+        "zh": "相似度不够时调高，发音不清或失真时调低。「自动」使用 LoRA 自带的强度。",
+        "en": "Raise it for a closer match, lower it when speech is unclear or distorted. Automatic uses the scale saved with the LoRA."
       },
       "group": "voice",
       "nullable": true,
@@ -167,8 +175,8 @@
         "en": "Seed"
       },
       "comment": {
-        "zh": "留空每次随机；固定后可复现结果。",
-        "en": "Empty for random; fix it to reproduce."
+        "zh": "留空时每次随机；固定后可复现结果。",
+        "en": "Empty for random; a fixed seed reproduces the result."
       },
       "group": "sampling",
       "nullable": true,

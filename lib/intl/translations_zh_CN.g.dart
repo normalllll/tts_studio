@@ -163,6 +163,8 @@ class _Translations$common$zh_CN extends Translations$common$en {
   @override
   String get listSeparator => '、';
   @override
+  String get colon => '：';
+  @override
   String get advanced => '高级';
   @override
   String get stop => '停止';
@@ -350,7 +352,7 @@ class _Translations$app$zh_CN extends Translations$app$en {
   @override
   String get engines => '引擎';
   @override
-  String get library => '声音库';
+  String get library => 'LoRA / 参考音频';
   @override
   String get jianying => '剪映';
   @override
@@ -364,13 +366,13 @@ class _Translations$app$zh_CN extends Translations$app$en {
   @override
   String startupFailed({required Object error}) => '启动失败：${error}';
   @override
-  String get gateway => '供其他软件调用的服务';
+  String get gateway => '本地网关';
   @override
   String engineFailed({required Object name}) => '「${name}」没有启动成功';
   @override
   String engineLoading({required Object name}) => '正在加载「${name}」';
   @override
-  String get gatewayFailed => '供其他软件调用的服务没有启动';
+  String get gatewayFailed => '本地网关没有启动';
 }
 
 // Path: logs
@@ -462,13 +464,13 @@ class _Translations$params$zh_CN extends Translations$params$en {
 
   // Translations
   @override
-  String get unsupportedReference => '当前引擎版本不支持让训练出的声音参考录音的语气';
+  String get unsupportedReference => '当前引擎版本不支持同时使用 LoRA 和参考音频';
   @override
   String incompatible({required Object fields}) => '这些设置已失效，请重新选择：${fields}';
   @override
   String get title => '参数';
   @override
-  String get refresh => '刷新参数和声音库';
+  String get refresh => '刷新参数、LoRA 和参考音频';
   @override
   String get refreshed => '参数列表已刷新';
   @override
@@ -520,11 +522,11 @@ class _Translations$params$zh_CN extends Translations$params$en {
   @override
   String get noAsset => '不使用';
   @override
-  String get notInLibrary => '不在声音库中';
+  String get notInLibrary => '未导入';
   @override
-  String get noReferences => '还没有录音。点旁边的麦克风按钮选一段。';
+  String get noReferences => '还没有参考音频，点旁边的按钮导入';
   @override
-  String get noAssets => '声音库里还没有这类声音。';
+  String get noAssets => '还没有导入';
   @override
   String get required => '必填';
   @override
@@ -536,7 +538,7 @@ class _Translations$params$zh_CN extends Translations$params$en {
   @override
   String get chooseAgain => '请重新选择';
   @override
-  String get chooseRecording => '选择录音…';
+  String get chooseRecording => '导入参考音频';
 }
 
 // Path: engines
@@ -621,11 +623,9 @@ class _Translations$engines$zh_CN extends Translations$engines$en {
   @override
   String get autoStart => '随 TTS Studio 启动';
   @override
-  String get autoStartHint => '打开软件时自动启动这个引擎。';
-  @override
   String get onDemand => '收到请求时启动';
   @override
-  String get onDemandHint => '其他软件需要配音而引擎没有运行时，自动启动它。已达到同时运行上限时请求失败，不会停止其他引擎。';
+  String get onDemandHint => '达到同时运行上限时请求失败，不会停止其他引擎。';
   @override
   String get log => '引擎日志';
   @override
@@ -647,17 +647,11 @@ class _Translations$library$zh_CN extends Translations$library$en {
 
   // Translations
   @override
-  String get kindReference => '录音';
+  String get kindReference => '参考音频';
   @override
-  String get kindQwen3Voice => 'Qwen3 声音';
+  String get kindSpeakerEmbedding => '说话人嵌入';
   @override
-  String get kindIrodoriLora => 'Irodori 声音';
-  @override
-  String get kindSpeakerEmbedding => '说话人特征';
-  @override
-  String get kindGptCondition => 'IndexTTS 声音（条件向量）';
-  @override
-  String get kindS2melLora => 'IndexTTS 声音（LoRA）';
+  String get kindGptCondition => '条件向量';
   @override
   String get unspecified => '自动';
   @override
@@ -681,9 +675,9 @@ class _Translations$library$zh_CN extends Translations$library$en {
   @override
   String get italian => '意大利语';
   @override
-  String get importReference => '录音（手机录音、MP3、WAV 等）…';
+  String get importReference => '导入参考音频';
   @override
-  String get importTitle => '导入录音';
+  String get importTitle => '导入参考音频';
   @override
   String get type => '类型';
   @override
@@ -691,17 +685,17 @@ class _Translations$library$zh_CN extends Translations$library$en {
   @override
   String get allEngines => '全部引擎';
   @override
-  String get openFolder => '打开声音库文件夹';
+  String get openFolder => '打开文件夹';
   @override
   String get import => '导入';
   @override
-  String readFailed({required Object error}) => '无法读取声音库。${error}';
+  String readFailed({required Object error}) => '无法读取 LoRA / 参考音频。${error}';
   @override
-  String get reading => '正在读取声音库';
+  String get reading => '正在读取 LoRA / 参考音频';
   @override
-  String get empty => '声音库还是空的';
+  String get empty => '还没有 LoRA 模型或参考音频';
   @override
-  String get emptyHint => '从训练项目导入声音，或加入一段录音。也可以把录音拖到这里。';
+  String get emptyHint => '点「导入」，或把音频文件拖到这里。';
   @override
   String unreadable({required num n}) =>
       (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
@@ -709,7 +703,7 @@ class _Translations$library$zh_CN extends Translations$library$en {
         other: '有 ${n} 个文件夹无法读取',
       );
   @override
-  String get noMatches => '没有符合筛选条件的声音或录音';
+  String get noMatches => '没有符合筛选条件的项';
   @override
   String deleted({required Object name}) => '已删除「${name}」';
   @override
@@ -719,44 +713,40 @@ class _Translations$library$zh_CN extends Translations$library$en {
   @override
   String get name => '名称';
   @override
-  String get referenceText => '录音里说的话';
+  String get referenceText => '参考文本';
   @override
-  String get referenceTextHelp => '照录音逐字填写，声音会更像。不填也能用；要让它说另一种语言时，建议不填。';
+  String get referenceTextHelp => '与参考音频逐字一致，可留空。合成其他语言时建议留空。';
   @override
   String get language => '语言';
   @override
   String get unreadableHint => '文件夹里的内容不完整，已跳过。详细原因在「日志」里。';
-  @override
-  String get deleteVoice => '删除声音';
-  @override
-  String get deleteRecording => '删除录音';
-  @override
-  String deleteVoiceMessage({required Object name}) =>
-      '从 TTS Studio 中删除「${name}」？只删除软件里的副本，训练文件夹里的原文件不受影响。';
-  @override
-  String deleteRecordingMessage({required Object name}) =>
-      '从 TTS Studio 中删除「${name}」？只删除软件里的副本，你选择的原文件不受影响。';
   @override
   String get nameRequired => '请填写名称';
   @override
   String recordingLength({required Object seconds}) => '时长 ${seconds} 秒';
   @override
   String recordingLong({required Object seconds, required Object kept}) =>
-      '这段录音 ${seconds} 秒，建议 3 到 15 秒。已先选取前 ${kept} 秒，可以改成别的一段再试听。';
+      '参考音频 ${seconds} 秒，建议 3–15 秒。已选取前 ${kept} 秒，可以改选其他部分。';
   @override
   String recordingShort({required Object seconds}) =>
-      '这段录音只有 ${seconds} 秒，建议 3 到 15 秒，太短会不够像。';
+      '参考音频只有 ${seconds} 秒，建议 3–15 秒。';
   @override
-  String get readingRecording => '正在读取录音';
+  String get readingRecording => '正在读取参考音频';
   @override
   String selectedLength({required Object seconds}) => '已选 ${seconds} 秒';
   @override
-  String get dropRecording => '松开鼠标，导入这段录音';
+  String get dropRecording => '松开鼠标，导入参考音频';
   @override
   String dropUnsupported({required Object formats}) =>
-      '不能用这个文件。请拖入一段录音，支持 ${formats}。';
+      '不能用这个文件。请拖入音频文件，支持 ${formats}。';
   @override
-  String get chooseAnother => '换一段录音…';
+  String get chooseAnother => '重新选择';
+  @override
+  String get kindLora => 'LoRA 模型';
+  @override
+  String deleteTitle({required Object name}) => '删除「${name}」？';
+  @override
+  String get deleteMessage => '只删除软件里的副本，原文件不受影响。';
 }
 
 // Path: models
@@ -770,8 +760,6 @@ class _Translations$models$zh_CN extends Translations$models$en {
   // Translations
   @override
   String get title => '模型';
-  @override
-  String get subtitle => '语音底模，下载后就能合成';
   @override
   String get reading => '正在检查模型';
   @override
@@ -852,9 +840,9 @@ class _Translations$models$zh_CN extends Translations$models$en {
   @override
   String get existing => '使用已有的模型文件';
   @override
-  String get existingHint => '自己下载或从别处复制来的 GGUF 文件也能用。';
+  String get existingHint => 'GGUF 格式';
   @override
-  String get chooseFile => '选择文件…';
+  String get chooseFile => '选择文件';
   @override
   String current({required Object name}) => '正在使用：${name}';
   @override
@@ -862,7 +850,7 @@ class _Translations$models$zh_CN extends Translations$models$en {
   @override
   String get useDownloaded => '改用下载版';
   @override
-  String get chooseExisting => '选择已有的模型文件…';
+  String get chooseExisting => '选择已有的模型文件';
   @override
   String userFile({required Object name}) => '${name}（你选择的文件）';
 }
@@ -926,7 +914,7 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
       '缺少文件 ${detail}。请选择训练软件保存的完整文件夹。';
   @override
   String missingSpeakerEmbedding({required Object detail}) =>
-      '缺少 ${detail}。这个文件记录了说话人的声音，少了它无法还原。可以用训练项目的环境重新提取。';
+      '缺少说话人嵌入：${detail}。可以用训练项目的环境重新提取。';
   @override
   String damagedFile({required Object detail}) =>
       '${detail} 已损坏或不完整。请换一个检查点，或重新复制。';
@@ -936,13 +924,13 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   @override
   String get fullModel => '这是完整微调的模型，目前不支持。请用 LoRA 方式训练后再导入。';
   @override
-  String get baseModelFolder => '这是原版底模，不是训练结果。请选择保存训练结果的文件夹。';
+  String get baseModelFolder => '这是底模，不是训练结果。请选择保存训练结果的文件夹。';
   @override
   String unsupportedVersion({required Object detail}) =>
       '它是用 ${detail} 训练的，本软件不支持这个版本。请在支持的模型上重新训练。';
   @override
   String unknownLora({required Object detail}) =>
-      '${detail} 不是本软件支持的声音。请确认选的是 Qwen3-TTS、IndexTTS 或 Irodori-TTS 的训练结果（LoRA）。';
+      '不支持的 LoRA 模型：${detail}。支持 Qwen3-TTS、IndexTTS 和 Irodori-TTS 的 LoRA。';
   @override
   String notTrainingResult({required Object detail}) =>
       '这里没有能识别的训练结果：${detail}。请选择训练软件保存结果的文件夹，或它的上级文件夹。';
@@ -956,7 +944,8 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   String invalidConfig({required Object detail}) =>
       '配置内容有问题：${detail}。请换一个检查点，或重新复制整个文件夹。';
   @override
-  String invalidScale({required Object detail}) => '声音强度要在 0 到 ${detail} 之间。';
+  String invalidScale({required Object detail}) =>
+      'LoRA 强度要在 0 到 ${detail} 之间。';
   @override
   String pytorchFormat({required Object detail}) =>
       '${detail} 是 PyTorch 格式，需要先用训练项目的环境导出。';
@@ -977,7 +966,7 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
       '这个文件夹不是 Qwen3-TTS 的原版 Base 模型：${detail}。请选择训练时用的 Base 模型文件夹。';
   @override
   String audioUnusable({required Object detail}) =>
-      '这段音频无法使用：${detail}。请选择训练时用的 WAV 录音。';
+      '这段音频无法使用：${detail}。请选择训练时用的 WAV 文件。';
   @override
   String exportFailed({required Object detail}) =>
       '导出失败：${detail}。请换一个 Python 环境重试；完整信息在 user/logs 文件夹中。';
@@ -997,10 +986,10 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
       '这张显卡不支持所选的精度（BF16 和 TF32 需要 RTX 30 系及以后的显卡）。可以恢复默认精度后再启动。';
   @override
   String voiceMismatch({required Object detail}) =>
-      '声音和底模不匹配：这个声音是用 ${detail} 训练的。请在「模型」页把引擎换成这个底模，或改选别的声音。';
+      '底模不匹配：所选的 LoRA、条件向量或说话人嵌入是用 ${detail} 训练的。请在「模型」页把引擎换成这个底模，或改选其他的。';
   @override
   String get voiceMismatchPlain =>
-      '声音和底模不匹配：这个声音是用另一种底模训练的。请在「模型」页换成对应的底模，或改选别的声音。';
+      '底模不匹配：所选的 LoRA、条件向量或说话人嵌入是用另一种底模训练的。请在「模型」页换成对应的底模，或改选其他的。';
   @override
   String portInUse({required Object detail}) =>
       '端口被占用：${detail} 正被其他程序使用，或被 Windows 保留。请换一个端口，或关闭那个程序后重试。';
@@ -1008,17 +997,17 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   String get other => '没有成功。请重试；如果还是这样，点左下角的「日志」查看详细信息。';
   @override
   String get engineMissing =>
-      '软件文件不完整，缺少语音引擎。可能被杀毒软件删除了。请重新解压安装包；如果还是这样，把软件文件夹加入杀毒软件的信任列表。';
+      '软件文件不完整，缺少引擎程序。可能被杀毒软件删除了。请重新解压安装包；如果还是这样，把软件文件夹加入杀毒软件的信任列表。';
   @override
-  String get engineExited => '语音引擎意外退出了。请重试；如果还是这样，先关闭其他占用显卡或内存的程序。详细信息在「日志」里。';
+  String get engineExited => '引擎意外退出了。请重试；如果还是这样，先关闭其他占用显卡或内存的程序。详细信息在「日志」里。';
   @override
-  String get engineTimeout => '语音引擎一直没有准备好。请重试；如果还是这样，先关闭其他占用显卡或内存的程序。';
+  String get engineTimeout => '引擎启动超时。请重试；如果还是这样，先关闭其他占用显卡或内存的程序。';
   @override
-  String get engineUnreachable => '连不上你填写的语音服务。请确认那个服务正在运行，再检查「引擎」页的服务地址。';
+  String get engineUnreachable => '连不上你填写的服务地址。请确认那个服务正在运行，再检查「引擎」页的服务地址。';
   @override
-  String get audioUnsupported => '打不开这种录音格式。请在录音软件里另存为 MP3、M4A 或 WAV，再选择一次。';
+  String get audioUnsupported => '不支持这种音频格式。请转换为 MP3、M4A 或 WAV 后重新选择。';
   @override
-  String get audioUnreadable => '这个文件无法读取，可能已损坏。请换一段录音。';
+  String get audioUnreadable => '这个文件无法读取，可能已损坏。请换一个音频文件。';
 }
 
 // Path: training
@@ -1031,24 +1020,24 @@ class _Translations$training$zh_CN extends Translations$training$en {
 
   // Translations
   @override
-  String get fromProject => '从训练项目导入…';
+  String get fromProject => '导入 LoRA 文件夹';
   @override
-  String get fromFile => '从文件导入（.zip、.safetensors）…';
+  String get fromFile => '导入 LoRA 文件（.zip / .safetensors）';
   @override
-  String get chooseProject => '选择训练项目或输出文件夹';
+  String get chooseProject => '选择 LoRA 文件夹';
   @override
-  String get chooseFile => '选择声音文件';
+  String get chooseFile => '选择 LoRA 文件';
   @override
-  String get title => '导入训练好的声音';
+  String get title => '导入 LoRA 模型 / 条件向量';
   @override
-  String get scanning => '正在查找训练结果';
+  String get scanning => '正在查找 LoRA 模型 / 条件向量';
   @override
   String get scanningHint => '只读取文件，不会改动原项目。';
   @override
-  String get empty => '没有找到训练结果';
+  String get empty => '没有找到 LoRA 模型或条件向量';
   @override
   String get emptyHint =>
-      '支持 Irodori-TTS、Qwen3-TTS 的 LoRA，以及 IndexTTS 的 LoRA 和条件向量。请确认选的是训练输出所在的文件夹；完整微调的模型不支持。';
+      '支持 Irodori-TTS、Qwen3-TTS 的 LoRA，以及 IndexTTS 的 LoRA 和条件向量；不支持完整微调的模型。请选择训练的输出文件夹。';
   @override
   String get chooseAgain => '换一个文件夹';
   @override
@@ -1058,13 +1047,13 @@ class _Translations$training$zh_CN extends Translations$training$en {
         other: '有 ${n} 个文件夹没有读取权限，已跳过',
       );
   @override
-  String get hint => '勾选要导入的声音。同一次训练可以多选几个，导入后试听比较。';
+  String get hint => '可以多选，导入后试听比较。';
   @override
   String importSelected({required Object n}) => '导入 ${n} 个';
   @override
   String get finalStage => '最终版';
   @override
-  String get saved => '已保存的声音';
+  String get saved => '已保存的版本';
   @override
   String get best => '最佳';
   @override
@@ -1074,29 +1063,29 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String epoch({required Object n}) => '第 ${n} 轮';
   @override
-  String get kindVoice => '声音（LoRA）';
+  String get kindVoice => 'LoRA 模型';
   @override
-  String get kindSpeaker => '说话人特征';
+  String get kindSpeaker => '说话人嵌入';
   @override
-  String get kindCondition => '声音（条件向量）';
+  String get kindCondition => '条件向量';
   @override
   String get base => '底模';
   @override
-  String get baseQuestion => '训练时用的是哪个模型？';
+  String get baseQuestion => '训练用的底模';
   @override
-  String get baseUnknown => '文件里没有写明训练时用的模型，需要你来选择';
+  String get baseUnknown => '文件里没有写明训练用的底模，请选择';
   @override
   String get chooseBase => '选择底模';
   @override
   String get evidenceConfig => '来自训练配置';
   @override
-  String get evidenceRecord => '来自声音的记录';
+  String get evidenceRecord => '来自文件附带的记录';
   @override
   String get evidenceTensors => '根据模型结构判断';
   @override
   String get evidenceUser => '由你选择';
   @override
-  String get stateImported => '已在声音库中';
+  String get stateImported => '已导入';
   @override
   String get adjust => '调整';
   @override
@@ -1104,9 +1093,9 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String get name => '名称';
   @override
-  String get strength => '声音强度';
+  String get strength => 'LoRA 强度';
   @override
-  String get strengthHelp => '声音不像时调高，发音不清或失真时调低。以后也能在合成页调整。';
+  String get strengthHelp => '相似度不够时调高，发音不清或失真时调低。';
   @override
   String get done => '完成';
   @override
@@ -1114,9 +1103,9 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String exportTitle({required Object name}) => '导出「${name}」';
   @override
-  String get exportAdapter => '它的权重是 PyTorch 格式，需要借用训练时的 Python 环境转换一次。';
+  String get exportAdapter => '它的权重是 PyTorch 格式，需要用训练时的 Python 环境转换一次。';
   @override
-  String get exportSpeaker => '它缺少说话人的声音特征，需要用训练时的录音重新提取。';
+  String get exportSpeaker => '它缺少说话人嵌入，需要用训练时的音频重新提取。';
   @override
   String get exportPromise => '运行的是 TTS Studio 自带的脚本，不会安装任何东西，也不会改动训练项目。';
   @override
@@ -1124,7 +1113,7 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String get pythonNone => '没有在文件夹里找到，请选择 python.exe';
   @override
-  String get choosePython => '选择 python.exe…';
+  String get choosePython => '选择 python.exe';
   @override
   String get pythonChecking => '正在检查这个环境';
   @override
@@ -1132,9 +1121,9 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String get baseFolderHelp => '训练时用的那个，里面有 config.json 和 model.safetensors。';
   @override
-  String get audio => '训练时用的录音';
+  String get audio => '训练时用的音频';
   @override
-  String get audioHelp => '换成别的录音，声音会变。';
+  String get audioHelp => '用其他音频会得到不同的说话人嵌入。';
   @override
   String get notChosen => '未选择';
   @override
@@ -1144,11 +1133,15 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String get exported => '导出完成，可以导入了';
   @override
-  String get hintSingle => '已选好最终版，直接导入即可；也可以多选几个，导入后试听比较。';
+  String get hintSingle => '已选中最终版。可以多选，导入后试听比较。';
   @override
   String get selectAll => '全选';
   @override
   String get selectNone => '全不选';
+  @override
+  String get withConditionFolder => '导入 LoRA / 条件向量文件夹';
+  @override
+  String get withConditionFile => '导入 LoRA / 条件向量文件（.zip / .safetensors）';
 }
 
 // Path: guide
@@ -1161,7 +1154,7 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
 
   // Translations
   @override
-  String get title => '第一次出声';
+  String get title => '首次使用引导';
   @override
   String get skip => '跳过引导';
   @override
@@ -1173,64 +1166,38 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get reopen => '首次使用引导';
   @override
-  String get reopenHint => '重新打开准备模型、添加声音和试听的三步引导';
-  @override
   String get open => '打开';
   @override
-  String get stepModel => '准备模型';
+  String get stepModel => '底模';
   @override
-  String get stepVoice => '添加声音';
+  String get stepVoice => 'LoRA 模型 / 参考音频';
   @override
   String get stepListen => '试听';
   @override
-  String get purpose => '你手上有什么？';
+  String get trained => 'LoRA 模型';
   @override
-  String get trained => '我有训练好的声音';
+  String get recording => '参考音频（zero-shot）';
   @override
-  String get trainedHint => '用别的软件训练出来的声音（LoRA）';
+  String get modelUnknown => 'LoRA 模型只能用于训练它的底模。';
   @override
-  String get recording => '我只有一段录音';
-  @override
-  String get recordingHint => '模仿录音里的声音，不用训练。手机录音就可以';
-  @override
-  String get nothing =>
-      '还没有录音，也没有训练好的声音？用手机录一段 3 到 15 秒、只有一个人说话的清晰录音，传到电脑上再回来继续。';
-  @override
-  String get modelTrained => '训练时用的是哪个模型？';
-  @override
-  String get modelRecording => '选择一个模型';
-  @override
-  String get modelUnknown => '不确定？先选择训练文件夹，软件会尽量从文件里读出来。';
-  @override
-  String get identify => '从训练文件夹识别';
+  String get identify => '从 LoRA 文件夹识别底模';
   @override
   String get recommended => '推荐';
   @override
-  String get emotion => '可以单独控制情感';
+  String get emotion => '可单独控制情感';
   @override
   String noDownload({required Object name}) =>
       '软件内暂时不能下载 ${name}，请选择你已有的 GGUF 文件。';
   @override
-  String get voiceTrained => '选择训练项目的文件夹，勾选要用的声音。';
-  @override
-  String get voiceChosen => '使用的声音';
-  @override
-  String get importVoice => '从训练项目导入…';
-  @override
-  String get importFile => '从文件导入…';
-  @override
   String get choose => '请选择';
   @override
-  String get noneYet => '还没有添加';
+  String get noneYet => '未添加';
   @override
-  String get reference => '录音';
+  String get reference => '参考音频';
   @override
-  String get referenceHint =>
-      '选一段 3 到 15 秒、只有一个人说话的清晰录音。手机录音、MP3、WAV 都可以，也可以直接拖进窗口。';
+  String get referenceHint => '3–15 秒，单人';
   @override
-  String get indexReference => 'IndexTTS 即使用了训练好的声音，也需要一段录音。';
-  @override
-  String get addReference => '选择录音…';
+  String get indexReference => 'IndexTTS 使用 LoRA 或条件向量时仍需参考音频';
   @override
   String get text => '要说的话';
   @override
@@ -1240,15 +1207,15 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get generating => '正在生成';
   @override
-  String get success => '成功了！以后在「合成」页输入文字就能生成。';
+  String get success => '生成成功。以后在「合成」页输入文字即可生成。';
   @override
-  String get finish => '开始使用';
+  String get finish => '完成';
   @override
   String get needModel => '先完成第 1 步';
   @override
   String get needVoice => '先完成第 2 步';
   @override
-  String get engineMissing => '软件文件不完整，缺少对应的语音引擎。请重新解压安装包。';
+  String get engineMissing => '软件文件不完整，缺少对应的引擎。请重新解压安装包。';
   @override
   String get sampleZh => '你好，很高兴认识你。今天天气不错，我们一起出去走走吧。';
   @override
@@ -1261,11 +1228,11 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get next => '下一步';
   @override
-  String usingVoice({required Object name}) => '正在使用「${name}」，可在上方更换。';
+  String usingVoice({required Object name}) => '正在使用「${name}」';
   @override
   String get regenerate => '再生成一次';
   @override
-  String get lighter => '占用更少显存，电脑配置一般时选它';
+  String get lighter => '显存占用更少';
   @override
   String stepDone({required Object step, required Object value}) =>
       '${step}：${value}';
@@ -1273,7 +1240,11 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   String voiceAndRecording({
     required Object voice,
     required Object recording,
-  }) => '${voice}，录音「${recording}」';
+  }) => '${voice} + ${recording}';
+  @override
+  String get trainedOrCondition => 'LoRA 模型 / 条件向量';
+  @override
+  String languages({required Object n}) => '${n} 种语言';
 }
 
 // Path: history
@@ -1334,7 +1305,7 @@ class _Translations$history$zh_CN extends Translations$history$en {
   @override
   String get details => '详情';
   @override
-  String get saveRecording => '存为录音';
+  String get saveRecording => '存为参考音频';
   @override
   String get openFolder => '打开文件夹';
   @override
@@ -1366,19 +1337,19 @@ class _Translations$jianying$zh_CN extends Translations$jianying$en {
   @override
   String get title => '剪映配音';
   @override
-  String get intro => '剪映「文本朗读」生成时改用本地引擎：任选一个朗读音色，实际的声音与参数由下方设置决定。';
+  String get intro => '剪映「文本朗读」改用本地引擎生成，使用下方的设置；在剪映里选哪个朗读音色都一样。';
   @override
-  String get stepGateway => '服务运行中';
+  String get stepGateway => '网关运行中';
   @override
-  String get stepEngine => '配音引擎就绪';
+  String get stepEngine => '引擎就绪';
   @override
   String get stepInjected => '剪映已注入';
   @override
   String get interface => '接口';
   @override
-  String get stopGateway => '停止服务';
+  String get stopGateway => '停止网关';
   @override
-  String get startGateway => '启动服务';
+  String get startGateway => '启动网关';
   @override
   String get injected => '已注入';
   @override
@@ -1398,11 +1369,9 @@ class _Translations$jianying$zh_CN extends Translations$jianying$en {
   @override
   String get inject => '注入剪映';
   @override
-  String get voiceEngine => '配音引擎';
+  String get voiceEngine => '引擎';
   @override
   String get saveHistory => '保存到历史';
-  @override
-  String get saveHistoryHint => '剪映生成的音频也记录到历史页，便于回听和复用。';
   @override
   String get chooseEngine => '先选择一个引擎。';
   @override
@@ -1433,7 +1402,7 @@ class _Translations$settings$zh_CN extends Translations$settings$en {
   @override
   String get appearance => '外观';
   @override
-  String get gateway => '供其他软件调用';
+  String get gateway => '网关';
   @override
   String get engines => '引擎';
   @override
@@ -1522,11 +1491,11 @@ class _Translations$settings$zh_CN extends Translations$settings$en {
   @override
   String get brightness => '亮度';
   @override
-  String get restartToApply => '已保存，重启服务后生效';
+  String get restartToApply => '已保存，重启网关后生效';
   @override
   String get restartNow => '立即重启';
   @override
-  String get gatewayFooter => '修改后要重启这项服务才生效。选「局域网」后，同一网络里的其他设备也能使用。';
+  String get gatewayFooter => '修改后要重启网关才生效。选「局域网」后，同一网络里的其他设备也能访问。';
   @override
   String get listenAddress => '监听地址';
   @override
@@ -1538,8 +1507,7 @@ class _Translations$settings$zh_CN extends Translations$settings$en {
   @override
   String get gatewayAutoStart => '随 TTS Studio 启动';
   @override
-  String get gatewayHint =>
-      '其他软件可以通过这个地址用 TTS Studio 生成语音（HTTP 接口 POST /tts），剪映也从这里走。不需要时可以不管它。';
+  String get gatewayHint => 'HTTP 接口：POST /tts。剪映配音也使用网关。';
   @override
   String get status => '当前状态';
   @override
@@ -1562,9 +1530,7 @@ class _Translations$settings$zh_CN extends Translations$settings$en {
   @override
   String get outputDirHelp => '每条生成结果保存为 WAV 和同名 JSON 记录。';
   @override
-  String get assetDir => '声音库文件夹';
-  @override
-  String get assetDirHelp => '声音和录音都保存在这里，每个一个子文件夹。';
+  String get assetDir => 'LoRA / 参考音频文件夹';
   @override
   String get engineDirs => '引擎目录';
   @override
@@ -1983,6 +1949,7 @@ extension on TranslationsZhCn {
             required Object error,
           }) => '刷新失败：${error}',
           'common.listSeparator' => '、',
+          'common.colon' => '：',
           'common.advanced' => '高级',
           'common.stop' => '停止',
           'common.more' => '更多',
@@ -2072,17 +2039,17 @@ extension on TranslationsZhCn {
                 PluralResolvers.cardinal('zh'))(n, other: '显示 ${n} 条回复'),
           'app.synthesis' => '合成',
           'app.engines' => '引擎',
-          'app.library' => '声音库',
+          'app.library' => 'LoRA / 参考音频',
           'app.jianying' => '剪映',
           'app.history' => '历史',
           'app.settings' => '设置',
           'app.logs' => '日志',
           'app.starting' => '正在启动',
           'app.startupFailed' => ({required Object error}) => '启动失败：${error}',
-          'app.gateway' => '供其他软件调用的服务',
+          'app.gateway' => '本地网关',
           'app.engineFailed' => ({required Object name}) => '「${name}」没有启动成功',
           'app.engineLoading' => ({required Object name}) => '正在加载「${name}」',
-          'app.gatewayFailed' => '供其他软件调用的服务没有启动',
+          'app.gatewayFailed' => '本地网关没有启动',
           'logs.source' => '日志来源',
           'logs.all' => '全部',
           'logs.engines' => '引擎',
@@ -2122,12 +2089,12 @@ extension on TranslationsZhCn {
             required Object seconds,
           }) => '正在加载模型，已用 ${seconds} 秒。第一次可能要几分钟。',
           'synthesis.allResults' => '查看全部',
-          'params.unsupportedReference' => '当前引擎版本不支持让训练出的声音参考录音的语气',
+          'params.unsupportedReference' => '当前引擎版本不支持同时使用 LoRA 和参考音频',
           'params.incompatible' => ({
             required Object fields,
           }) => '这些设置已失效，请重新选择：${fields}',
           'params.title' => '参数',
-          'params.refresh' => '刷新参数和声音库',
+          'params.refresh' => '刷新参数、LoRA 和参考音频',
           'params.refreshed' => '参数列表已刷新',
           'params.resetAll' => '恢复默认',
           'params.allReset' => '已全部恢复默认',
@@ -2159,15 +2126,15 @@ extension on TranslationsZhCn {
           'params.chooseFolder' => '选择文件夹',
           'params.chooseFile' => '选择文件',
           'params.noAsset' => '不使用',
-          'params.notInLibrary' => '不在声音库中',
-          'params.noReferences' => '还没有录音。点旁边的麦克风按钮选一段。',
-          'params.noAssets' => '声音库里还没有这类声音。',
+          'params.notInLibrary' => '未导入',
+          'params.noReferences' => '还没有参考音频，点旁边的按钮导入',
+          'params.noAssets' => '还没有导入',
           'params.required' => '必填',
           'params.tooSmall' => ({required Object min}) => '不能小于 ${min}',
           'params.tooLarge' => ({required Object max}) => '不能大于 ${max}',
           'params.notNumber' => '需要数字',
           'params.chooseAgain' => '请重新选择',
-          'params.chooseRecording' => '选择录音…',
+          'params.chooseRecording' => '导入参考音频',
           'engines.notStarted' => '未启动',
           'engines.starting' => '启动中',
           'engines.generating' => '生成中',
@@ -2209,10 +2176,8 @@ extension on TranslationsZhCn {
           'engines.externalHint' => '连接一个已经在运行、使用相同接口的服务。',
           'engines.serviceUrl' => '服务地址',
           'engines.autoStart' => '随 TTS Studio 启动',
-          'engines.autoStartHint' => '打开软件时自动启动这个引擎。',
           'engines.onDemand' => '收到请求时启动',
-          'engines.onDemandHint' =>
-            '其他软件需要配音而引擎没有运行时，自动启动它。已达到同时运行上限时请求失败，不会停止其他引擎。',
+          'engines.onDemandHint' => '达到同时运行上限时请求失败，不会停止其他引擎。',
           'engines.log' => '引擎日志',
           'engines.problem.title' => '引擎没有启动成功',
           'engines.problem.download' => '下载',
@@ -2228,12 +2193,9 @@ extension on TranslationsZhCn {
           'engines.problem.openFolder' => '打开软件文件夹',
           'engines.scanProblemsHint' => '它们缺少文件或内容有误，已跳过。详细原因在「日志」里。',
           'engines.runtimeInfo' => '运行信息',
-          'library.kindReference' => '录音',
-          'library.kindQwen3Voice' => 'Qwen3 声音',
-          'library.kindIrodoriLora' => 'Irodori 声音',
-          'library.kindSpeakerEmbedding' => '说话人特征',
-          'library.kindGptCondition' => 'IndexTTS 声音（条件向量）',
-          'library.kindS2melLora' => 'IndexTTS 声音（LoRA）',
+          'library.kindReference' => '参考音频',
+          'library.kindSpeakerEmbedding' => '说话人嵌入',
+          'library.kindGptCondition' => '条件向量',
           'library.unspecified' => '自动',
           'library.chinese' => '中文',
           'library.japanese' => '日语',
@@ -2245,40 +2207,32 @@ extension on TranslationsZhCn {
           'library.portuguese' => '葡萄牙语',
           'library.spanish' => '西班牙语',
           'library.italian' => '意大利语',
-          'library.importReference' => '录音（手机录音、MP3、WAV 等）…',
-          'library.importTitle' => '导入录音',
+          'library.importReference' => '导入参考音频',
+          'library.importTitle' => '导入参考音频',
           'library.type' => '类型',
           'library.allTypes' => '全部类型',
           'library.allEngines' => '全部引擎',
-          'library.openFolder' => '打开声音库文件夹',
+          'library.openFolder' => '打开文件夹',
           'library.import' => '导入',
           'library.readFailed' => ({
             required Object error,
-          }) => '无法读取声音库。${error}',
-          'library.reading' => '正在读取声音库',
-          'library.empty' => '声音库还是空的',
-          'library.emptyHint' => '从训练项目导入声音，或加入一段录音。也可以把录音拖到这里。',
+          }) => '无法读取 LoRA / 参考音频。${error}',
+          'library.reading' => '正在读取 LoRA / 参考音频',
+          'library.empty' => '还没有 LoRA 模型或参考音频',
+          'library.emptyHint' => '点「导入」，或把音频文件拖到这里。',
           'library.unreadable' =>
             ({required num n}) =>
                 (_root.$meta.cardinalResolver ??
                 PluralResolvers.cardinal('zh'))(n, other: '有 ${n} 个文件夹无法读取'),
-          'library.noMatches' => '没有符合筛选条件的声音或录音',
+          'library.noMatches' => '没有符合筛选条件的项',
           'library.deleted' => ({required Object name}) => '已删除「${name}」',
           'library.openInExplorer' => '在资源管理器中打开',
           'library.imported' => ({required Object name}) => '已导入「${name}」',
           'library.name' => '名称',
-          'library.referenceText' => '录音里说的话',
-          'library.referenceTextHelp' => '照录音逐字填写，声音会更像。不填也能用；要让它说另一种语言时，建议不填。',
+          'library.referenceText' => '参考文本',
+          'library.referenceTextHelp' => '与参考音频逐字一致，可留空。合成其他语言时建议留空。',
           'library.language' => '语言',
           'library.unreadableHint' => '文件夹里的内容不完整，已跳过。详细原因在「日志」里。',
-          'library.deleteVoice' => '删除声音',
-          'library.deleteRecording' => '删除录音',
-          'library.deleteVoiceMessage' => ({
-            required Object name,
-          }) => '从 TTS Studio 中删除「${name}」？只删除软件里的副本，训练文件夹里的原文件不受影响。',
-          'library.deleteRecordingMessage' => ({
-            required Object name,
-          }) => '从 TTS Studio 中删除「${name}」？只删除软件里的副本，你选择的原文件不受影响。',
           'library.nameRequired' => '请填写名称',
           'library.recordingLength' => ({
             required Object seconds,
@@ -2286,21 +2240,23 @@ extension on TranslationsZhCn {
           'library.recordingLong' => ({
             required Object seconds,
             required Object kept,
-          }) => '这段录音 ${seconds} 秒，建议 3 到 15 秒。已先选取前 ${kept} 秒，可以改成别的一段再试听。',
+          }) => '参考音频 ${seconds} 秒，建议 3–15 秒。已选取前 ${kept} 秒，可以改选其他部分。',
           'library.recordingShort' => ({
             required Object seconds,
-          }) => '这段录音只有 ${seconds} 秒，建议 3 到 15 秒，太短会不够像。',
-          'library.readingRecording' => '正在读取录音',
+          }) => '参考音频只有 ${seconds} 秒，建议 3–15 秒。',
+          'library.readingRecording' => '正在读取参考音频',
           'library.selectedLength' => ({
             required Object seconds,
           }) => '已选 ${seconds} 秒',
-          'library.dropRecording' => '松开鼠标，导入这段录音',
+          'library.dropRecording' => '松开鼠标，导入参考音频',
           'library.dropUnsupported' => ({
             required Object formats,
-          }) => '不能用这个文件。请拖入一段录音，支持 ${formats}。',
-          'library.chooseAnother' => '换一段录音…',
+          }) => '不能用这个文件。请拖入音频文件，支持 ${formats}。',
+          'library.chooseAnother' => '重新选择',
+          'library.kindLora' => 'LoRA 模型',
+          'library.deleteTitle' => ({required Object name}) => '删除「${name}」？',
+          'library.deleteMessage' => '只删除软件里的副本，原文件不受影响。',
           'models.title' => '模型',
-          'models.subtitle' => '语音底模，下载后就能合成',
           'models.reading' => '正在检查模型',
           'models.readFailed' => ({required Object error}) => '检查模型失败：${error}',
           'models.source' => '下载源',
@@ -2352,12 +2308,12 @@ extension on TranslationsZhCn {
           'models.damagedHint' => '请在文件夹中删除或移走它，再重新安装。',
           'models.showFile' => '打开所在文件夹',
           'models.existing' => '使用已有的模型文件',
-          'models.existingHint' => '自己下载或从别处复制来的 GGUF 文件也能用。',
-          'models.chooseFile' => '选择文件…',
+          'models.existingHint' => 'GGUF 格式',
+          'models.chooseFile' => '选择文件',
           'models.current' => ({required Object name}) => '正在使用：${name}',
           'models.yourFile' => '正在使用你选择的文件',
           'models.useDownloaded' => '改用下载版',
-          'models.chooseExisting' => '选择已有的模型文件…',
+          'models.chooseExisting' => '选择已有的模型文件',
           'models.userFile' => ({required Object name}) => '${name}（你选择的文件）',
           'problem.cancelled' => '已取消。',
           'problem.notFound' => ({
@@ -2407,7 +2363,7 @@ extension on TranslationsZhCn {
           }) => '缺少文件 ${detail}。请选择训练软件保存的完整文件夹。',
           'problem.missingSpeakerEmbedding' => ({
             required Object detail,
-          }) => '缺少 ${detail}。这个文件记录了说话人的声音，少了它无法还原。可以用训练项目的环境重新提取。',
+          }) => '缺少说话人嵌入：${detail}。可以用训练项目的环境重新提取。',
           'problem.damagedFile' => ({
             required Object detail,
           }) => '${detail} 已损坏或不完整。请换一个检查点，或重新复制。',
@@ -2415,13 +2371,13 @@ extension on TranslationsZhCn {
             required Object detail,
           }) => '这个检查点没有保存完整（${detail}），可能是训练中途断了。请选另一个。',
           'problem.fullModel' => '这是完整微调的模型，目前不支持。请用 LoRA 方式训练后再导入。',
-          'problem.baseModelFolder' => '这是原版底模，不是训练结果。请选择保存训练结果的文件夹。',
+          'problem.baseModelFolder' => '这是底模，不是训练结果。请选择保存训练结果的文件夹。',
           'problem.unsupportedVersion' => ({
             required Object detail,
           }) => '它是用 ${detail} 训练的，本软件不支持这个版本。请在支持的模型上重新训练。',
           'problem.unknownLora' => ({
             required Object detail,
-          }) => '${detail} 不是本软件支持的声音。请确认选的是 Qwen3-TTS、IndexTTS 或 Irodori-TTS 的训练结果（LoRA）。',
+          }) => '不支持的 LoRA 模型：${detail}。支持 Qwen3-TTS、IndexTTS 和 Irodori-TTS 的 LoRA。',
           'problem.notTrainingResult' => ({
             required Object detail,
           }) => '这里没有能识别的训练结果：${detail}。请选择训练软件保存结果的文件夹，或它的上级文件夹。',
@@ -2436,7 +2392,7 @@ extension on TranslationsZhCn {
           }) => '配置内容有问题：${detail}。请换一个检查点，或重新复制整个文件夹。',
           'problem.invalidScale' => ({
             required Object detail,
-          }) => '声音强度要在 0 到 ${detail} 之间。',
+          }) => 'LoRA 强度要在 0 到 ${detail} 之间。',
           'problem.pytorchFormat' => ({
             required Object detail,
           }) => '${detail} 是 PyTorch 格式，需要先用训练项目的环境导出。',
@@ -2457,7 +2413,7 @@ extension on TranslationsZhCn {
           }) => '这个文件夹不是 Qwen3-TTS 的原版 Base 模型：${detail}。请选择训练时用的 Base 模型文件夹。',
           'problem.audioUnusable' => ({
             required Object detail,
-          }) => '这段音频无法使用：${detail}。请选择训练时用的 WAV 录音。',
+          }) => '这段音频无法使用：${detail}。请选择训练时用的 WAV 文件。',
           'problem.exportFailed' => ({
             required Object detail,
           }) => '导出失败：${detail}。请换一个 Python 环境重试；完整信息在 user/logs 文件夹中。',
@@ -2473,32 +2429,31 @@ extension on TranslationsZhCn {
             '这张显卡不支持所选的精度（BF16 和 TF32 需要 RTX 30 系及以后的显卡）。可以恢复默认精度后再启动。',
           'problem.voiceMismatch' => ({
             required Object detail,
-          }) => '声音和底模不匹配：这个声音是用 ${detail} 训练的。请在「模型」页把引擎换成这个底模，或改选别的声音。',
+          }) => '底模不匹配：所选的 LoRA、条件向量或说话人嵌入是用 ${detail} 训练的。请在「模型」页把引擎换成这个底模，或改选其他的。',
           'problem.voiceMismatchPlain' =>
-            '声音和底模不匹配：这个声音是用另一种底模训练的。请在「模型」页换成对应的底模，或改选别的声音。',
+            '底模不匹配：所选的 LoRA、条件向量或说话人嵌入是用另一种底模训练的。请在「模型」页换成对应的底模，或改选其他的。',
           'problem.portInUse' => ({
             required Object detail,
           }) => '端口被占用：${detail} 正被其他程序使用，或被 Windows 保留。请换一个端口，或关闭那个程序后重试。',
           'problem.other' => '没有成功。请重试；如果还是这样，点左下角的「日志」查看详细信息。',
           'problem.engineMissing' =>
-            '软件文件不完整，缺少语音引擎。可能被杀毒软件删除了。请重新解压安装包；如果还是这样，把软件文件夹加入杀毒软件的信任列表。',
+            '软件文件不完整，缺少引擎程序。可能被杀毒软件删除了。请重新解压安装包；如果还是这样，把软件文件夹加入杀毒软件的信任列表。',
           'problem.engineExited' =>
-            '语音引擎意外退出了。请重试；如果还是这样，先关闭其他占用显卡或内存的程序。详细信息在「日志」里。',
-          'problem.engineTimeout' => '语音引擎一直没有准备好。请重试；如果还是这样，先关闭其他占用显卡或内存的程序。',
+            '引擎意外退出了。请重试；如果还是这样，先关闭其他占用显卡或内存的程序。详细信息在「日志」里。',
+          'problem.engineTimeout' => '引擎启动超时。请重试；如果还是这样，先关闭其他占用显卡或内存的程序。',
           'problem.engineUnreachable' =>
-            '连不上你填写的语音服务。请确认那个服务正在运行，再检查「引擎」页的服务地址。',
-          'problem.audioUnsupported' =>
-            '打不开这种录音格式。请在录音软件里另存为 MP3、M4A 或 WAV，再选择一次。',
-          'problem.audioUnreadable' => '这个文件无法读取，可能已损坏。请换一段录音。',
-          'training.fromProject' => '从训练项目导入…',
-          'training.fromFile' => '从文件导入（.zip、.safetensors）…',
-          'training.chooseProject' => '选择训练项目或输出文件夹',
-          'training.chooseFile' => '选择声音文件',
-          'training.title' => '导入训练好的声音',
-          'training.scanning' => '正在查找训练结果',
+            '连不上你填写的服务地址。请确认那个服务正在运行，再检查「引擎」页的服务地址。',
+          'problem.audioUnsupported' => '不支持这种音频格式。请转换为 MP3、M4A 或 WAV 后重新选择。',
+          'problem.audioUnreadable' => '这个文件无法读取，可能已损坏。请换一个音频文件。',
+          'training.fromProject' => '导入 LoRA 文件夹',
+          'training.fromFile' => '导入 LoRA 文件（.zip / .safetensors）',
+          'training.chooseProject' => '选择 LoRA 文件夹',
+          'training.chooseFile' => '选择 LoRA 文件',
+          'training.title' => '导入 LoRA 模型 / 条件向量',
+          'training.scanning' => '正在查找 LoRA 模型 / 条件向量',
           'training.scanningHint' => '只读取文件，不会改动原项目。',
-          'training.empty' => '没有找到训练结果',
-          'training.emptyHint' => '支持 Irodori-TTS、Qwen3-TTS 的 LoRA，以及 IndexTTS 的 LoRA 和条件向量。请确认选的是训练输出所在的文件夹；完整微调的模型不支持。',
+          'training.empty' => '没有找到 LoRA 模型或条件向量',
+          'training.emptyHint' => '支持 Irodori-TTS、Qwen3-TTS 的 LoRA，以及 IndexTTS 的 LoRA 和条件向量；不支持完整微调的模型。请选择训练的输出文件夹。',
           'training.chooseAgain' => '换一个文件夹',
           'training.unreadable' =>
             ({required num n}) =>
@@ -2507,112 +2462,98 @@ extension on TranslationsZhCn {
                   n,
                   other: '有 ${n} 个文件夹没有读取权限，已跳过',
                 ),
-          'training.hint' => '勾选要导入的声音。同一次训练可以多选几个，导入后试听比较。',
+          'training.hint' => '可以多选，导入后试听比较。',
           'training.importSelected' => ({required Object n}) => '导入 ${n} 个',
           'training.finalStage' => '最终版',
-          'training.saved' => '已保存的声音',
+          'training.saved' => '已保存的版本',
           'training.best' => '最佳',
           'training.bestStep' => ({required Object n}) => '最佳（第 ${n} 步）',
           'training.step' => ({required Object n}) => '第 ${n} 步',
           'training.epoch' => ({required Object n}) => '第 ${n} 轮',
-          'training.kindVoice' => '声音（LoRA）',
-          'training.kindSpeaker' => '说话人特征',
-          'training.kindCondition' => '声音（条件向量）',
+          'training.kindVoice' => 'LoRA 模型',
+          'training.kindSpeaker' => '说话人嵌入',
+          'training.kindCondition' => '条件向量',
           'training.base' => '底模',
-          'training.baseQuestion' => '训练时用的是哪个模型？',
-          'training.baseUnknown' => '文件里没有写明训练时用的模型，需要你来选择',
+          'training.baseQuestion' => '训练用的底模',
+          'training.baseUnknown' => '文件里没有写明训练用的底模，请选择',
           'training.chooseBase' => '选择底模',
           'training.evidenceConfig' => '来自训练配置',
-          'training.evidenceRecord' => '来自声音的记录',
+          'training.evidenceRecord' => '来自文件附带的记录',
           'training.evidenceTensors' => '根据模型结构判断',
           'training.evidenceUser' => '由你选择',
-          'training.stateImported' => '已在声音库中',
+          'training.stateImported' => '已导入',
           'training.adjust' => '调整',
           'training.adjustTitle' => ({required Object name}) => '调整「${name}」',
           'training.name' => '名称',
-          'training.strength' => '声音强度',
-          'training.strengthHelp' => '声音不像时调高，发音不清或失真时调低。以后也能在合成页调整。',
+          'training.strength' => 'LoRA 强度',
+          'training.strengthHelp' => '相似度不够时调高，发音不清或失真时调低。',
           'training.done' => '完成',
           'training.export' => '使用该项目的环境导出',
           'training.exportTitle' => ({required Object name}) => '导出「${name}」',
-          'training.exportAdapter' =>
-            '它的权重是 PyTorch 格式，需要借用训练时的 Python 环境转换一次。',
-          'training.exportSpeaker' => '它缺少说话人的声音特征，需要用训练时的录音重新提取。',
+          'training.exportAdapter' => '它的权重是 PyTorch 格式，需要用训练时的 Python 环境转换一次。',
+          'training.exportSpeaker' => '它缺少说话人嵌入，需要用训练时的音频重新提取。',
           'training.exportPromise' =>
             '运行的是 TTS Studio 自带的脚本，不会安装任何东西，也不会改动训练项目。',
           'training.python' => 'Python 环境',
           'training.pythonNone' => '没有在文件夹里找到，请选择 python.exe',
-          'training.choosePython' => '选择 python.exe…',
+          'training.choosePython' => '选择 python.exe',
           'training.pythonChecking' => '正在检查这个环境',
           'training.baseFolder' => 'Qwen3-TTS 原版 Base 模型文件夹',
           'training.baseFolderHelp' =>
             '训练时用的那个，里面有 config.json 和 model.safetensors。',
-          'training.audio' => '训练时用的录音',
-          'training.audioHelp' => '换成别的录音，声音会变。',
+          'training.audio' => '训练时用的音频',
+          'training.audioHelp' => '用其他音频会得到不同的说话人嵌入。',
           'training.notChosen' => '未选择',
           'training.startExport' => '开始导出',
           'training.exporting' => '正在导出，可能需要一两分钟',
           'training.exported' => '导出完成，可以导入了',
-          'training.hintSingle' => '已选好最终版，直接导入即可；也可以多选几个，导入后试听比较。',
+          'training.hintSingle' => '已选中最终版。可以多选，导入后试听比较。',
           'training.selectAll' => '全选',
           'training.selectNone' => '全不选',
-          'guide.title' => '第一次出声',
+          'training.withConditionFolder' => '导入 LoRA / 条件向量文件夹',
+          'training.withConditionFile' =>
+            '导入 LoRA / 条件向量文件（.zip / .safetensors）',
+          'guide.title' => '首次使用引导',
           'guide.skip' => '跳过引导',
           'guide.tutorial' => '使用教程',
           'guide.tutorialChinese' => '使用教程',
           'guide.tutorialHint' => '在浏览器中打开',
           'guide.reopen' => '首次使用引导',
-          'guide.reopenHint' => '重新打开准备模型、添加声音和试听的三步引导',
           'guide.open' => '打开',
-          'guide.stepModel' => '准备模型',
-          'guide.stepVoice' => '添加声音',
+          'guide.stepModel' => '底模',
+          'guide.stepVoice' => 'LoRA 模型 / 参考音频',
           'guide.stepListen' => '试听',
-          'guide.purpose' => '你手上有什么？',
-          'guide.trained' => '我有训练好的声音',
-          'guide.trainedHint' => '用别的软件训练出来的声音（LoRA）',
-          'guide.recording' => '我只有一段录音',
-          'guide.recordingHint' => '模仿录音里的声音，不用训练。手机录音就可以',
-          'guide.nothing' =>
-            '还没有录音，也没有训练好的声音？用手机录一段 3 到 15 秒、只有一个人说话的清晰录音，传到电脑上再回来继续。',
-          'guide.modelTrained' => '训练时用的是哪个模型？',
-          'guide.modelRecording' => '选择一个模型',
-          'guide.modelUnknown' => '不确定？先选择训练文件夹，软件会尽量从文件里读出来。',
-          'guide.identify' => '从训练文件夹识别',
+          'guide.trained' => 'LoRA 模型',
+          'guide.recording' => '参考音频（zero-shot）',
+          'guide.modelUnknown' => 'LoRA 模型只能用于训练它的底模。',
+          'guide.identify' => '从 LoRA 文件夹识别底模',
           'guide.recommended' => '推荐',
-          'guide.emotion' => '可以单独控制情感',
+          'guide.emotion' => '可单独控制情感',
           'guide.noDownload' => ({
             required Object name,
           }) => '软件内暂时不能下载 ${name}，请选择你已有的 GGUF 文件。',
-          'guide.voiceTrained' => '选择训练项目的文件夹，勾选要用的声音。',
-          'guide.voiceChosen' => '使用的声音',
-          'guide.importVoice' => '从训练项目导入…',
-          'guide.importFile' => '从文件导入…',
           'guide.choose' => '请选择',
-          'guide.noneYet' => '还没有添加',
-          'guide.reference' => '录音',
-          'guide.referenceHint' =>
-            '选一段 3 到 15 秒、只有一个人说话的清晰录音。手机录音、MP3、WAV 都可以，也可以直接拖进窗口。',
-          'guide.indexReference' => 'IndexTTS 即使用了训练好的声音，也需要一段录音。',
-          'guide.addReference' => '选择录音…',
+          'guide.noneYet' => '未添加',
+          'guide.reference' => '参考音频',
+          'guide.referenceHint' => '3–15 秒，单人',
+          'guide.indexReference' => 'IndexTTS 使用 LoRA 或条件向量时仍需参考音频',
           'guide.text' => '要说的话',
           'guide.listen' => '生成并试听',
           'guide.listenHint' => '第一次要加载模型，可能要几分钟。',
           'guide.generating' => '正在生成',
-          'guide.success' => '成功了！以后在「合成」页输入文字就能生成。',
-          'guide.finish' => '开始使用',
+          'guide.success' => '生成成功。以后在「合成」页输入文字即可生成。',
+          'guide.finish' => '完成',
           'guide.needModel' => '先完成第 1 步',
           'guide.needVoice' => '先完成第 2 步',
-          'guide.engineMissing' => '软件文件不完整，缺少对应的语音引擎。请重新解压安装包。',
+          'guide.engineMissing' => '软件文件不完整，缺少对应的引擎。请重新解压安装包。',
           'guide.sampleZh' => '你好，很高兴认识你。今天天气不错，我们一起出去走走吧。',
           'guide.sampleJa' => 'こんにちは。今日はとてもいい天気ですね。一緒に散歩に行きましょう。',
           'guide.sampleEn' => 'Hello, nice to meet you. The weather is lovely today, so let\'s go for a walk.',
           'guide.change' => '更改',
           'guide.next' => '下一步',
-          'guide.usingVoice' => ({
-            required Object name,
-          }) => '正在使用「${name}」，可在上方更换。',
+          'guide.usingVoice' => ({required Object name}) => '正在使用「${name}」',
           'guide.regenerate' => '再生成一次',
-          'guide.lighter' => '占用更少显存，电脑配置一般时选它',
+          'guide.lighter' => '显存占用更少',
           'guide.stepDone' => ({
             required Object step,
             required Object value,
@@ -2620,7 +2561,9 @@ extension on TranslationsZhCn {
           'guide.voiceAndRecording' => ({
             required Object voice,
             required Object recording,
-          }) => '${voice}，录音「${recording}」',
+          }) => '${voice} + ${recording}',
+          'guide.trainedOrCondition' => 'LoRA 模型 / 条件向量',
+          'guide.languages' => ({required Object n}) => '${n} 种语言',
           'history.searchPlaceholder' => '搜索文本或引擎',
           'history.source' => '来源',
           'history.all' => '全部',
@@ -2655,7 +2598,7 @@ extension on TranslationsZhCn {
           'history.waveform' => '波形',
           'history.hideDetails' => '收起详情',
           'history.details' => '详情',
-          'history.saveRecording' => '存为录音',
+          'history.saveRecording' => '存为参考音频',
           'history.openFolder' => '打开文件夹',
           'history.copyJson' => '复制 JSON',
           'history.jsonCopied' => '已复制 JSON',
@@ -2668,16 +2611,13 @@ extension on TranslationsZhCn {
           'history.fields.warning' => '引擎提示',
           'history.fields.chunks' => '分段数',
           'jianying.title' => '剪映配音',
-          'jianying.intro' => '剪映「文本朗读」生成时改用本地引擎：任选一个朗读音色，实际的声音与参数由下方设置决定。',
-          'jianying.stepGateway' => '服务运行中',
-          'jianying.stepEngine' => '配音引擎就绪',
-          _ => null,
-        } ??
-        switch (path) {
+          'jianying.intro' => '剪映「文本朗读」改用本地引擎生成，使用下方的设置；在剪映里选哪个朗读音色都一样。',
+          'jianying.stepGateway' => '网关运行中',
+          'jianying.stepEngine' => '引擎就绪',
           'jianying.stepInjected' => '剪映已注入',
           'jianying.interface' => '接口',
-          'jianying.stopGateway' => '停止服务',
-          'jianying.startGateway' => '启动服务',
+          'jianying.stopGateway' => '停止网关',
+          'jianying.startGateway' => '启动网关',
           'jianying.injected' => '已注入',
           'jianying.injecting' => '注入中',
           'jianying.unresponsive' => '无响应',
@@ -2687,9 +2627,11 @@ extension on TranslationsZhCn {
           'jianying.port' => '网关端口',
           'jianying.reinject' => '重新注入',
           'jianying.inject' => '注入剪映',
-          'jianying.voiceEngine' => '配音引擎',
+          _ => null,
+        } ??
+        switch (path) {
+          'jianying.voiceEngine' => '引擎',
           'jianying.saveHistory' => '保存到历史',
-          'jianying.saveHistoryHint' => '剪映生成的音频也记录到历史页，便于回听和复用。',
           'jianying.chooseEngine' => '先选择一个引擎。',
           'jianying.engineRequired' =>
             '引擎就绪后才能编辑参数。引擎未运行时，剪映任务会失败，除非在引擎页打开了「收到请求时启动」。',
@@ -2700,7 +2642,7 @@ extension on TranslationsZhCn {
           'jianying.defaultsApplied' => '已恢复默认参数',
           'jianying.failed' => '没有连上剪映。请关闭剪映后重新打开，再点「注入剪映」。',
           'settings.appearance' => '外观',
-          'settings.gateway' => '供其他软件调用',
+          'settings.gateway' => '网关',
           'settings.engines' => '引擎',
           'settings.directories' => '目录',
           'settings.title' => '设置',
@@ -2745,15 +2687,15 @@ extension on TranslationsZhCn {
           'settings.hue' => '色相',
           'settings.saturation' => '饱和度',
           'settings.brightness' => '亮度',
-          'settings.restartToApply' => '已保存，重启服务后生效',
+          'settings.restartToApply' => '已保存，重启网关后生效',
           'settings.restartNow' => '立即重启',
-          'settings.gatewayFooter' => '修改后要重启这项服务才生效。选「局域网」后，同一网络里的其他设备也能使用。',
+          'settings.gatewayFooter' => '修改后要重启网关才生效。选「局域网」后，同一网络里的其他设备也能访问。',
           'settings.listenAddress' => '监听地址',
           'settings.localOnly' => '仅本机 (127.0.0.1)',
           'settings.lan' => '局域网 (0.0.0.0)',
           'settings.port' => '端口',
           'settings.gatewayAutoStart' => '随 TTS Studio 启动',
-          'settings.gatewayHint' => '其他软件可以通过这个地址用 TTS Studio 生成语音（HTTP 接口 POST /tts），剪映也从这里走。不需要时可以不管它。',
+          'settings.gatewayHint' => 'HTTP 接口：POST /tts。剪映配音也使用网关。',
           'settings.status' => '当前状态',
           'settings.copyAddress' => '复制地址',
           'settings.addressCopied' => '已复制地址',
@@ -2767,8 +2709,7 @@ extension on TranslationsZhCn {
           }) => '相对路径以软件文件夹为准：${dir}',
           'settings.outputDir' => '音频输出目录',
           'settings.outputDirHelp' => '每条生成结果保存为 WAV 和同名 JSON 记录。',
-          'settings.assetDir' => '声音库文件夹',
-          'settings.assetDirHelp' => '声音和录音都保存在这里，每个一个子文件夹。',
+          'settings.assetDir' => 'LoRA / 参考音频文件夹',
           'settings.engineDirs' => '引擎目录',
           'settings.engineDirsHelp' => '扫描这些目录下含 engine.json 的子文件夹，多个目录用分号分隔。',
           'settings.settingsFile' => '设置文件',

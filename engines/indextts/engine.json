@@ -5,8 +5,8 @@
   "version": "0.2.0",
   "languages": ["zh", "en", "ja", "es"],
   "description": {
-    "zh": "中、英、日、西班牙语语音克隆，可单独控制情感。支持训练出的条件向量音色和 S2Mel LoRA。",
-    "en": "Voice cloning in Chinese, English, Japanese and Spanish with separate emotion control. Supports trained condition vectors and S2Mel LoRA."
+    "zh": "中、英、日、西班牙语语音合成。支持 zero-shot、LoRA 和条件向量，可单独控制情感。",
+    "en": "Speech in Chinese, English, Japanese and Spanish. Supports zero-shot, LoRA and condition vectors, with separate emotion control."
   },
   "homepage": "https://github.com/index-tts/index-tts",
   "launch": {
@@ -17,6 +17,7 @@
   "settings": [
     {
       "key": "model",
+      "advanced": true,
       "type": "file",
       "default": "models/index-tts-2.5.gguf",
       "required": true,
@@ -38,6 +39,7 @@
     },
     {
       "key": "weight_precision",
+      "advanced": true,
       "type": "enum",
       "default": "f32",
       "label": {"zh": "权重精度", "en": "Weight precision"},
@@ -51,6 +53,7 @@
     },
     {
       "key": "tf32",
+      "advanced": true,
       "type": "bool",
       "default": false,
       "label": {"zh": "TF32", "en": "TF32"},
@@ -59,6 +62,7 @@
     },
     {
       "key": "threads",
+      "advanced": true,
       "type": "int",
       "default": 8,
       "min": 1,

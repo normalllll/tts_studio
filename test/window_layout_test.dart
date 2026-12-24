@@ -402,7 +402,7 @@ void main() {
     await tester.tap(find.text(t.engines.problem.download));
     await tester.pumpAndSettle();
     expect(api.modelActions, ['install ${model.id}']);
-    expect(find.text(t.models.subtitle), findsOneWidget);
+    expect(find.text(t.models.title), findsWidgets);
   });
 
   testWidgets('a taken gateway port can be changed on the spot', (
@@ -548,7 +548,7 @@ void main() {
       await _navigate(tester, Destination.library);
       expect(find.text(_longAssetName), findsOneWidget);
       expect(find.text(t.library.unreadable(n: 1)), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel(t.library.deleteRecording).first);
+      await tester.tap(find.bySemanticsLabel(t.common.delete).first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'delete confirmation');
       await tester.tap(find.text(t.common.cancel));
@@ -768,8 +768,6 @@ void main() {
       ..engineModels = [missing];
     await _openStudio(tester, const Size(1360, 1600));
     expect(find.text(t.guide.title), findsWidgets);
-    await tester.tap(find.text(t.guide.trained));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Irodori-TTS v5 Small'));
     await tester.pumpAndSettle();
     // The later steps are lines that cannot be opened yet.
@@ -794,13 +792,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text(t.guide.importVoice).hitTestable(), findsOneWidget);
+    expect(find.text(t.training.fromProject).hitTestable(), findsOneWidget);
     await tester.tap(find.text(t.guide.change));
     await tester.pumpAndSettle();
-    expect(find.text(t.guide.purpose).hitTestable(), findsWidgets);
+    expect(find.text('Qwen3-TTS 1.7B').hitTestable(), findsOneWidget);
     await tester.tap(find.text(t.guide.next));
     await tester.pumpAndSettle();
-    expect(find.text(t.guide.importVoice).hitTestable(), findsOneWidget);
+    expect(find.text(t.training.fromProject).hitTestable(), findsOneWidget);
 
     await tester.tap(find.text(t.guide.skip).last);
     await tester.pumpAndSettle();

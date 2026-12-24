@@ -1,6 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/guide/logic.dart';
+import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/models.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
@@ -90,5 +96,63 @@ void main() {
       isNull,
     );
     expect(modelFor('qwen3-tts-12hz-1.7b-base', engines, installed), isNull);
+  });
+
+  test('the engines declare whether reference audio alone is enough', () {
+    List<ParamSpec> specs(String engine) => EngineDescription.fromJson(
+      jsonDecode(File('engines/$engine/params.json').readAsStringSync()),
+    ).params;
+    expect(
+      {
+        for (final engine in ['qwen3tts', 'indextts', 'irodori', 'irodori-v5'])
+          engine: (specs(engine).zeroShot, specs(engine).alwaysNeedsReference),
+      },
+      {
+        'qwen3tts': (true, false),
+        'indextts': (true, true),
+        'irodori': (true, false),
+        'irodori-v5': (true, false),
+      },
+    );
+    final loraOnly = parseParams([
+      {
+        'key': 'lora',
+        'type': 'asset',
+        'kinds': ['lora'],
+        'required': true,
+      },
+      {
+        'key': 'reference',
+        'type': 'asset',
+        'kinds': ['reference'],
+      },
+    ]);
+    expect(loraOnly.zeroShot, isFalse);
+    expect(parseParams(const []).zeroShot, isFalse);
+  });
+
+  test('switching between a LoRA and reference audio keeps both choices', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [needsModelProvider.overrideWithValue(false)],
+    );
+    addTearDown(container.dispose);
+    final guide = container.read(guideProvider.notifier)
+      ..chooseBase('index-tts-2.5')
+      ..chooseVoice(_asset('lora', 's2mel_lora'))
+      ..chooseReference('clip');
+    for (final purpose in [GuidePurpose.recording, GuidePurpose.trained]) {
+      guide.choosePurpose(purpose);
+      final state = container.read(guideProvider);
+      expect(
+        (state.purpose, state.base, state.voice, state.reference),
+        (purpose, 'index-tts-2.5', 'lora', 'clip'),
+      );
+    }
+    // A LoRA belongs to one base model.
+    guide.chooseBase('irodori-v5-small');
+    expect(container.read(guideProvider).voice, isNull);
+    expect(container.read(guideProvider).reference, 'clip');
   });
 }

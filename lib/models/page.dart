@@ -118,7 +118,6 @@ class ModelsPage extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: FrostGap.section),
               sliver: SliverList.list(
                 children: [
-                  FrostText(t.models.subtitle, tone: FrostTextTone.secondary),
                   for (final engineId in {for (final m in entries) m.engineId})
                     Padding(
                       padding: const EdgeInsets.only(top: FrostGap.section),
