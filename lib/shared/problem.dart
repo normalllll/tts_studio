@@ -69,5 +69,6 @@ String problemText(Problem problem) {
     ProblemCode.voiceMismatch =>
       detail.isEmpty ? l.voiceMismatchPlain : l.voiceMismatch(detail: detail),
     ProblemCode.portInUse => l.portInUse(detail: detail),
+    _ => detail,
   };
 }

@@ -3,7 +3,10 @@
 //! as `uv run python ...` never outlive the host.
 
 use super::manifest::{InstalledEngine, Launch};
-use crate::{logs, settings};
+use crate::{
+    api::problem::{Problem, ProblemCode},
+    logs, settings,
+};
 use anyhow::{bail, Context, Result};
 use serde_json::{Map, Value};
 use std::process::Stdio;
@@ -62,7 +65,8 @@ pub fn spawn(
     observe: impl Fn(&str) + Clone + Send + 'static,
 ) -> Result<Child> {
     let render = |text: &str| substitute(text, engine, port, values);
-    let mut command = Command::new(render(&launch.command)?);
+    let program = render(&launch.command)?;
+    let mut command = Command::new(&program);
     for argument in &launch.args {
         command.arg(render(argument)?);
     }
@@ -100,8 +104,10 @@ pub fn spawn(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let id = engine.manifest.id.clone();
-    let mut child =
-        spawn_hidden(command, &id).with_context(|| format!("cannot start {}", launch.command))?;
+    let mut child = spawn_hidden(command, &id).map_err(|error| {
+        logs::error(&id, format!("cannot start {program}: {error}"));
+        Problem::new(ProblemCode::EngineMissing, program)
+    })?;
     if let Some(stdout) = child.stdout.take() {
         tokio::spawn(forward(id.clone(), stdout, observe.clone()));
     }

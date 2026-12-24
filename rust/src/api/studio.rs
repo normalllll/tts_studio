@@ -130,6 +130,12 @@ pub async fn save_settings(json: String) -> Result<Option<Vec<String>>> {
     .await
 }
 
+/// Records a failure the interface describes in its own words.
+#[flutter_rust_bridge::frb(sync)]
+pub fn log_error(text: String) {
+    logs::error("studio", text);
+}
+
 pub fn recent_logs() -> Vec<LogLine> {
     logs::recent()
 }

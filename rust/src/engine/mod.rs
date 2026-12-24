@@ -451,7 +451,9 @@ pub async fn start(id: &str, origin: Origin) -> Result<u64> {
         EngineMode::External => {
             let url = config.url.trim().trim_end_matches('/').to_owned();
             if url.is_empty() {
-                return Err(fail(anyhow::anyhow!("the external service URL is empty")));
+                return Err(fail(
+                    Problem::new(ProblemCode::EngineUnreachable, "no address is set").into(),
+                ));
             }
             update_if_current(id, generation, |slot| {
                 slot.snapshot.base_url = Some(url.clone());
@@ -513,15 +515,26 @@ async fn monitor(
 ) {
     tokio::select! {
         status = child.wait() => {
+            // The loader refuses a program that lacks one of its libraries.
+            const DLL_NOT_FOUND: i32 = 0xC000_0135_u32 as i32;
+            let incomplete =
+                matches!(&status, Ok(status) if status.code() == Some(DLL_NOT_FOUND));
             let detail = match status {
                 Ok(status) => status.code().map_or_else(|| "the process exited".to_owned(), |code| format!("the process exited (code {code})")),
                 Err(error) => format!("process status unknown: {error}"),
             };
-            let problem = explain(&id, generation, &detail, true).await;
+            let problem = explain(&id, generation, &detail, true).await.unwrap_or_else(|| {
+                let code = if incomplete {
+                    ProblemCode::EngineMissing
+                } else {
+                    ProblemCode::EngineExited
+                };
+                Problem::new(code, detail.clone())
+            });
             if update_if_current(&id, generation, |slot| {
                 slot.snapshot.phase = EnginePhase::Failed;
                 slot.snapshot.message = Some(detail.clone());
-                slot.snapshot.problem = problem;
+                slot.snapshot.problem = Some(problem);
                 slot.snapshot.process_id = None;
                 slot.description = None;
                 slot.kill = None;
@@ -593,13 +606,23 @@ async fn supervise(id: String, generation: u64, url: String, timeout: Duration, 
                 }
             },
             Err(_) if Instant::now() < deadline => {}
-            Err(error) => break Err(error.context("the engine did not respond in time")),
+            Err(error) => {
+                let detail = format!("{error:#}");
+                break Err(match mode {
+                    EngineMode::Managed => Problem::new(ProblemCode::EngineTimeout, detail),
+                    EngineMode::External => {
+                        Problem::new(ProblemCode::EngineUnreachable, format!("{url} ({detail})"))
+                    }
+                }
+                .into());
+            }
         }
         if Instant::now() >= deadline {
-            break Err(anyhow::anyhow!(
-                "engine startup timed out ({} s)",
-                timeout.as_secs()
-            ));
+            break Err(Problem::new(
+                ProblemCode::EngineTimeout,
+                format!("{} s passed", timeout.as_secs()),
+            )
+            .into());
         }
         tokio::time::sleep(Duration::from_millis(500)).await;
     };
@@ -625,7 +648,9 @@ async fn supervise(id: String, generation: u64, url: String, timeout: Duration, 
         }
         Err(error) => {
             let message = format!("{error:#}");
-            let problem = explain(&id, generation, &message, false).await;
+            let problem = explain(&id, generation, &message, false)
+                .await
+                .or_else(|| Problem::of(&error).cloned());
             if update_if_current(&id, generation, |slot| {
                 slot.snapshot.phase = EnginePhase::Failed;
                 slot.snapshot.message = Some(message.clone());
@@ -650,6 +675,8 @@ async fn supervise(id: String, generation: u64, url: String, timeout: Duration, 
                 if update_if_current(&id, generation, |slot| {
                     slot.snapshot.phase = EnginePhase::Failed;
                     slot.snapshot.message = Some(message.clone());
+                    slot.snapshot.problem =
+                        Some(Problem::new(ProblemCode::EngineUnreachable, url.clone()));
                     slot.description = None;
                 }) {
                     logs::error(&id, message);

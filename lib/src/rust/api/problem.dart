@@ -103,4 +103,19 @@ enum ProblemCode {
 
   /// `detail` is the address.
   portInUse,
+
+  /// The engine's program is not there or cannot run. `detail` is its path.
+  engineMissing,
+
+  /// The engine's process ended by itself.
+  engineExited,
+  engineTimeout,
+
+  /// An external service does not answer. `detail` is its address.
+  engineUnreachable,
+  audioUnsupported,
+  audioUnreadable,
+
+  /// The chosen part of a recording holds no sound.
+  invalidAudioRange,
 }

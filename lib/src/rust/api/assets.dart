@@ -7,22 +7,42 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'problem.dart';
+
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`, `from`
 
 Future<AssetLibrary> listAssets() =>
     RustLib.instance.api.crateApiAssetsListAssets();
 
-/// Adds a WAV clip with its transcript. An empty name takes the file's.
+/// Extensions of the audio files a recording can be imported from.
+List<String> recordingExtensions() =>
+    RustLib.instance.api.crateApiAssetsRecordingExtensions();
+
+/// Seconds of sound in an audio file. Fails when it cannot be used.
+Future<double> recordingDuration({required String path}) =>
+    RustLib.instance.api.crateApiAssetsRecordingDuration(path: path);
+
+/// The path of a WAV file with the same sound, for parameters that take one:
+/// `path` itself, or a copy under the user folder.
+Future<String> recordingAsWav({required String path}) =>
+    RustLib.instance.api.crateApiAssetsRecordingAsWav(path: path);
+
+/// Adds a recording with its transcript, whole or from `start` to `end`
+/// seconds. An empty name takes the file's.
 Future<AssetEntry> importReference({
   required String source,
   required String name,
   required String text,
   required String language,
+  double? start,
+  double? end,
 }) => RustLib.instance.api.crateApiAssetsImportReference(
   source: source,
   name: name,
   text: text,
   language: language,
+  start: start,
+  end: end,
 );
 
 /// Deletes the asset's folder permanently; the UI confirms first.

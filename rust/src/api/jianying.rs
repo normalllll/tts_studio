@@ -21,6 +21,12 @@ pub struct InjectorStatus {
     pub error: Option<String>,
 }
 
+/// Whether this build contains the injector.
+#[flutter_rust_bridge::frb(sync)]
+pub fn injector_available() -> bool {
+    injector::available()
+}
+
 pub async fn injector_status() -> Result<InjectorStatus> {
     run(async { tokio::task::spawn_blocking(|| injector::control(None)).await? }).await
 }

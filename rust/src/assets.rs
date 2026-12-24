@@ -5,6 +5,7 @@
 use crate::{
     api::problem::{Problem, ProblemCode},
     files::file_name,
+    recording::{self, Range},
     settings,
 };
 use anyhow::{bail, ensure, Context, Result};
@@ -154,6 +155,8 @@ impl Manifest {
 #[derive(Debug, Clone)]
 pub enum Content {
     Copy(PathBuf),
+    /// Part of an audio file, written as WAV.
+    Recording(PathBuf, Range),
     Bytes(Vec<u8>),
 }
 
@@ -302,7 +305,7 @@ pub fn accepts(manifest: &Manifest, kinds: &[String], family: Option<&str>) -> b
         }
 }
 
-fn is_wav(path: &Path) -> bool {
+pub fn is_wav(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("wav"))
 }
@@ -342,18 +345,15 @@ pub fn check_value(value: &str, kinds: &[String], family: Option<&str>) -> Resul
     Ok(())
 }
 
-/// Adds a WAV clip with its transcript to the library.
+/// Adds a recording, or `range` of it, with its transcript to the library.
 pub fn import_reference(
     root: &Path,
     source: &Path,
+    range: Range,
     name: &str,
     text: &str,
     language: &str,
 ) -> Result<Asset> {
-    ensure!(is_wav(source), "reference audio must be a WAV file");
-    let wav = hound::WavReader::open(source)
-        .with_context(|| format!("{} is not a readable WAV file", source.display()))?;
-    ensure!(wav.duration() > 0, "the reference audio is empty");
     let given = |value: &str| Some(value.trim().to_owned()).filter(|value| !value.is_empty());
     let mut manifest = Manifest::new(AssetKind::Reference);
     manifest.name = given(name).unwrap_or_else(|| {
@@ -368,7 +368,7 @@ pub fn import_reference(
         .source
         .insert("imported".into(), json!(file_name(source)));
     let files = [(
-        Content::Copy(source.to_owned()),
+        Content::Recording(source.to_owned(), range),
         AssetKind::Reference.weights().to_owned(),
     )];
     publish(root, &manifest, &files)
@@ -416,6 +416,7 @@ pub fn publish(root: &Path, manifest: &Manifest, files: &[(Content, String)]) ->
                     fs::copy(from, target)
                         .with_context(|| format!("cannot copy {}", from.display()))?;
                 }
+                Content::Recording(from, range) => recording::write_wav(from, *range, &target)?,
                 Content::Bytes(bytes) => fs::write(target, bytes)?,
             }
         }
@@ -469,7 +470,7 @@ mod tests {
     }
 
     fn reference(library: &Path, source: &Path, name: &str) -> Asset {
-        import_reference(library, source, name, "", "").unwrap()
+        import_reference(library, source, Range::default(), name, "", "").unwrap()
     }
 
     /// A Qwen3 voice whose files are placeholders.
@@ -489,7 +490,15 @@ mod tests {
         let temp = Temp::new();
         let library = temp.path("library");
         let source = wav(&temp, "清晨 clip.wav");
-        let asset = import_reference(&library, &source, "晨读", " おはよう ", "ja").unwrap();
+        let asset = import_reference(
+            &library,
+            &source,
+            Range::default(),
+            "晨读",
+            " おはよう ",
+            "ja",
+        )
+        .unwrap();
         assert!(asset.id.starts_with("reference-"), "{}", asset.id);
         assert_eq!(asset.manifest.name, "晨读");
         assert_eq!(asset.manifest.text.as_deref(), Some("おはよう"));
@@ -514,7 +523,7 @@ mod tests {
         let temp = Temp::new();
         let library = temp.path("library");
         let text = temp.write("a.wav", "not audio");
-        assert!(import_reference(&library, &text, "", "", "").is_err());
+        assert!(import_reference(&library, &text, Range::default(), "", "", "").is_err());
         let mut manifest = Manifest::new(AssetKind::Lora);
         manifest.name = "x".into();
         let missing = [(

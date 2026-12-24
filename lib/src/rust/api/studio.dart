@@ -25,6 +25,10 @@ Future<String> settingsJson() =>
 Future<List<String>?> saveSettings({required String json}) =>
     RustLib.instance.api.crateApiStudioSaveSettings(json: json);
 
+/// Records a failure the interface describes in its own words.
+void logError({required String text}) =>
+    RustLib.instance.api.crateApiStudioLogError(text: text);
+
 Future<List<LogLine>> recentLogs() =>
     RustLib.instance.api.crateApiStudioRecentLogs();
 

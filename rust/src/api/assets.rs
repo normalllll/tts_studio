@@ -1,5 +1,8 @@
-use crate::{assets, logs, run};
-use anyhow::Result;
+use crate::{
+    api::{models::blocking, problem::Problem},
+    assets, logs, recording, run, settings,
+};
+use anyhow::{Context, Result};
 use std::path::PathBuf;
 
 /// One asset of the library (see `assets::Manifest`).
@@ -64,25 +67,65 @@ pub async fn list_assets() -> Result<AssetLibrary> {
     .await
 }
 
-/// Adds a WAV clip with its transcript. An empty name takes the file's.
+/// Extensions of the audio files a recording can be imported from.
+#[flutter_rust_bridge::frb(sync)]
+pub fn recording_extensions() -> Vec<String> {
+    recording::EXTENSIONS.map(str::to_owned).to_vec()
+}
+
+/// Seconds of sound in an audio file. Fails when it cannot be used.
+pub async fn recording_duration(path: String) -> Result<f64, Problem> {
+    blocking(move || recording::duration(&PathBuf::from(path))).await
+}
+
+/// The path of a WAV file with the same sound, for parameters that take one:
+/// `path` itself, or a copy under the user folder.
+pub async fn recording_as_wav(path: String) -> Result<String, Problem> {
+    blocking(move || {
+        let source = PathBuf::from(&path);
+        if assets::is_wav(&source) && recording::is_plain_wav(&source) {
+            return Ok(path);
+        }
+        let print = crate::files::file_fingerprint(&source)
+            .with_context(|| format!("cannot open {}", source.display()))?;
+        let id: String = print[..8].iter().map(|b| format!("{b:02x}")).collect();
+        let folder = settings::resolve("user/recordings");
+        std::fs::create_dir_all(&folder)
+            .with_context(|| format!("cannot write {}", folder.display()))?;
+        let target = folder.join(format!("{id}.wav"));
+        if !target.is_file() {
+            let part = folder.join(format!("{id}.part"));
+            recording::write_wav(&source, recording::Range::default(), &part)?;
+            std::fs::rename(&part, &target)?;
+        }
+        Ok(target.display().to_string())
+    })
+    .await
+}
+
+/// Adds a recording with its transcript, whole or from `start` to `end`
+/// seconds. An empty name takes the file's.
 pub async fn import_reference(
     source: String,
     name: String,
     text: String,
     language: String,
-) -> Result<AssetEntry> {
-    run(async move {
-        tokio::task::spawn_blocking(move || {
-            let root: PathBuf = assets::root().components().collect();
-            let asset =
-                assets::import_reference(&root, &PathBuf::from(source), &name, &text, &language)?;
-            logs::info(
-                "studio",
-                format!("asset library: imported \"{}\"", asset.manifest.name),
-            );
-            Ok(asset.into())
-        })
-        .await?
+    start: Option<f64>,
+    end: Option<f64>,
+) -> Result<AssetEntry, Problem> {
+    blocking(move || {
+        let root: PathBuf = assets::root().components().collect();
+        let range = recording::Range {
+            start: start.unwrap_or_default(),
+            end,
+        };
+        let source = PathBuf::from(source);
+        let asset = assets::import_reference(&root, &source, range, &name, &text, &language)?;
+        logs::info(
+            "studio",
+            format!("asset library: imported \"{}\"", asset.manifest.name),
+        );
+        Ok(asset.into())
     })
     .await
 }

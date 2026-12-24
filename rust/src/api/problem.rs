@@ -64,6 +64,18 @@ pub enum ProblemCode {
     VoiceMismatch,
     /// `detail` is the address.
     PortInUse,
+    /// The engine's program is not there or cannot run. `detail` is its path.
+    EngineMissing,
+    /// The engine's process ended by itself.
+    EngineExited,
+    EngineTimeout,
+    /// An external service does not answer. `detail` is its address.
+    EngineUnreachable,
+    // Recordings chosen by the user. `detail` is the file name.
+    AudioUnsupported,
+    AudioUnreadable,
+    /// The chosen part of a recording holds no sound.
+    InvalidAudioRange,
 }
 
 impl ProblemCode {
@@ -252,6 +264,23 @@ impl fmt::Display for Problem {
                 f,
                 "cannot listen on {detail}: the port is in use or reserved by another program"
             ),
+            ProblemCode::EngineMissing => write!(
+                f,
+                "the engine's program is missing or cannot run: {detail}; extract the complete \
+                 package again"
+            ),
+            ProblemCode::EngineExited => write!(f, "the engine ended unexpectedly: {detail}"),
+            ProblemCode::EngineTimeout => write!(f, "the engine did not get ready: {detail}"),
+            ProblemCode::EngineUnreachable => {
+                write!(f, "the external service does not answer: {detail}")
+            }
+            ProblemCode::AudioUnsupported => {
+                write!(f, "the audio format of {detail} is not supported")
+            }
+            ProblemCode::AudioUnreadable => write!(f, "{detail} is damaged or holds no sound"),
+            ProblemCode::InvalidAudioRange => {
+                f.write_str("the start and end do not lie within the recording")
+            }
         }
     }
 }
