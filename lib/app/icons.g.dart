@@ -52,7 +52,6 @@ abstract final class StudioIcons {
   static const download = IconData(0xE912, fontFamily: 'StudioIcons');
   static const upload = IconData(0xE913, fontFamily: 'StudioIcons');
   static const trash = IconData(0xE914, fontFamily: 'StudioIcons');
-  static const squarePen = IconData(0xE915, fontFamily: 'StudioIcons');
   static const plus = IconData(0xE916, fontFamily: 'StudioIcons');
   static const minus = IconData(0xE917, fontFamily: 'StudioIcons');
   static const listFilter = IconData(0xE918, fontFamily: 'StudioIcons');
@@ -83,17 +82,35 @@ abstract final class StudioIcons {
   static const eyeOff = IconData(0xE931, fontFamily: 'StudioIcons');
   static const userRound = IconData(0xE932, fontFamily: 'StudioIcons');
   static const type = IconData(0xE933, fontFamily: 'StudioIcons');
-  static const audioLines = IconData(0xE934, fontFamily: 'StudioIcons');
-  static const plugZap = IconData(0xE935, fontFamily: 'StudioIcons');
-  static const library = IconData(0xE936, fontFamily: 'StudioIcons');
   static const history = IconData(0xE937, fontFamily: 'StudioIcons');
   static const settings = IconData(0xE938, fontFamily: 'StudioIcons');
-  static const terminal = IconData(0xE939, fontFamily: 'StudioIcons');
   static const folderOpen = IconData(0xE93A, fontFamily: 'StudioIcons');
-  static const star = IconData(0xE93B, fontFamily: 'StudioIcons');
-  static const code = IconData(0xE93C, fontFamily: 'StudioIcons');
   static const palette = IconData(0xE93D, fontFamily: 'StudioIcons');
   static const triangleAlert = IconData(0xE93E, fontFamily: 'StudioIcons');
+  static const pencil = IconData(0xE93F, fontFamily: 'StudioIcons');
+  static const sparkle = IconData(0xE940, fontFamily: 'StudioIcons');
+  static const chip = IconData(0xE941, fontFamily: 'StudioIcons');
+  static const cube = IconData(0xE942, fontFamily: 'StudioIcons');
+  static const speakingPerson = IconData(0xE943, fontFamily: 'StudioIcons');
+  static const scriptMic = IconData(0xE944, fontFamily: 'StudioIcons');
+  static const scissors = IconData(0xE945, fontFamily: 'StudioIcons');
+  static const puzzle = IconData(0xE946, fontFamily: 'StudioIcons');
+  static const notebook = IconData(0xE947, fontFamily: 'StudioIcons');
+  static const bookmark = IconData(0xE948, fontFamily: 'StudioIcons');
+  static const rocket = IconData(0xE949, fontFamily: 'StudioIcons');
+  static const restart = IconData(0xE94A, fontFamily: 'StudioIcons');
+  static const stop = IconData(0xE94B, fontFamily: 'StudioIcons');
+  static const textPencil = IconData(0xE94C, fontFamily: 'StudioIcons');
+  static const micPlus = IconData(0xE94D, fontFamily: 'StudioIcons');
+  static const microphone = IconData(0xE94E, fontFamily: 'StudioIcons');
+  static const sliders = IconData(0xE94F, fontFamily: 'StudioIcons');
+  static const droplet = IconData(0xE950, fontFamily: 'StudioIcons');
+  static const windowRestore = IconData(0xE951, fontFamily: 'StudioIcons');
+  static const lock = IconData(0xE952, fontFamily: 'StudioIcons');
+  static const unlock = IconData(0xE953, fontFamily: 'StudioIcons');
+  static const merge = IconData(0xE954, fontFamily: 'StudioIcons');
+  static const export = IconData(0xE955, fontFamily: 'StudioIcons');
+  static const inspect = IconData(0xE956, fontFamily: 'StudioIcons');
 
   static const all = <IconData>[
     arrowLeft,
@@ -117,7 +134,6 @@ abstract final class StudioIcons {
     download,
     upload,
     trash,
-    squarePen,
     plus,
     minus,
     listFilter,
@@ -148,17 +164,35 @@ abstract final class StudioIcons {
     eyeOff,
     userRound,
     type,
-    audioLines,
-    plugZap,
-    library,
     history,
     settings,
-    terminal,
     folderOpen,
-    star,
-    code,
     palette,
     triangleAlert,
+    pencil,
+    sparkle,
+    chip,
+    cube,
+    speakingPerson,
+    scriptMic,
+    scissors,
+    puzzle,
+    notebook,
+    bookmark,
+    rocket,
+    restart,
+    stop,
+    textPencil,
+    micPlus,
+    microphone,
+    sliders,
+    droplet,
+    windowRestore,
+    lock,
+    unlock,
+    merge,
+    export,
+    inspect,
   ];
   static const names = <String>[
     'arrow-left',
@@ -182,7 +216,6 @@ abstract final class StudioIcons {
     'download',
     'upload',
     'trash',
-    'square-pen',
     'plus',
     'minus',
     'list-filter',
@@ -213,16 +246,34 @@ abstract final class StudioIcons {
     'eye-off',
     'user-round',
     'type',
-    'audio-lines',
-    'plug-zap',
-    'library',
     'history',
     'settings',
-    'terminal',
     'folder-open',
-    'star',
-    'code',
     'palette',
     'triangle-alert',
+    'pencil',
+    'sparkle',
+    'chip',
+    'cube',
+    'speaking-person',
+    'script-mic',
+    'scissors',
+    'puzzle',
+    'notebook',
+    'bookmark',
+    'rocket',
+    'restart',
+    'stop',
+    'text-pencil',
+    'mic-plus',
+    'microphone',
+    'sliders',
+    'droplet',
+    'window-restore',
+    'lock',
+    'unlock',
+    'merge',
+    'export',
+    'inspect',
   ];
 }

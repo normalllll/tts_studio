@@ -31,7 +31,7 @@ final studioIconSet = FrostIconSet(
   download: _glyph(StudioIcons.download),
   upload: _glyph(StudioIcons.upload),
   delete: _glyph(StudioIcons.trash),
-  edit: _glyph(StudioIcons.squarePen),
+  edit: _glyph(StudioIcons.pencil),
   add: _glyph(StudioIcons.plus),
   remove: _glyph(StudioIcons.minus),
   filter: _glyph(StudioIcons.listFilter),
@@ -56,7 +56,7 @@ final studioIconSet = FrostIconSet(
   multiPage: _glyph(StudioIcons.images),
   minimize: _glyph(StudioIcons.minus),
   maximize: _glyph(StudioIcons.square),
-  restore: _glyph(StudioIcons.copy),
+  restore: _glyph(StudioIcons.windowRestore),
   calendar: _glyph(StudioIcons.calendarDays),
   clock: _glyph(StudioIcons.clock),
   folder: _glyph(StudioIcons.folder),
@@ -66,23 +66,51 @@ final studioIconSet = FrostIconSet(
   textFormat: _glyph(StudioIcons.type),
 );
 
-/// App icons outside the Frost slots.
+/// App icons outside the Frost slots. Each picture stands for one thing
+/// throughout the app: reuse a name here only for the same meaning.
 abstract final class AppIcons {
-  static final synthesis = _glyph(StudioIcons.audioLines);
-  static final engines = _glyph(StudioIcons.plugZap);
-  static final jianying = _glyph(StudioIcons.library);
-  static final library = _glyph(StudioIcons.folder);
+  static final synthesis = generate;
+  static final reset = restart;
+  static final code = parameters;
+  static final generate = _glyph(StudioIcons.sparkle);
+  static final production = _glyph(StudioIcons.scriptMic);
+  static final engines = _glyph(StudioIcons.chip);
+  static final models = _glyph(StudioIcons.cube);
+  static final library = _glyph(StudioIcons.speakingPerson);
+  static final jianying = _glyph(StudioIcons.scissors);
   static final history = _glyph(StudioIcons.history);
   static final settings = _glyph(StudioIcons.settings);
-  static final logs = _glyph(StudioIcons.terminal);
-  static final stop = _glyph(StudioIcons.square);
-  static final reuse = _glyph(StudioIcons.repeat);
-  static final reset = _glyph(StudioIcons.repeat);
-  static final presets = _glyph(StudioIcons.star);
+  static final logs = _glyph(StudioIcons.notebook);
+
+  /// Other programs that use the app over HTTP.
+  static final gateway = _glyph(StudioIcons.puzzle);
+  static final start = _glyph(StudioIcons.rocket);
+  static final restart = _glyph(StudioIcons.restart);
+  static final stop = _glyph(StudioIcons.stop);
+
+  /// Puts a result's text and parameters back into the form.
+  static final reuse = _glyph(StudioIcons.textPencil);
+  static final presets = _glyph(StudioIcons.bookmark);
+  static final parameters = _glyph(StudioIcons.sliders);
+  static final recording = _glyph(StudioIcons.microphone);
+  static final saveRecording = _glyph(StudioIcons.micPlus);
+
+  /// Opens the folder that holds something; `folder` chooses one.
   static final openFolder = _glyph(StudioIcons.folderOpen);
-  static final code = _glyph(StudioIcons.code);
+
+  /// Keeps a finished recording from being replaced.
+  static final lock = _glyph(StudioIcons.lock);
+  static final unlock = _glyph(StudioIcons.unlock);
+  static final merge = _glyph(StudioIcons.merge);
+
+  /// Writes finished files to a folder the user chooses.
+  static final export = _glyph(StudioIcons.export);
+
+  /// Looks for problems in recordings.
+  static final inspect = _glyph(StudioIcons.inspect);
   static final warning = _glyph(StudioIcons.triangleAlert);
   static final palette = _glyph(StudioIcons.palette);
+  static final customColor = _glyph(StudioIcons.droplet);
 }
 
 const studioPalettes = FrostPalettes.pink;
