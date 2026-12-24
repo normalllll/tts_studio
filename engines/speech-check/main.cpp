@@ -1,3 +1,4 @@
+#include "events.h"
 #include "libraries.h"
 
 #include "engine/framework/audio/wav_reader.h"
@@ -8,16 +9,7 @@
 #include "engine/models/qwen3_asr/loader.h"
 #include "engine/models/qwen3_forced_aligner/loader.h"
 
-#include <ggml.h>
-
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#include <fcntl.h>
-#include <io.h>
-
 #include <algorithm>
-#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -26,7 +18,6 @@
 #include <iostream>
 #include <memory>
 #include <stdexcept>
-#include <thread>
 #include <unordered_set>
 #include <utility>
 
@@ -39,11 +30,6 @@ namespace json = engine::io::json;
 namespace fs = std::filesystem;
 namespace runtime = engine::runtime;
 using Json = json::Value;
-
-struct Failure : std::runtime_error {
-    const char *code;
-    Failure(const char *code, const std::string &message) : std::runtime_error(message), code(code) {}
-};
 
 struct Item {
     std::string id;
@@ -65,98 +51,13 @@ struct Request {
     std::vector<Item> items;
 };
 
-FILE *events = stderr;
-
-struct Field {
-    const char *key;
-    std::string value;
-};
-using Fields = std::vector<Field>;
-
-std::string json_text(const std::string &text) { return json::stringify_string(text); }
-
-std::string object(const Fields &fields) {
-    std::string text = "{";
-    for (const auto &[key, value] : fields) {
-        if (text.size() > 1) text += ',';
-        text += '"' + std::string(key) + "\":" + value;
-    }
-    return text + '}';
-}
-
-void emit(const char *event, const Fields &fields = {}) {
-    Fields all = {{"event", json_text(event)}};
-    all.insert(all.end(), fields.begin(), fields.end());
-    const auto line = object(all) + '\n';
-    std::fwrite(line.data(), 1, line.size(), events);
-    std::fflush(events);
-}
-
-// Only events go to stdout: whatever a library prints there goes to stderr instead.
-void reserve_stdout() {
-    const int copy = _dup(1);
-    if (copy < 0 || _dup2(2, 1) != 0) return;
-    _setmode(copy, _O_BINARY);
-    if (FILE *file = _fdopen(copy, "wb")) events = file;
-}
-
-// Ends the process with the one that started it, also while a model is computing.
-void end_with_parent() {
-    const char *text = std::getenv("TTS_STUDIO_PARENT_PID");
-    const DWORD id = text ? std::strtoul(text, nullptr, 10) : 0;
-    if (!id) return;
-    const HANDLE parent = OpenProcess(SYNCHRONIZE, FALSE, id);
-    if (!parent) {
-        if (GetLastError() == ERROR_INVALID_PARAMETER) std::_Exit(1);
-        return;
-    }
-    std::thread([parent] {
-        WaitForSingleObject(parent, INFINITE);
-        TerminateProcess(GetCurrentProcess(), 1);
-    }).detach();
-}
-
-// ggml may report a failed allocation only in its log; the error that follows says something else.
-std::atomic<bool> out_of_memory = false;
-
-bool names_memory(const std::string &text) {
-    // Pinned host memory is optional; ggml goes on without it.
-    if (text.find("pinned") != std::string::npos) return false;
-    const auto &signs = {"out of memory", "failed to allocate", " != NULL"};
-    return std::any_of(signs.begin(), signs.end(),
-        [&](const char *sign) { return text.find(sign) != std::string::npos; });
-}
-
-void observe_log(ggml_log_level, const char *text, void *) {
-    if (names_memory(text)) out_of_memory = true;
-    std::fputs(text, stderr);
-    std::fflush(stderr);
-}
-
-void observe_abort(const char *message) {
-    std::fprintf(stderr, "%s\n", message);
-    std::fflush(stderr);
-    const bool memory = out_of_memory || names_memory(message);
-    emit("error", {{"code", json_text(memory ? "out_of_memory" : "internal")}, {"message", json_text(message)}});
-    std::_Exit(1);
-}
-
 // `otherwise` is the code of a failure that says nothing more specific.
 const char *code_of(const std::exception &error, const char *otherwise) {
     if (const auto *failure = dynamic_cast<const Failure *>(&error)) return failure->code;
-    if (out_of_memory || names_memory(error.what()) || dynamic_cast<const std::bad_alloc *>(&error) ||
-        dynamic_cast<const runtime::CapacityError *>(&error)) {
+    if (memory_ran_out(error) || dynamic_cast<const runtime::CapacityError *>(&error)) {
         return "out_of_memory";
     }
     return otherwise;
-}
-
-const char *code_of(LibraryError::Kind kind) {
-    switch (kind) {
-        case LibraryError::Kind::missing: return "library_missing";
-        case LibraryError::Kind::mismatch: return "library_mismatch";
-        default: return "device_unavailable";
-    }
 }
 
 Request read_request(const fs::path &path) {
@@ -307,7 +208,7 @@ void align(const Request &request, const Device &device, const std::vector<Item>
                     const double rate = task.audio_input->sample_rate;
                     for (const auto &word : result.word_timestamps) {
                         if (!words.empty()) words += ',';
-                        words += object({{"word", json_text(word.word)},
+                        words += json_object({{"word", json_text(word.word)},
                             {"start", json::stringify_number(word.span.start_sample / rate)},
                             {"end", json::stringify_number(word.span.end_sample / rate)}});
                     }
@@ -329,14 +230,13 @@ void check_speech(const fs::path &path) {
         if (!fs::is_regular_file(model, error)) throw Failure("model_missing", model.u8string());
     }
     load_libraries();
-    ggml_log_set(observe_log, nullptr);
-    ggml_set_abort_callback(observe_abort);
+    observe_ggml("out_of_memory");
     const auto device = select_device(request.device);
     const auto name =
         device.type == engine::core::BackendType::Cuda ? "cuda:" + std::to_string(device.index) : std::string("cpu");
     Fields start = {{"protocol", "1"}, {"device", json_text(name)}};
     if (!device.fallback.empty()) {
-        start.push_back({"fallback", object({{"code", json_text(code_of(device.fallback_kind))},
+        start.push_back({"fallback", json_object({{"code", json_text(code_of(device.fallback_kind))},
             {"message", json_text(device.fallback)}})});
     }
     emit("start", start);
@@ -362,9 +262,7 @@ int main(int argc, char **argv) {
             return 1;
         }
     }
-    reserve_stdout();
-    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
-    end_with_parent();
+    start_events();
     try {
         if (argc != 3 || std::string(argv[1]) != "--request") {
             throw Failure("bad_request", "usage: speech-check --request <file>");

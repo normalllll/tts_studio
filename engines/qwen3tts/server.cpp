@@ -1,4 +1,5 @@
 #include "synth.h"
+#include "speaker.h"
 #include "libraries.h"
 #include "httplib.h"
 
@@ -221,7 +222,7 @@ void apply_tf32_setting(const Json &settings) {
 // The parameter declarations come from the engine's folder, because the programs share theirs.
 fs::path parse_arguments(int argc, char **argv) {
     if (argc != 3 || std::string(argv[1]) != "--params") {
-        throw std::invalid_argument("usage: --params <params.json> | --check-libraries");
+        throw std::invalid_argument("usage: --params <params.json> | --extract-speaker --request <file> | --check-libraries");
     }
     return fs::u8path(argv[2]);
 }
@@ -255,6 +256,7 @@ int main(int argc, char **argv) {
             std::cout << check_libraries() << std::endl;
             return 0;
         }
+        if (argc > 1 && std::string(argv[1]) == "--extract-speaker") return extract_speaker(argc, argv);
         json::enable_serialized_json_parsing();
         const auto parameters = parse_arguments(argc, argv);
         const auto port_text = env("TTS_STUDIO_PORT");

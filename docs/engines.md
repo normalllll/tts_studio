@@ -22,6 +22,44 @@ Runs the [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) 12Hz Base models.
 - **Precision:** weight precision (Auto by default, BF16 native, FP32, FP16, Q8_0), compute precision (FP32 by default, BF16) and TF32. Auto reads the compute capability of the GPU from the driver: BF16 from 8.0 (RTX 30 series) and on the CPU, FP16 below; `describe` reports the result as `weight_precision`. FP32 compute is the faster mode on CUDA. BF16 compute reproduces the BF16 activations of the PyTorch implementation exactly and is slower, because every intermediate result is rounded separately. GGML enables TF32 for cuBLAS by default, which changes the sampled codes, so the engine sets `NVIDIA_TF32_OVERRIDE=0` while TF32 is off. FP32 weights and compute with TF32 off give a fully FP32 pipeline that is closest to the reference Python implementation; FP32 weights take about twice the memory of BF16 weights and are slower.
 - **Cancel:** checked between frames.
 
+### Extracting a speaker embedding
+
+A Qwen3-TTS LoRA needs the speaker embedding it was trained with. When a training result lacks `speaker_embedding.safetensors`, the engine program computes it from the reference audio of the training, using the speaker encoder in the installed Base model. It runs on the CPU, needs no GPU or CUDA library, opens no port and reads only the encoder's weights.
+
+```powershell
+bin/engines/qwen3tts.exe --extract-speaker --request C:\work\request.json
+```
+
+The request is a UTF-8 JSON file with full paths; unknown fields are ignored:
+
+```json
+{
+  "protocol": 1,
+  "model": "C:/studio/models/qwen3-tts-12hz-1.7b-base.gguf",
+  "audio": "C:/work/reference.wav",
+  "output": "C:/work/speaker_embedding.safetensors"
+}
+```
+
+- **Audio:** a WAV file of any sample rate, used from beginning to end like in training, with a minimum of 0.1 seconds. Channels are averaged, and rates other than 24 kHz are resampled with soxr HQ, as librosa does. The training script itself accepts only 24 kHz.
+- **Output:** what the training script saves: the tensor `target_speaker_embedding`, BF16, one dimension of 2048 values with the 1.7B model and 1024 with the 0.6B model. Importing the LoRA renames the tensor to `speaker_embedding`, the name the engine reads. The folder must exist. An existing file is replaced, and only once the new one is complete.
+- **Base model:** must be the size the LoRA was trained on. The program does not know the LoRA; `dimension` in the result tells the size.
+
+Standard output has one UTF-8 JSON object; logs go to standard error. Success is `{"event":"done","seconds":7.49,"dimension":2048}` with the length of the audio and exit code 0. Failure is `{"event":"error","code":"...","message":"..."}` with another exit code:
+
+| `code` | Meaning |
+|---|---|
+| `bad_request` | The request file cannot be read or a value in it is invalid. |
+| `model_missing` | The model file does not exist. |
+| `model_invalid` | The model file is damaged or not a Qwen3-TTS Base model. |
+| `audio_invalid` | The audio cannot be read, is not a WAV file or gives no usable embedding. |
+| `audio_too_short` | The audio is shorter than 0.1 seconds. |
+| `write_failed` | The output cannot be written. |
+| `library_missing`, `library_mismatch` | A library beside the program is missing, or damaged or from another build. |
+| `internal` | Anything else, such as too little memory. |
+
+To cancel, end the process. It also ends when the process named in `TTS_STUDIO_PARENT_PID` does.
+
 ## IndexTTS 2.5 (`indextts`)
 
 Runs [IndexTTS 2.5](https://github.com/index-tts/index-tts). The GGUF contains the emotion model.

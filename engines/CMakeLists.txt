@@ -56,7 +56,7 @@ add_custom_command(OUTPUT "${library_list}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/common/library_list.cmake"
     DEPENDS ${library_targets} ${third_party_dlls} common/library_list.cmake
     VERBATIM)
-add_library(studio_libraries STATIC common/libraries.cpp "${library_list}")
+add_library(studio_libraries STATIC common/libraries.cpp common/events.cpp "${library_list}")
 target_compile_features(studio_libraries PRIVATE cxx_std_17)
 target_compile_options(studio_libraries PRIVATE /W4)
 target_include_directories(studio_libraries PUBLIC common PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
@@ -81,6 +81,7 @@ foreach(engine qwen3tts indextts irodori)
     studio_program(${engine} ${engine}/server.cpp ${engine}/synth.cpp)
     target_link_libraries(${engine} PRIVATE studio_httplib ws2_32)
 endforeach()
+target_sources(qwen3tts PRIVATE qwen3tts/speaker.cpp)
 studio_program(speech-check speech-check/main.cpp)
 
 foreach(target IN LISTS library_targets)

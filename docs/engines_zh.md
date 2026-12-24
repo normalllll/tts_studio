@@ -22,6 +22,44 @@
 - **精度**：权重精度（默认自动，BF16 原生、FP32、FP16、Q8_0）、计算精度（默认 FP32、BF16）和 TF32。「自动」从驱动读取显卡的计算能力（compute capability）：8.0 及以上（RTX 30 系起）和 CPU 用 BF16，更低用 FP16；结果由 `describe` 的 `weight_precision` 给出。FP32 计算在 CUDA 上更快。BF16 计算逐位复现 PyTorch 实现的 BF16 激活值，但每个中间结果都要单独舍入，所以更慢。GGML 默认对 cuBLAS 打开 TF32，会改变采样出的码本，所以 TF32 关闭时引擎设置 `NVIDIA_TF32_OVERRIDE=0`。权重和计算都选 FP32 且关闭 TF32 时全程 FP32，最接近官方 Python 实现；FP32 权重的显存约为 BF16 的两倍，也更慢。
 - **取消**：在帧与帧之间检查。
 
+### 提取说话人嵌入
+
+Qwen3-TTS LoRA 需要训练时使用的说话人嵌入。训练结果缺少 `speaker_embedding.safetensors` 时，引擎程序用已安装的 Base 底模里的说话人编码器，从训练所用的参考音频重新计算。计算在 CPU 上进行，不需要显卡和 CUDA 动态库，不监听端口，只读取编码器的权重。
+
+```powershell
+bin/engines/qwen3tts.exe --extract-speaker --request C:\work\request.json
+```
+
+请求是一个 UTF-8 JSON 文件，路径都写完整路径，不认识的字段会被忽略：
+
+```json
+{
+  "protocol": 1,
+  "model": "C:/studio/models/qwen3-tts-12hz-1.7b-base.gguf",
+  "audio": "C:/work/reference.wav",
+  "output": "C:/work/speaker_embedding.safetensors"
+}
+```
+
+- **音频：** 任意采样率的 WAV 文件，和训练一样从头到尾全部使用，不截取，最短 0.1 秒。多声道取平均，24 kHz 以外的采样率用 soxr HQ 重采样，与 librosa 相同。训练脚本本身只接受 24 kHz。
+- **输出：** 与训练脚本保存的文件一致：张量 `target_speaker_embedding`，BF16，一维，1.7B 模型为 2048 个值，0.6B 模型为 1024 个值。导入 LoRA 时张量改名为引擎读取的 `speaker_embedding`。输出文件夹必须已经存在；已有的同名文件会被替换，新文件写完整后才替换。
+- **底模：** 必须与训练 LoRA 所用的规格相同。程序不知道 LoRA 的规格，可以用结果里的 `dimension` 判断。
+
+标准输出是一个 UTF-8 JSON 对象，日志写到标准错误。成功时输出 `{"event":"done","seconds":7.49,"dimension":2048}`，`seconds` 是音频时长，退出码为 0。失败时输出 `{"event":"error","code":"...","message":"..."}`，退出码不为 0：
+
+| `code` | 含义 |
+|---|---|
+| `bad_request` | 请求文件读不了，或其中的值无效。 |
+| `model_missing` | 模型文件不存在。 |
+| `model_invalid` | 模型文件已损坏，或不是 Qwen3-TTS Base 底模。 |
+| `audio_invalid` | 音频读不了、不是 WAV 文件，或算不出可用的嵌入。 |
+| `audio_too_short` | 音频不足 0.1 秒。 |
+| `write_failed` | 输出文件写不了。 |
+| `library_missing`、`library_mismatch` | 程序旁边的动态库缺失，或已损坏、来自另一次构建。 |
+| `internal` | 其他错误，例如内存不足。 |
+
+取消时直接结束进程。`TTS_STUDIO_PARENT_PID` 指定的进程退出时，它也会退出。
+
 ## IndexTTS 2.5（`indextts`）
 
 运行 [IndexTTS 2.5](https://github.com/index-tts/index-tts)。GGUF 中包含情感模型。
