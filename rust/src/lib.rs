@@ -11,6 +11,7 @@ mod history;
 mod injector;
 mod logs;
 mod models;
+mod quality;
 mod recording;
 mod settings;
 mod speech;

@@ -22,6 +22,8 @@ class ModelTile extends ConsumerStatefulWidget {
     this.replaced = false,
     this.onUse,
     this.others = const [],
+    this.name,
+    this.onDelete,
     super.key,
   });
 
@@ -37,6 +39,13 @@ class ModelTile extends ConsumerStatefulWidget {
   /// Models shown in the same place at other times; this one keeps room for
   /// their descriptions.
   final List<core.ModelEntry> others;
+
+  /// Its name in the interface language, where it has one.
+  final String? name;
+
+  /// Deletes an installed or damaged model from here, for one that no engine
+  /// uses. Installing it again repairs it.
+  final VoidCallback? onDelete;
 
   @override
   ConsumerState<ModelTile> createState() => _ModelTileState();
@@ -195,7 +204,17 @@ class _ModelTileState extends ConsumerState<ModelTile> {
       reserve: [install(t.models.resume)],
       child: FrostButton.outlined(label: t.models.pause, onPressed: onPressed),
     );
+    final delete = FrostButton.plain(
+      label: t.common.delete,
+      onPressed: widget.onDelete,
+    );
     return switch (phase) {
+      core.ModelPhase.installed when widget.onDelete != null => [delete],
+      core.ModelPhase.damaged when widget.onDelete != null => [
+        // The other one takes no place while the model is intact.
+        install(t.models.repair),
+        delete,
+      ],
       core.ModelPhase.notInstalled => [
         install(failed ? t.models.retry : t.models.install),
       ],
@@ -229,7 +248,13 @@ class _ModelTileState extends ConsumerState<ModelTile> {
         ? null
         : model.problem;
     final failure = model.phase == core.ModelPhase.damaged
-        ? '${t.models.damaged}\n${t.models.damagedHint}'
+        ? [
+            t.models.damaged,
+            if (widget.onDelete == null)
+              t.models.damagedHint
+            else
+              t.models.repairHint,
+          ].join('\n')
         : problem == null || _active
         ? null
         : problemText(problem);
@@ -239,8 +264,9 @@ class _ModelTileState extends ConsumerState<ModelTile> {
     ];
     Widget facts(core.ModelEntry model, String size) => FrostText(
       [
-        [for (final code in model.languages) assetLanguages[code] ?? code]
-            .join(t.common.listSeparator),
+        if (model.languages.isNotEmpty)
+          [for (final code in model.languages) assetLanguages[code] ?? code]
+              .join(t.common.listSeparator),
         size,
       ].join(' · '),
       role: FrostTextRole.footnote,
@@ -278,7 +304,7 @@ class _ModelTileState extends ConsumerState<ModelTile> {
           children: [
             Flexible(
               child: FrostText(
-                model.name,
+                widget.name ?? model.name,
                 role: FrostTextRole.rowTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -406,7 +432,7 @@ class _ModelTileState extends ConsumerState<ModelTile> {
             bottom: gaps.rowInset / 4,
             child: FrostProgressBar(
               value: total > 0 ? _done.toDouble() / total : 0,
-              semanticLabel: model.name,
+              semanticLabel: widget.name ?? model.name,
             ),
           ),
       ],

@@ -4,16 +4,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_studio/app/frost_config.dart';
+import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
+import 'package:tts_studio/engines/status.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/production/actions.dart';
 import 'package:tts_studio/production/inspection.dart';
 import 'package:tts_studio/production/lab.dart';
 import 'package:tts_studio/production/logic.dart';
+import 'package:tts_studio/production/readings.dart';
 import 'package:tts_studio/production/segment_list.dart';
 import 'package:tts_studio/production/widgets.dart';
+import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/shared/steady.dart';
+import 'package:tts_studio/src/rust/api/models.dart' show ModelPhase;
+import 'package:tts_studio/src/rust/api/problem.dart';
+import 'package:tts_studio/src/rust/api/quality.dart' show CheckStage;
 
 /// Results of checking the recordings, beside the segments rather than among
 /// them.
@@ -21,10 +29,6 @@ class ReviewView extends ConsumerWidget {
   const ReviewView({required this.dubbing, super.key});
 
   final Dubbing dubbing;
-
-  Future<void> _check(Future<bool> Function() check) => attempt(() async {
-    if (!await check()) FrostToast.warning(t.production.changedTakes);
-  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,7 +56,11 @@ class ReviewView extends ConsumerWidget {
               (row) => row['bad'] == true && jsonList(row['issues']).isEmpty,
             )
             .length;
-        void check() => _check(inspection.checkProject);
+        void check() => attempt(() => checkRecordings(context, dubbing));
+        // Reports of the same kind say once what they leave out.
+        final checked = rows.where((row) => row['checked'] != false).length;
+        final without = withoutWords(rows).length;
+        final basic = without > 0 && without == checked;
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: FrostGap.panelInset),
           child: Column(
@@ -77,12 +85,12 @@ class ReviewView extends ConsumerWidget {
                               ? running
                                     ? l.checking
                                     : l.qcIdle
-                              : folder
-                              ? l.qcFolderSummary(
-                                  n: rows.length,
-                                  bad: doubtful.length,
-                                )
-                              : l.qcSummary(
+                              : (switch ((folder, basic)) {
+                                  (true, true) => l.qcFolderSummaryBasic,
+                                  (true, false) => l.qcFolderSummary,
+                                  (false, true) => l.qcSummaryBasic,
+                                  (false, false) => l.qcSummary,
+                                })(
                                   n: rows.length,
                                   bad: padFigures(
                                     doubtful.length,
@@ -114,12 +122,20 @@ class ReviewView extends ConsumerWidget {
                               final chosen = await FilePicker.pickDirectory(
                                 dialogTitle: l.checkFolder,
                               );
-                              if (chosen == null) return;
-                              await _check(
-                                () =>
-                                    inspection.checkFolder(chosen.toFilePath()),
+                              if (chosen == null || !context.mounted) return;
+                              await checkRecordings(
+                                context,
+                                dubbing,
+                                folder: chosen.toFilePath(),
                               );
                             }),
+                          ),
+                          FrostMenuAction(
+                            l.qcBasicOnly,
+                            leading: FrostGlyph.icon(AppIcons.inspect),
+                            enabled: inspection.speech,
+                            onSelected: () =>
+                                attempt(() => inspection.check(basic: true)),
                           ),
                           FrostMenuAction(
                             l.projectReport,
@@ -187,6 +203,8 @@ class ReviewView extends ConsumerWidget {
                 },
               ),
               const SizedBox(height: FrostGap.group),
+              _Checks(dubbing: dubbing, rows: rows),
+              const SizedBox(height: FrostGap.group),
               if (rows.isEmpty)
                 Expanded(
                   child: Center(
@@ -237,7 +255,20 @@ class ReviewView extends ConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (shown.isEmpty) Note(l.qcNoDoubts),
+                                  if (doubtful.isEmpty)
+                                    Note(
+                                      without == 0
+                                          ? l.qcNoDoubts
+                                          : basic
+                                          ? l.qcNoDoubtsBasic
+                                          : l.qcNoDoubtsPart(n: without),
+                                    )
+                                  else if (basic && shown.length < rows.length)
+                                    Note(
+                                      l.qcRestBasic(
+                                        n: checked - doubtful.length,
+                                      ),
+                                    ),
                                   Note(
                                     marked.isEmpty
                                         ? l.qcReference
@@ -262,83 +293,286 @@ class ReviewView extends ConsumerWidget {
 
   Future<void> _settings(BuildContext context, Inspection inspection) async {
     final l = t.production;
-    final fields = {
-      for (final key in ['python', 'root', 'asr', 'aliases'])
-        key: TextEditingController(text: inspection.value(key)),
-    };
-    var speaker = inspection.speaker;
-    Widget path(String key, String label, {String? help}) => Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: FrostTextField(controller: fields[key], label: label),
+    final readings = Readings(inspection.aliases);
+    var device = inspection.device;
+    // Not a form dialog: its fields must stay the same while it is open.
+    await showFrostDialog<void>(
+      context: context,
+      builder: (context) => FrostDialog(
+        title: l.qcSettingsTitle,
+        actions: [
+          FrostDialogAction(
+            label: t.common.cancel,
+            role: FrostButtonRole.cancel,
+          ),
+          FrostDialogAction(
+            label: t.common.save,
+            isDefault: true,
+            onPressed: () async {
+              final aliases = readings.validate();
+              if (aliases == null) return false;
+              await inspection.save(aliases: aliases, device: device);
+              return true;
+            },
+          ),
+        ],
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ReadingsTable(readings),
+            const SizedBox(height: FrostGap.group),
+            StatefulBuilder(
+              builder: (context, update) => FrostPicker<String>.menu(
+                label: l.qcDevice,
+                value: device,
+                options: [
+                  FrostPickerOption(value: 'auto', label: l.qcDeviceAuto),
+                  const FrostPickerOption(value: 'cuda:0', label: 'CUDA 0'),
+                  const FrostPickerOption(value: 'cuda:1', label: 'CUDA 1'),
+                  const FrostPickerOption(value: 'cpu', label: 'CPU'),
+                ],
+                onChanged: (value) => update(() => device = value),
+              ),
+            ),
+            const SizedBox(height: FrostGap.related),
+            Note(l.qcDeviceHelp),
+          ],
         ),
-        const SizedBox(width: FrostGap.inline),
-        FrostButton.icon(
-          icon: FrostIconSet.of(context).folder,
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => readings.dispose());
+  }
+}
+
+/// What is or can be checked, how the check or the installation of its model
+/// goes, and what to do next. It keeps its height in every state.
+class _Checks extends ConsumerWidget {
+  const _Checks({required this.dubbing, required this.rows});
+
+  final Dubbing dubbing;
+  final List<Json> rows;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = t.production;
+    final icons = FrostIconSet.of(context);
+    final tokens = FrostThemeTokens.of(context);
+    final inspection = dubbing.inspection;
+    final model = ref.watch(speechModelProvider).value;
+    final models = ref.read(speechModelProvider.notifier);
+    final engines = ref.watch(engineStatesProvider).values.any(isRunning);
+    final idle = !dubbing.busy;
+    final size = sizeText(model?.downloadBytes ?? BigInt.zero);
+    Widget button(FrostIconData? icon, String label, VoidCallback? onPressed) =>
+        FrostButton(
+          icon: icon,
           label: label,
-          onPressed: () => attempt(() async {
-            final chosen = key == 'python'
-                ? (await FilePicker.pickFile(
-                    type: FileType.custom,
-                    allowedExtensions: ['exe'],
-                  ))?.path
-                : (await FilePicker.pickDirectory(dialogTitle: label))
-                      ?.toFilePath();
-            if (chosen != null) fields[key]!.text = chosen;
-          }),
+          size: FrostControlSize.compact,
+          onPressed: onPressed,
+        );
+    void install() => attempt(inspection.install);
+    void retry() => attempt(inspection.retry);
+    Widget download() =>
+        button(icons.download, l.qcDownload(size: size), install);
+    Widget resume() => button(icons.download, t.models.resume, install);
+    Widget repair() => button(icons.download, t.models.repair, install);
+    Widget again() =>
+        button(icons.refresh, t.models.retry, idle ? retry : null);
+    Widget pause(VoidCallback? onPressed) =>
+        button(icons.pause, t.models.pause, onPressed);
+    Widget stop() => button(AppIcons.stop, l.qcStop, inspection.stop);
+    Widget memory() => FrostWrap(
+      children: [
+        button(
+          null,
+          l.qcUseCpu,
+          idle ? () => attempt(() => inspection.retry(device: 'cpu')) : null,
         ),
+        if (engines)
+          button(
+            null,
+            l.qcStopEngines,
+            idle ? () => attempt(inspection.retryWithoutEngines) : null,
+          )
+        else
+          again(),
       ],
     );
-    await showFrostFormDialog(
-      context: context,
-      title: l.qcSettingsTitle,
-      submitLabel: t.common.save,
-      sections: [
-        FrostFormSection(
+
+    Widget leading = FrostIcon(
+      icons.info,
+      size: 16,
+      color: tokens.textSecondary,
+    );
+    final wait = FrostActivityIndicator(
+      size: FrostControlSize.small,
+      semanticLabel: l.checking,
+    );
+    final failed = FrostIcon(icons.error, size: 16, color: tokens.negativeInk);
+    final String title, note;
+    Widget? actions;
+    double? progress;
+    if (inspection.running) {
+      final now = inspection.progress;
+      final n = now?.total ?? 0;
+      final done = padFigures(now?.done ?? 0, figures(n));
+      leading = wait;
+      title = switch (now?.stage) {
+        null || CheckStage.measuring => l.qcMeasuring(done: done, n: n),
+        CheckStage.recognizing => l.qcRecognizing(done: done, n: n),
+        CheckStage.aligning => l.qcAligning(done: done, n: n),
+      };
+      note = l.qcRunningNote;
+      progress = n == 0 ? 0 : now!.done / n;
+      actions = stop();
+    } else if (inspection.failure case final failure?) {
+      leading = failed;
+      title = l.qcFailed;
+      final code = failure is Problem ? failure.code : null;
+      note = switch (code) {
+        ProblemCode.outOfMemory => l.qcOutOfMemory,
+        _ when _gpu.contains(code) => l.qcGpuUnavailable,
+        ProblemCode.engineExited => l.qcExited,
+        ProblemCode.engineLibraryMissing || ProblemCode.cudaLibraryMissing =>
+          l.qcLibraryMissing(name: (failure as Problem).detail),
+        ProblemCode.engineLibraryMismatch || ProblemCode.cudaLibraryMismatch =>
+          l.qcLibraryMismatch(name: (failure as Problem).detail),
+        _ => errorText(failure),
+      };
+      actions =
+          code == ProblemCode.outOfMemory ||
+              code == ProblemCode.cudaLibraryMissing ||
+              code == ProblemCode.cudaLibraryMismatch ||
+              _gpu.contains(code)
+          ? memory()
+          : again();
+    } else {
+      final then = inspection.pending ? ' · ${l.qcThenCheck}' : '';
+      final (done, total) = progressSizes(
+        model?.done ?? BigInt.zero,
+        model?.total ?? BigInt.zero,
+      );
+      final problem = model?.problem?.code == ProblemCode.cancelled
+          ? null
+          : model?.problem;
+      switch (model?.phase) {
+        case ModelPhase.queued ||
+            ModelPhase.downloading ||
+            ModelPhase.verifying ||
+            ModelPhase.converting ||
+            ModelPhase.checking:
+          leading = wait;
+          title = l.qcDownloading;
+          final downloading = model!.phase == ModelPhase.downloading;
+          note =
+              switch (model.phase) {
+                ModelPhase.queued => t.models.queued,
+                ModelPhase.verifying => t.models.verifying,
+                ModelPhase.checking => t.models.checking,
+                _ => '$done / $total',
+              } +
+              then;
+          if (model.total > BigInt.zero) {
+            progress = model.done.toDouble() / model.total.toDouble();
+          }
+          actions = pause(
+            downloading || model.phase == ModelPhase.queued
+                ? () => attempt(models.pause)
+                : null,
+          );
+        case ModelPhase.damaged:
+          leading = failed;
+          title = l.qcDamaged;
+          note = l.qcDamagedNote;
+          actions = repair();
+        case ModelPhase.paused || ModelPhase.notInstalled when problem != null:
+          leading = failed;
+          title = l.qcDownloadFailed;
+          note = problemText(problem);
+          actions = resume();
+        case ModelPhase.paused:
+          leading = FrostIcon(icons.pause, size: 16);
+          title = l.qcPaused;
+          note = '$done / $total$then';
+          actions = resume();
+        case ModelPhase.installed:
+          final checked = rows.where((row) => row['checked'] != false).length;
+          final without = withoutWords(rows).length;
+          final fallback = inspection.fallback;
+          final fellBack = switch (fallback?.code) {
+            null => null,
+            ProblemCode.cudaLibraryMissing || ProblemCode.cudaLibraryMismatch =>
+              l.qcFellBackLibrary(name: fallback!.detail),
+            ProblemCode.driverMissing ||
+            ProblemCode.driverOutdated ||
+            ProblemCode.gpuUnusable => l.qcFellBackDriver,
+            _ => l.qcFellBackGpu,
+          };
+          leading = FrostIcon(
+            icons.success,
+            size: 16,
+            color: tokens.positiveInk,
+          );
+          if (checked == 0) {
+            title = l.qcReady;
+            note = l.qcReadyNote;
+          } else if (without > 0) {
+            leading = FrostIcon(
+              icons.info,
+              size: 16,
+              color: tokens.textSecondary,
+            );
+            title = l.qcPart(n: without);
+            final long = rows.where((row) => row['unread'] == 'long').length;
+            note =
+                fellBack ?? (long > 0 ? l.qcPartLong(n: long) : l.qcPartNote);
+          } else {
+            title = l.qcFull;
+            note = fellBack ?? l.qcReference;
+          }
+        case ModelPhase.notInstalled || null:
+          final basic = withoutWords(rows).isNotEmpty;
+          title = basic ? l.qcNotSpeech : l.qcOnlyBasic;
+          note = basic ? l.qcNotSpeechNote : l.qcOnlyBasicNote;
+          if (model != null) actions = download();
+      }
+    }
+    return StatusStrip(
+      leading: leading,
+      title: title,
+      note: note,
+      noteLines: 2,
+      actions: actions,
+      progress: progress,
+      reserve: [
+        download(),
+        resume(),
+        repair(),
+        pause(null),
+        stop(),
+        FrostWrap(
           children: [
-            path('python', l.python),
-            Note(l.pythonHelp),
-            path('asr', l.whisper),
-            Note(l.whisperHelp),
-            FrostTextField(
-              controller: fields['aliases'],
-              label: l.aliases,
-              help: l.aliasesHelp,
-              maxLines: 4,
+            button(null, l.qcUseCpu, null),
+            Steady(
+              reserve: [again()],
+              child: button(null, l.qcStopEngines, null),
             ),
           ],
         ),
-        StatefulBuilder(
-          builder: (context, update) => FrostFormSection(
-            children: [
-              FrostCheckboxRow(
-                title: l.speaker,
-                subtitle: l.speakerHelp,
-                value: speaker,
-                onChanged: (value) => update(() => speaker = value ?? false),
-              ),
-              if (speaker) path('root', l.root),
-            ],
-          ),
-        ),
       ],
-      onSubmit: () async {
-        await inspection.save({
-          for (final MapEntry(:key, :value) in fields.entries)
-            key: value.text.trim(),
-          'speaker': '$speaker',
-        });
-        return true;
-      },
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      for (final field in fields.values) {
-        field.dispose();
-      }
-    });
   }
 }
+
+/// Why the graphics card cannot be used, apart from missing files.
+const _gpu = {
+  ProblemCode.gpuUnavailable,
+  ProblemCode.gpuUnusable,
+  ProblemCode.gpuUnsupported,
+  ProblemCode.driverMissing,
+  ProblemCode.driverOutdated,
+};
 
 /// What the check found, or the recording heard while going through them.
 class _Summary extends ConsumerWidget {
@@ -516,6 +750,7 @@ class _Result extends StatelessWidget {
               FrostWrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  ClipButton(row['path'] as String, label: l.whole),
                   if (line != null && !line.locked) ...[
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -584,6 +819,10 @@ class _Result extends StatelessWidget {
             const SizedBox(height: FrostGap.inline),
             FrostText(row['text'] as String, content: true),
           ],
+          if (unread(row)) ...[
+            const SizedBox(height: FrostGap.related),
+            Note(row['unread'] == 'long' ? l.qcTooLong : l.qcUnread),
+          ],
           for (final finding in findings(row))
             Padding(
               padding: const EdgeInsets.only(top: FrostGap.related),
@@ -614,7 +853,10 @@ class _Result extends StatelessWidget {
                   child: FrostWrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      FrostText(l.suggestAt),
+                      // A basic check leaves what a full one found before.
+                      FrostText(
+                        wordsChecked(row) ? l.suggestAt : l.suggestBefore,
+                      ),
                       for (final cut in cuts)
                         MomentButton(
                           reviewClip(row, {'start': cut}),

@@ -51,6 +51,9 @@ pub enum ProblemCode {
     BaseFolderUnusable,
     AudioUnusable,
     ExportFailed,
+    // Checks of recordings.
+    /// A check is in progress, and only one runs at a time.
+    CheckRunning,
     // Running engines and the gateway. `detail` is the engine's own text
     // unless noted.
     /// `detail` is the missing file.
@@ -244,6 +247,7 @@ impl fmt::Display for Problem {
                 )
             }
             ProblemCode::AudioUnusable => write!(f, "the audio cannot be used: {detail}"),
+            ProblemCode::CheckRunning => f.write_str("a check of recordings is in progress"),
             ProblemCode::ExportFailed => write!(f, "the export failed: {detail}"),
             ProblemCode::ModelNotInstalled => write!(
                 f,

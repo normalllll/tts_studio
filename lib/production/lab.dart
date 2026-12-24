@@ -1,43 +1,15 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/production/script.dart';
-import 'package:tts_studio/shared/problem.dart';
 
-/// One worker process per batch, so large optional models are unloaded before
-/// switching from analysis to Studio inference.
-Future<Object?> runLab(String python, Json request) async {
-  if (!File(python).existsSync()) {
-    throw UserMessage(t.production.workerFailed);
-  }
-  final script = await rootBundle.loadString('assets/studio_lab.py');
-  final process = await Process.start(
-    python,
-    ['-X', 'utf8', '-c', script],
-    environment: {'PYTHONUTF8': '1'},
-  );
-  final stdout = process.stdout.transform(utf8.decoder).join();
-  final stderr = process.stderr
-      .transform(const Utf8Decoder(allowMalformed: true))
-      .join();
-  process.stdin.add(utf8.encode(jsonEncode(request)));
-  await process.stdin.close();
-  final status = await process.exitCode;
-  final error = (await stderr).trim();
-  if (status != 0) {
-    throw StateError(error.substring(max(0, error.length - 800)));
-  }
-  return jsonDecode(await stdout);
-}
-
-/// Recheck identity after the asynchronous scan. An undo can replace a
-/// line even if the new recording has the same path.
+/// Keeps the results of a check with the recordings they belong to. False when
+/// one of them changed meanwhile: an undo can replace a line even if the new
+/// recording has the same path.
 bool applyReport(Script script, List<Take> scanned, List<Json> rows) {
   if (rows.length != scanned.length) return false;
   for (final (i, row) in rows.indexed) {
@@ -50,7 +22,16 @@ bool applyReport(Script script, List<Take> scanned, List<Json> rows) {
     meta['heard'] = row['heard'];
     meta['similarity'] = row['similarity'];
     meta['report'] = {
-      for (final key in ['seconds', 'db', 'speed', 'span', 'f0', 'findings'])
+      for (final key in [
+        'seconds',
+        'db',
+        'speed',
+        'span',
+        'f0',
+        'findings',
+        'checks',
+        'unread',
+      ])
         if (row[key] != null) key: row[key],
     };
     if (!line.locked &&
@@ -104,6 +85,7 @@ List<Json> reviewRows(Script? script) {
         ],
       'path': take.path,
       'number': i + 1,
+      'checked': meta.containsKey('review'),
       'text': take.text,
       'role': meta['role'] ?? line.role,
       'style': meta['style'],
@@ -120,6 +102,21 @@ List<Json> reviewRows(Script? script) {
   }
   return rows;
 }
+
+/// Whether the words of a checked recording were compared with its script.
+/// Reports from before that was recorded tell by what was heard.
+bool wordsChecked(Json row) => switch (row['checks']) {
+  final List<Object?> checks => checks.contains('words'),
+  _ => row['heard'] != null,
+};
+
+/// The recordings of a report whose words were not checked.
+Iterable<Json> withoutWords(Iterable<Json> rows) =>
+    rows.where((row) => row['checked'] != false && !wordsChecked(row));
+
+/// Whether the models were there but could not check the words of a recording,
+/// so that the user has to.
+bool unread(Json row) => row['ignored'] != true && row['unread'] != null;
 
 bool suspect(Json row) =>
     row['ignored'] != true &&

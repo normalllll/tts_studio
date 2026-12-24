@@ -121,6 +121,7 @@ String problemText(Problem problem) {
     ProblemCode.baseFolderUnusable => l.baseFolderUnusable(detail: detail),
     ProblemCode.audioUnusable => l.audioUnusable(detail: detail),
     ProblemCode.exportFailed => l.exportFailed(detail: detail),
+    ProblemCode.checkRunning => l.checkRunning,
     ProblemCode.modelNotInstalled => l.modelNotInstalled(detail: detail),
     ProblemCode.outOfMemory => l.outOfMemory,
     ProblemCode.driverMissing => l.driverMissing,

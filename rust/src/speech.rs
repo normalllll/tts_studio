@@ -26,8 +26,17 @@ fn milliseconds(count: usize) -> usize {
 /// The sound of a recording as 48 kHz mono. With `even_level` its loudness is
 /// brought to [`LOUDNESS`].
 pub fn read(path: &Path, even_level: bool) -> Result<Vec<i16>> {
+    let mut mono = read_mono(path, RATE)?;
+    if even_level {
+        level(&mut mono)?;
+    }
+    Ok(to_i16(&mono))
+}
+
+/// The sound of a recording as mono samples at `target` Hz.
+pub fn read_mono(path: &Path, target: u32) -> Result<Vec<f32>> {
     let mut mono = Vec::new();
-    let mut rate = RATE;
+    let mut rate = target;
     recording::read(path, |samples, current, channels| {
         rate = current;
         mono.extend(
@@ -41,15 +50,18 @@ pub fn read(path: &Path, even_level: bool) -> Result<Vec<i16>> {
         !mono.is_empty(),
         Problem::new(ProblemCode::AudioUnreadable, file_name(path))
     );
-    if rate != RATE {
-        let frames = mono.len() as f64 * f64::from(RATE) / f64::from(rate);
-        mono = resample(&mono, rate, RATE)?;
-        mono.resize(frames.round() as usize, 0.0);
+    if rate != target {
+        mono = resampled(&mono, rate, target)?;
     }
-    if even_level {
-        level(&mut mono)?;
-    }
-    Ok(to_i16(&mono))
+    Ok(mono)
+}
+
+/// `samples` at another rate, as long as before.
+pub fn resampled(samples: &[f32], from: u32, to: u32) -> Result<Vec<f32>> {
+    let frames = samples.len() as f64 * f64::from(to) / f64::from(from);
+    let mut output = resample(samples, from, to)?;
+    output.resize(frames.round() as usize, 0.0);
+    Ok(output)
 }
 
 /// Changes the length of `speech` to exactly `frames` samples without changing

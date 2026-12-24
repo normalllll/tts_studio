@@ -89,6 +89,9 @@ enum ProblemCode {
   audioUnusable,
   exportFailed,
 
+  /// A check is in progress, and only one runs at a time.
+  checkRunning,
+
   /// `detail` is the missing file.
   modelNotInstalled,
   outOfMemory,

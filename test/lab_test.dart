@@ -1,11 +1,8 @@
 import 'dart:io';
-import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_studio/engines/models.dart';
-import 'package:tts_studio/production/audio.dart';
 import 'package:tts_studio/production/lab.dart';
 import 'package:tts_studio/production/script.dart';
 
@@ -71,43 +68,5 @@ void main() {
       expect(first.take!.path, selected.first.path);
       expect(first.takes, hasLength(2));
     },
-  );
-
-  final python = Platform.environment['STUDIO_LAB_PYTHON'];
-  test(
-    'bundled local worker checks audio and identifies duplicate recordings',
-    () async {
-      final dir = await Directory.systemTemp.createTemp('studio-lab');
-      addTearDown(() => dir.delete(recursive: true));
-      final rows = <Json>[];
-      for (final (i, text) in [
-        'This is the first statement.',
-        'This is the first statement!',
-        '第二句',
-        '完全不同的台词',
-      ].indexed) {
-        final path = p.join(dir.path, '$i.wav');
-        final data = Int16List.fromList(
-          List.generate(
-            rate,
-            (j) => (sin(2 * pi * j / (200 + i * 5)) * 5000).round(),
-          ),
-        );
-        await wave(path, data.buffer.asUint8List());
-        rows.add({'path': path, 'text': text});
-      }
-      rows.add({...rows.last, 'text': 'different label'});
-      final scanned = jsonList(
-        await runLab(python!, {'action': 'analyze', 'rows': rows}),
-      ).map(jsonObject).toList();
-      expect(scanned.last['issues'], contains('duplicate'));
-      expect(scanned.first['text'], rows.first['text']);
-      expect(scanned.first['seconds'], closeTo(1, .001));
-      expect(scanned.first['f0'], greaterThan(0));
-    },
-    skip: python == null
-        ? 'Set STUDIO_LAB_PYTHON for local audio analysis'
-        : false,
-    timeout: const Timeout(Duration(minutes: 2)),
   );
 }

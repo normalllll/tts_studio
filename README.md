@@ -48,7 +48,7 @@ The programs are not code-signed, so Windows SmartScreen may warn when you first
 - **Engines:** Qwen3-TTS, IndexTTS 2.5, Irodori-TTS v4 and Irodori-TTS v5 are included. "Generate" loads the engine it needs. Studio can also connect to a service that is already running. The number of engines running at once is limited (default 1). With "Start on request", a gateway request starts a stopped engine.
 - **Models:** base models are downloaded from ModelScope or Hugging Face, checked and installed; no Python is needed. A download can be paused and continues after a restart.
 - **LoRA / Reference audio:** LoRA models, condition vectors, speaker embeddings and reference audio are imported and managed here, to choose from when synthesizing. All four engines can synthesize from reference audio alone (zero-shot). The file format is in [docs/assets.md](docs/assets.md).
-- **Dubbing:** a script is generated segment by segment with a LoRA model or reference audio for each role; listen, redo, and export one track with captions. See [docs/dubbing.md](docs/dubbing.md).
+- **Dubbing:** a script is generated segment by segment with a LoRA model or reference audio for each role; listen, redo, and export one track with captions. A review points out recordings worth hearing; an optional model also checks their words. See [docs/dubbing.md](docs/dubbing.md).
 - **Silence trimming:** an optional setting cuts leading and trailing silence from every result.
 - **Cancel:** generation can be cancelled at any time.
 - **History:** results from the application, the gateway and Jianying are listed together.

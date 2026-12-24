@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart' show FrostToast;
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tts_studio/app/logic.dart';
 import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
@@ -15,6 +16,7 @@ import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/shared/problem.dart' show errorText;
 import 'package:tts_studio/src/rust/api/models.dart' as core;
+import 'package:tts_studio/src/rust/api/quality.dart' as quality;
 import 'package:tts_studio/training/voice.dart' show baseModelName;
 
 part 'logic.g.dart';
@@ -58,11 +60,12 @@ class Models extends _$Models {
     final current = state.value;
     if (current == null) return;
     final before = current.where((m) => m.id == entry.id).firstOrNull;
+    if (before == null) return;
     state = AsyncData([
       for (final model in current) model.id == entry.id ? entry : model,
     ]);
     if (entry.phase == core.ModelPhase.installed &&
-        before?.phase != core.ModelPhase.installed) {
+        before.phase != core.ModelPhase.installed) {
       unawaited(_installed(entry));
     }
   }
@@ -93,6 +96,70 @@ class Models extends _$Models {
   Future<void> install(String id) => core.installModel(id: id);
   Future<void> pause(String id) => core.pauseModel(id: id);
   Future<void> cancel(String id) => core.cancelModel(id: id);
+}
+
+/// The optional model that checks what dubbing recordings say. No engine uses
+/// it, so it is not among the base models.
+@Riverpod(keepAlive: true)
+class SpeechModel extends _$SpeechModel {
+  static const _askedKey = 'studio.qc.asked';
+  core.ModelEntry? _newer;
+
+  @override
+  Future<core.ModelEntry> build() async {
+    _newer = null;
+    // Its own events carry no engine.
+    final subscription = core
+        .watchModels()
+        .where((entry) => entry.engineId.isEmpty)
+        .listen(_update);
+    ref.onDispose(subscription.cancel);
+    return _read();
+  }
+
+  Future<core.ModelEntry> _read() async {
+    final model = await quality.speechModel();
+    final current = _newer ?? model;
+    if (current.phase == core.ModelPhase.installed) unawaited(remember());
+    return current;
+  }
+
+  /// Looks at the model folder again, where the user can have put or removed
+  /// the files.
+  Future<void> reload() async {
+    await future;
+    _newer = null;
+    final current = await _read();
+    if (ref.mounted) state = AsyncData(current);
+  }
+
+  void _update(core.ModelEntry entry) {
+    _newer = entry;
+    final before = state.value;
+    if (before == null) return;
+    state = AsyncData(entry);
+    if (entry.phase == core.ModelPhase.installed &&
+        before.phase != core.ModelPhase.installed) {
+      unawaited(remember());
+      FrostToast.success(t.models.speechInstalled);
+    }
+  }
+
+  /// Whether the user was offered the download or had the model before; it is
+  /// offered only once.
+  Future<bool> asked() async =>
+      (await SharedPreferences.getInstance()).getBool(_askedKey) ?? false;
+
+  Future<void> remember() async =>
+      (await SharedPreferences.getInstance()).setBool(_askedKey, true);
+
+  Future<void> install() async {
+    await remember();
+    await core.installModel(id: (await future).id);
+  }
+
+  Future<void> pause() async => core.pauseModel(id: (await future).id);
+  Future<void> delete() => quality.deleteSpeechModel();
 }
 
 /// The model file each engine is set to, and whether it can load it.

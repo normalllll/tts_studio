@@ -13,7 +13,7 @@ use crate::{
     bases::{self, Reading},
     engine::{self, spec::ParamKind},
     files::{self, file_name, Gguf},
-    logs, settings,
+    logs, quality, settings,
 };
 use anyhow::{bail, ensure, Context, Result};
 use download::{Job, Partial, Patience, Progress};
@@ -39,6 +39,10 @@ pub struct Catalog {
     /// The codec weights every Irodori model is converted with.
     codec: RemoteFile,
     models: Vec<Model>,
+    /// What checking dubbing recordings needs to recognize and align speech:
+    /// two finished files that are only of use together. It is no base model
+    /// and not in the list of them.
+    speech: Model,
 }
 
 #[derive(Debug, Deserialize)]
@@ -57,6 +61,17 @@ struct RemoteFile {
     sha256: String,
     /// The commit at each source, by source id.
     revisions: BTreeMap<String, String>,
+    /// Set for each file of a model that consists of several.
+    #[serde(default)]
+    part: Option<Part>,
+}
+
+/// A finished file of a model that consists of several.
+#[derive(Debug, Clone, Deserialize)]
+struct Part {
+    /// Its name in `models/`.
+    file: String,
+    family: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -64,12 +79,17 @@ struct Model {
     id: String,
     name: String,
     description: Value,
+    #[serde(default)]
     engine: String,
     /// The audio.cpp family of the finished file.
+    #[serde(default)]
     family: String,
+    #[serde(default)]
     base_model: String,
+    #[serde(default)]
     languages: Vec<String>,
     /// Name of the finished file in `models/`.
+    #[serde(default)]
     file: String,
     files: Vec<RemoteFile>,
     /// Whether `files` are original weights, converted together with the
@@ -89,6 +109,7 @@ impl Catalog {
     fn model(&self, id: &str) -> Result<&Model> {
         self.models
             .iter()
+            .chain([&self.speech])
             .find(|model| model.id == id)
             .with_context(|| format!("unknown model {id}"))
     }
@@ -158,7 +179,11 @@ impl Folders {
     /// The downloads of a model with the place each goes to.
     fn plan<'a>(&self, catalog: &'a Catalog, model: &'a Model) -> Vec<(&'a RemoteFile, PathBuf)> {
         if !model.codec {
-            return vec![(&model.files[0], self.target(model))];
+            let place = |file: &RemoteFile| match &file.part {
+                Some(part) => self.models.join(&part.file),
+                None => self.target(model),
+            };
+            return model.files.iter().map(|file| (file, place(file))).collect();
         }
         let originals = self.originals(model);
         let mut plan: Vec<_> = model
@@ -199,6 +224,8 @@ struct Running {
 struct State {
     running: HashMap<String, Running>,
     problems: HashMap<String, Problem>,
+    /// Models that could not be loaded although their files look complete.
+    distrusted: HashMap<String, Problem>,
 }
 
 fn state() -> &'static Mutex<State> {
@@ -248,6 +275,26 @@ pub fn sources() -> Vec<DownloadSource> {
         .collect()
 }
 
+impl Model {
+    /// Whether it consists of several finished files.
+    fn in_parts(&self) -> bool {
+        self.files.iter().any(|file| file.part.is_some())
+    }
+}
+
+/// Whether a finished file of a model in parts is the one that was published,
+/// as far as its size and header tell.
+fn check_part(file: &RemoteFile, place: &Path) -> std::result::Result<(), Problem> {
+    let header = header(place).map_err(Problem::from_error)?;
+    let family = file.part.as_ref().map(|part| part.family.as_str());
+    if fs::metadata(place).map_or(0, |metadata| metadata.len()) != file.size
+        || header.family.as_deref() != family
+    {
+        return Err(Problem::new(ProblemCode::IncompleteModel, file_name(place)));
+    }
+    Ok(())
+}
+
 fn entry(folders: &Folders, catalog: &Catalog, model: &Model) -> ModelEntry {
     let plan = folders.plan(catalog, model);
     let download_bytes: u64 = plan.iter().map(|(file, _)| file.size).sum();
@@ -263,11 +310,17 @@ fn entry(folders: &Folders, catalog: &Catalog, model: &Model) -> ModelEntry {
         installed_bytes: model.installed_size,
         disk_bytes: if model.codec {
             download_bytes + catalog.codec.size + model.installed_size
+        } else if model.in_parts() {
+            download_bytes + SPARE
         } else {
             download_bytes
         },
         converts: model.codec,
-        path: target.display().to_string(),
+        path: if model.in_parts() {
+            folders.models.display().to_string()
+        } else {
+            target.display().to_string()
+        },
         phase: ModelPhase::NotInstalled,
         done: 0,
         total: download_bytes,
@@ -285,7 +338,28 @@ fn entry(folders: &Folders, catalog: &Catalog, model: &Model) -> ModelEntry {
         return entry;
     }
     entry.problem = state.problems.get(&model.id).cloned();
+    let distrusted = state.distrusted.get(&model.id).cloned();
     drop(state);
+    if model.in_parts() {
+        let damage = distrusted.or_else(|| {
+            let mut existing = plan.iter().filter(|(_, place)| place.exists());
+            existing.find_map(|(file, place)| check_part(file, place).err())
+        });
+        entry.done = plan
+            .iter()
+            .map(|(file, place)| present(folders, file, place))
+            .sum();
+        if let Some(damage) = damage {
+            entry.phase = ModelPhase::Damaged;
+            entry.problem.get_or_insert(damage);
+        } else if plan.iter().all(|(_, place)| place.exists()) {
+            entry.phase = ModelPhase::Installed;
+            entry.problem = None;
+        } else if entry.done > 0 {
+            entry.phase = ModelPhase::Paused;
+        }
+        return entry;
+    }
     if target.exists() {
         match header(&target) {
             Ok(file) if file.family.as_deref() == Some(&model.family) => {
@@ -355,7 +429,7 @@ pub fn install(id: &str) -> Result<()> {
         }
         let target = folders.target(model);
         ensure!(
-            !target.exists(),
+            model.in_parts() || !target.exists(),
             Problem::new(ProblemCode::ModelFileExists, target.display().to_string())
         );
         state.problems.remove(id);
@@ -421,6 +495,16 @@ pub async fn stop(id: &str, discard: bool) -> Result<()> {
         for file in &model.files {
             folders.partial(file).remove();
         }
+        if model.in_parts() {
+            // One of them alone is of no use.
+            for (_, place) in folders.plan(catalog, model) {
+                if place.exists() {
+                    fs::remove_file(&place)
+                        .with_context(|| format!("cannot delete {}", place.display()))?;
+                }
+            }
+            let _ = fs::remove_dir(folders.downloads());
+        }
         if model.codec {
             folders.partial(&catalog.codec).remove();
             let originals = folders.originals(model);
@@ -429,7 +513,10 @@ pub async fn stop(id: &str, discard: bool) -> Result<()> {
                     .with_context(|| format!("cannot delete {}", originals.display()))?;
             }
         }
-        state().lock().unwrap().problems.remove(id);
+        let mut state = state().lock().unwrap();
+        state.problems.remove(id);
+        state.distrusted.remove(id);
+        drop(state);
         publish(id);
     }
     Ok(())
@@ -505,6 +592,17 @@ impl Speed {
     }
 }
 
+/// Bytes of files that are not on disk at all: a partial file already takes
+/// its full size.
+fn unwritten(folders: &Folders, plan: &[(&RemoteFile, PathBuf)]) -> u64 {
+    plan.iter()
+        .filter(|(file, place)| {
+            present(folders, file, place) == 0 && !folders.partial(file).exists()
+        })
+        .map(|(file, _)| file.size)
+        .sum()
+}
+
 /// Fails when the volume cannot hold what is still to be written.
 fn check_space(needed: u64, available: Option<u64>) -> Result<()> {
     match available {
@@ -513,6 +611,37 @@ fn check_space(needed: u64, available: Option<u64>) -> Result<()> {
         }
         _ => Ok(()),
     }
+}
+
+/// Deletes the finished parts that differ from the published files, so that
+/// they are downloaded again.
+async fn discard_damaged(
+    id: &str,
+    plan: &[(&RemoteFile, PathBuf)],
+    cancel: &CancellationToken,
+) -> Result<()> {
+    for (file, place) in plan.iter().filter(|(_, place)| place.exists()) {
+        let intact = check_part(file, place).is_ok() && {
+            let verified = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+            let (path, token, progress) = (place.clone(), cancel.clone(), verified.clone());
+            let work = tokio::task::spawn_blocking(move || {
+                download::sha256(&path, &token, |bytes| {
+                    progress.store(bytes, Ordering::Relaxed);
+                })
+            });
+            let work = async { work.await? };
+            let hash = observed(id, work, |running| {
+                running.phase = ModelPhase::Verifying;
+                (running.done, running.total) = (verified.load(Ordering::Relaxed), file.size);
+            });
+            hash.await? == file.sha256
+        };
+        if !intact {
+            fs::remove_file(place).with_context(|| format!("cannot delete {}", place.display()))?;
+        }
+    }
+    state().lock().unwrap().distrusted.remove(id);
+    Ok(())
 }
 
 async fn perform(
@@ -533,16 +662,12 @@ async fn perform(
             )
         );
     }
+    if model.in_parts() {
+        discard_damaged(id, &plan, cancel).await?;
+    }
     fs::create_dir_all(folders.downloads())
         .with_context(|| format!("cannot write {}", folders.models.display()))?;
-    // A partial file already takes its full size.
-    let mut needed: u64 = plan
-        .iter()
-        .filter(|(file, place)| {
-            present(folders, file, place) == 0 && !folders.partial(file).exists()
-        })
-        .map(|(file, _)| file.size)
-        .sum();
+    let mut needed = unwritten(folders, &plan);
     if model.codec {
         needed += model.installed_size;
         if !folders.codec(catalog).is_file() {
@@ -597,6 +722,16 @@ async fn perform(
         convert::convert(folders, catalog, model, cancel).await?;
     }
     set(id, ModelPhase::Checking, 0, 0);
+    if model.in_parts() {
+        for (file, place) in &plan {
+            if let Err(problem) = check_part(file, place) {
+                let _ = fs::remove_file(place);
+                bail!(problem);
+            }
+        }
+        let _ = fs::remove_dir(folders.downloads());
+        return Ok(());
+    }
     let checked = header(&target).and_then(|file| {
         ensure!(
             file.family.as_deref() == Some(&model.family),
@@ -615,6 +750,55 @@ async fn perform(
     // Only succeeds when nothing is left for another model.
     let _ = fs::remove_dir(folders.downloads());
     Ok(())
+}
+
+// The models that recognize and align speech.
+
+pub fn speech_model() -> ModelEntry {
+    let catalog = catalog();
+    entry(&Folders::current(), catalog, &catalog.speech)
+}
+
+/// How much more free space installing the speech models needs than there is.
+pub fn speech_model_shortfall() -> u64 {
+    let (folders, catalog) = (Folders::current(), catalog());
+    let needed = unwritten(&folders, &folders.plan(catalog, &catalog.speech));
+    let free = files::free_space(&folders.models);
+    free.map_or(0, |free| (needed + SPARE).saturating_sub(free))
+}
+
+/// The files to recognize and to align speech with. Fails unless both are
+/// complete.
+pub fn speech_models() -> Result<(PathBuf, PathBuf)> {
+    let entry = speech_model();
+    if entry.phase != ModelPhase::Installed {
+        let missing = || Problem::new(ProblemCode::ModelNotInstalled, entry.name.clone());
+        bail!(match entry.phase {
+            ModelPhase::Damaged => entry.problem.clone().unwrap_or_else(missing),
+            _ => missing(),
+        });
+    }
+    let catalog = catalog();
+    let plan = Folders::current().plan(catalog, &catalog.speech);
+    let [(_, recognizer), (_, aligner)] = plan.as_slice() else {
+        bail!("the speech model has two files");
+    };
+    Ok((recognizer.clone(), aligner.clone()))
+}
+
+/// Notes that the speech models could not be loaded. Installing them again
+/// finds the damaged file by its checksum and replaces it.
+pub fn distrust_speech_models(problem: &Problem) {
+    let id = &catalog().speech.id;
+    let mut state = state().lock().unwrap();
+    state.distrusted.insert(id.clone(), problem.clone());
+    drop(state);
+    publish(id);
+}
+
+pub async fn delete_speech_model() -> Result<()> {
+    let _turn = quality::claim()?;
+    stop(&catalog().speech.id, true).await
 }
 
 // Model files.
@@ -825,6 +1009,14 @@ mod tests {
                 }
             }
         }
+        for file in &catalog.speech.files {
+            let part = file.part.as_ref().expect("a finished file");
+            assert!(!catalog.models.iter().any(|model| model.file == part.file));
+            assert_eq!(catalog.job(file).urls.len(), catalog.sources.len());
+        }
+        assert_eq!(catalog.speech.files.len(), 2);
+        let size = |model: &Model| model.files.iter().map(|file| file.size).sum::<u64>();
+        assert_eq!(catalog.speech.installed_size, size(&catalog.speech));
         assert_eq!(catalog.codec.sha256, codec::index().sha256);
         assert_eq!(catalog.codec.size, codec::index().size);
         // The default file of each engine is on the list.
@@ -885,6 +1077,94 @@ mod tests {
         )
         .unwrap();
         assert_eq!(phase(), ModelPhase::Damaged);
+    }
+
+    /// Two files that belong together, each at a source of its own.
+    #[tokio::test]
+    async fn a_model_in_parts_is_installed_as_a_whole() {
+        use download::tests::server;
+        let temp = Temp::new();
+        let folders = Folders {
+            models: temp.path("models"),
+            converter: temp.path("converter"),
+        };
+        let bytes = |family| gguf(family, &json!({"family": family}));
+        let (hears, times) = (bytes("hears"), bytes("times"));
+        // The second source is down at first.
+        let (first, hearing) = server(hears.clone(), u64::MAX).await;
+        let (second, timing) = server(times.clone(), 0).await;
+        let file = |url: &str, name: &str, bytes: &[u8]| {
+            json!({
+                "repo": url, "path": name, "size": bytes.len(),
+                "sha256": download::tests::hash(bytes), "revisions": {"local": "1"},
+                "part": {"file": format!("{name}.gguf"), "family": name},
+            })
+        };
+        let model = json!({
+            "id": "two-parts", "name": "Two parts", "description": {},
+            "installed_size": hears.len() + times.len(),
+            "files": [file(&first, "hears", &hears), file(&second, "times", &times)],
+        });
+        let catalog: Catalog = serde_json::from_value(json!({
+            "sources": [{"id": "local", "name": {}, "url": "{repo}"}],
+            "codec": file("", "codec", b""),
+            "models": [],
+            "speech": model,
+        }))
+        .unwrap();
+        let model = &catalog.speech;
+        let state = || {
+            let entry = entry(&folders, &catalog, model);
+            (entry.phase, entry.done)
+        };
+        let cancel = CancellationToken::new();
+        let install = || perform(&folders, &catalog, model, &cancel);
+        let (one, both) = (hears.len() as u64, (hears.len() + times.len()) as u64);
+        assert_eq!(state(), (ModelPhase::NotInstalled, 0));
+
+        let stopped = CancellationToken::new();
+        let interrupted = async {
+            tokio::select! {
+                result = perform(&folders, &catalog, model, &stopped) => result,
+                () = async {
+                    while timing.requests.load(Ordering::SeqCst) == 0 {
+                        tokio::time::sleep(Duration::from_millis(5)).await;
+                    }
+                    stopped.cancel();
+                    std::future::pending().await
+                } => unreachable!(),
+            }
+        };
+        let problem = Problem::from_error(interrupted.await.unwrap_err());
+        assert_eq!(problem.code, ProblemCode::Cancelled);
+        assert_eq!(state(), (ModelPhase::Paused, one));
+
+        // Going on downloads only what is missing.
+        let requests = hearing.requests.load(Ordering::SeqCst);
+        timing.budget.store(u64::MAX, Ordering::SeqCst);
+        install().await.unwrap();
+        assert_eq!(state(), (ModelPhase::Installed, both));
+        assert_eq!(hearing.requests.load(Ordering::SeqCst), requests);
+        assert!(!folders.downloads().exists());
+
+        // A cut-off file is noticed, a changed one when installing again;
+        // only that one is replaced.
+        let place = folders.models.join("hears.gguf");
+        let served = timing.requests.load(Ordering::SeqCst);
+        let mut changed = hears.clone();
+        *changed.last_mut().unwrap() ^= 1;
+        for damage in [&hears[..hears.len() - 1], &changed] {
+            fs::write(&place, damage).unwrap();
+            if damage.len() < hears.len() {
+                assert_eq!(state().0, ModelPhase::Damaged);
+            }
+            install().await.unwrap();
+            assert_eq!(state(), (ModelPhase::Installed, both));
+            assert!(fs::read(&place).unwrap() == hears);
+        }
+        assert_eq!(timing.requests.load(Ordering::SeqCst), served);
+        fs::remove_file(&place).unwrap();
+        assert_eq!(state().0, ModelPhase::Paused);
     }
 
     #[test]

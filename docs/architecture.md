@@ -23,7 +23,8 @@ The Studio folder holds `engines/`, `bin/` (engine programs), `sdk/`, and the us
 | `assets.rs` | The [asset library](assets.md): parsing `asset.json`, filtering, validating parameter values, importing and deleting |
 | `bases.rs` | The base models that LoRAs and other assets belong to, and how configurations and tensors identify them |
 | `files.rs` | Reads and writes safetensors and reads GGUF headers |
-| `models/` | Installing base models: the download list (`catalog.json`), segmented downloads that resume and switch sources, and conversion of the original Irodori weights. A model counts as installed when its file is in `models/` with a header that describes a complete model |
+| `models/` | Installing base models: the download list (`catalog.json`), segmented downloads that resume and switch sources, and conversion of the original Irodori weights. A model counts as installed when its file is in `models/` with a header that describes a complete model. The review model is listed separately: it consists of two files, counts as installed only with both, and belongs to no engine |
+| `quality/` | The review of dubbing recordings. The sound is measured here; `bin/engines/speech-check.exe` recognizes and aligns the words in a process of its own that ends after each check, so its memory is free again. Texts are compared by reading with `readings.txt`, which `readings.py` makes from the Unihan and KANJIDIC2 data |
 | `training/` | Finds and recognizes training results in a folder the user chose, imports them, and runs `export_lora.py` with the Python of a training project |
 | `history.rs` | Result storage (WAV plus JSON) and the "synthesize and record" flow shared by every entry point |
 | `gateway/` | The axum gateway: `/health`, `/engines`, `/assets`, `/engines/{id}/start` and `/stop`, `/tts`, and the Jianying endpoints `/jianying/*` |
@@ -54,7 +55,7 @@ Organized by feature. The state of each feature is in its `logic.dart` (Riverpod
 | `guide/` | The guide from an empty Studio folder to the first synthesis; it takes the place of the Synthesis page |
 | `library/` | The LoRA / Reference audio page, the reference audio dialog, dropping audio into the window, and asset list state; the asset drop-downs of parameter forms read it too |
 | `synthesis/` | The synthesis draft (persisted), generation state and the Synthesis page |
-| `production/` | Dubbing projects: the project file and segmentation (`script.dart`), unapplied edits (`draft.dart`), the choice of LoRA and reference audio (`voices.dart`), batches (`logic.dart`), audio processing and export (`audio.dart`), the review (`lab.dart`, `inspection.dart`) and the views |
+| `production/` | Dubbing projects: the project file and segmentation (`script.dart`), unapplied edits (`draft.dart`), the choice of LoRA and reference audio (`voices.dart`), batches (`logic.dart`), audio processing and export (`audio.dart`), the review and its reports (`lab.dart`, `inspection.dart`) and the views |
 | `history/` | History, the single global player, the waveform and result cards |
 | `jianying/` | Injector status polling and the Jianying page |
 | `settings/` | The settings document model, ordered saving and the Settings page |

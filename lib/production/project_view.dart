@@ -222,8 +222,8 @@ class _Header extends StatelessWidget {
     final VoidCallback? inspect = total == 0
         ? null
         : () async {
-            if (await settleEdits(context, dubbing)) {
-              dubbing.show(DubbingView.review);
+            if (await settleEdits(context, dubbing) && context.mounted) {
+              await showReview(context, dubbing);
             }
           };
     final generate = jobs.isEmpty || busy
@@ -618,85 +618,13 @@ class _Strip extends StatelessWidget {
         actions = onlyReview();
       }
     }
-    return Panel(
-      child: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: FrostGap.group,
-              vertical: FrostGap.related,
-            ),
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final scale = textScale(context);
-                final stacked = box.maxWidth < 560 * scale;
-                final text = Row(
-                  children: [
-                    SizedBox.square(
-                      dimension: 20,
-                      child: Center(child: leading),
-                    ),
-                    const SizedBox(width: FrostGap.related),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FrostText.rich(
-                            FigureText.span(title),
-                            role: FrostTextRole.callout,
-                            weight: FrostTextWeight.semibold,
-                            tabular: true,
-                            semanticsLabel: plainFigures(title),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          FrostTooltip(
-                            message: plainFigures(note),
-                            child: FigureText(note),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-                final buttons = Steady(
-                  alignment: AlignmentDirectional.centerEnd,
-                  reserve: [running(), clear(), retry(), onlyReview()],
-                  child: actions,
-                );
-                return stacked
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          text,
-                          Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: buttons,
-                          ),
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          Expanded(child: text),
-                          const SizedBox(width: FrostGap.group),
-                          buttons,
-                        ],
-                      );
-              },
-            ),
-          ),
-          if (progress != null)
-            Positioned(
-              left: FrostGap.group,
-              right: FrostGap.group,
-              bottom: 1,
-              child: FrostProgressBar(
-                value: progress,
-                semanticLabel: t.production.stateRunning,
-              ),
-            ),
-        ],
-      ),
+    return StatusStrip(
+      leading: leading,
+      title: title,
+      note: note,
+      actions: actions,
+      reserve: [running(), clear(), retry(), onlyReview()],
+      progress: progress,
     );
   }
 }

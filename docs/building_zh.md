@@ -70,7 +70,7 @@ python tool/check.py
 
 ### 本地音频验收
 
-用质检环境的 Python 运行 `python -B test/studio_lab_test.py`，无需下载模型。把 `STUDIO_LAB_PYTHON` 环境变量设为该解释器的完整路径，再运行 `flutter test test/lab_test.dart`，即可覆盖内置分析脚本。
+`rust/examples/speech-check.rs` 代替识别语音的程序，所以 `cargo test` 不需要模型就能覆盖质检。要用标注过的音频核对质检结果，把 `TTS_STUDIO_QUALITY_SAMPLES` 设为存放它们的文件夹（格式见 `rust/src/quality/tests.rs`），再运行 `cargo test --manifest-path rust/Cargo.toml --lib -- --ignored agrees_with_annotated_recordings --nocapture`。低于限值时测试失败；`TTS_STUDIO_QUALITY_REPORT` 指定写出差异清单的文件。
 
 要在本机比较实际合成速度，先构建 Qwen3-TTS 引擎并备好默认模型。替换以下命令中的两个 LoRA 目录、参考音频 WAV 和参考文本，每次使用新的输出目录。
 

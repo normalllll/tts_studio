@@ -847,6 +847,21 @@ class _Translations$models$zh_CN extends Translations$models$en {
   String get chooseExisting => '选择已有的模型文件';
   @override
   String userFile({required Object name}) => '${name}（你选择的文件）';
+  @override
+  String get speechGroup => '可选：配音质检 · 只有配音质检要用，合成不需要';
+  @override
+  String get speechName => '配音质检模型';
+  @override
+  String get speechInstalled => '配音质检模型已装好';
+  @override
+  String get repair => '修复';
+  @override
+  String get repairHint => '点「修复」只会重新下载损坏的文件。';
+  @override
+  String get deleteSpeechTitle => '删除配音质检模型？';
+  @override
+  String deleteSpeechMessage({required Object size}) =>
+      '会腾出 ${size}。之后质检只做基础检查；已有的报告、标注和已采用的字幕分界都会保留。';
 }
 
 // Path: problem
@@ -964,6 +979,8 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   @override
   String exportFailed({required Object detail}) =>
       '导出失败：${detail}。请换一个 Python 环境重试；完整信息在 user/logs 文件夹中。';
+  @override
+  String get checkRunning => '正在质检。请等它完成，或先停止检查。';
   @override
   String modelNotInstalled({required Object detail}) =>
       '还没有安装这个模型，找不到文件：${detail}。请下载它，或选择电脑里已有的模型文件。';
@@ -1601,7 +1618,7 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String badTiming({required Object n}) => '第 ${n} 段的时长或变速设置无法实现，请调整';
   @override
-  String get uncertainSplit => '字幕分界还不确定。请先在台词之间设定分界时间，再拆开';
+  String get uncertainSplit => '还没有可靠的字幕分界。请先在台词之间设定分界时间，再拆开';
   @override
   String get startTitle => '把台词变成一整段配音';
   @override
@@ -1994,10 +2011,10 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get estimatedCuts => '字幕分界会在导出时估算';
   @override
-  String suggestedCuts({required Object times}) => '建议分界 ${times}，把握较大';
+  String suggestedCuts({required Object times}) => '建议分界 ${times}，可靠';
   @override
   String suggestedCutsUnsure({required Object times}) =>
-      '建议分界 ${times}，把握不大，请先听';
+      '建议分界 ${times}，不可靠，请先听';
   @override
   String get useCuts => '采用';
   @override
@@ -2167,7 +2184,7 @@ class _Translations$production$zh_CN extends Translations$production$en {
   String exportEstimatedMore({required Object list, required Object n}) =>
       '第 ${list} 等 ${n} 段的字幕分界是估算的，导出后请听一下这几处。';
   @override
-  String get goSee => '去看看';
+  String get goSee => '查看段落';
   @override
   String get exportNewFolder => '每次导出都放进新的文件夹';
   @override
@@ -2191,8 +2208,7 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get qcEmptyTitle => '检查音频里有没有问题';
   @override
-  String get qcEmpty =>
-      '会检查音量、停顿、削波、语速和音高。在「设置」里选了 Whisper 模型，还能找出漏读、多读和错读，并建议字幕在哪里分开。';
+  String get qcEmpty => '会检查音量、停顿、削波、语速和音高。装了配音质检模型，还能找出漏读、多读和错读，并建议字幕在哪里分开。';
   @override
   String get qcNoRecordings => '还没有音频可以检查';
   @override
@@ -2240,9 +2256,11 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get suggestAt => '建议在';
   @override
-  String get suggestSure => '分开字幕，把握较大';
+  String get suggestBefore => '上次完整检查建议在';
   @override
-  String get suggestUnsure => '分开字幕，把握不大';
+  String get suggestSure => '分开字幕，可靠';
+  @override
+  String get suggestUnsure => '分开字幕，不可靠，请先听';
   @override
   String get whole => '整段';
   @override
@@ -2260,27 +2278,136 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get changedTakes => '音频换过了，请重新检查';
   @override
-  String get python => 'Python 环境中的 python.exe';
+  String get aliases => '读法对照';
   @override
-  String get pythonHelp => '需要装有 NumPy、SciPy、SoundFile 和 librosa';
+  String get aliasesHelp => '按这里的读法念不算错读，例如 TTS 读作「提提艾斯」；读法留空表示不念。';
   @override
-  String get root => '本地 Qwen3-TTS 源码与模型目录';
+  String get aliasWord => '原文写法';
   @override
-  String get whisper => 'Whisper 模型目录（选填）';
+  String get aliasReading => '读法';
   @override
-  String get whisperHelp => '留空就不检查漏读、多读和错读，也不建议字幕分界';
+  String get aliasAdd => '添加一行';
   @override
-  String get speaker => '检查说话人漂移';
+  String get aliasRemove => '删除这一行';
   @override
-  String get speakerHelp => '需要本地的 Qwen3-TTS 源码与模型';
+  String get aliasNoWord => '有一行只填了读法，请补上原文写法';
   @override
-  String get aliases => '读法对照（JSON，选填）';
+  String aliasTwice({required Object word}) => '「${word}」填了不止一行，请只保留一行';
   @override
-  String get aliasesHelp => '例如 {"TTS": "提提艾斯"}，读法不同时不算错读';
+  String get badAliases => '读法对照的设置无法读取，请在质检的「设置」里重新填写';
   @override
-  String get badAliases => '读法对照不是有效的 JSON';
+  String qcSummaryBasic({required Object n, required Object bad}) =>
+      '基础检查了 ${n} 段，${bad} 段有疑点';
   @override
-  String get workerFailed => '请先在「设置」里选择可用的 python.exe';
+  String qcFolderSummaryBasic({required Object n, required Object bad}) =>
+      '基础检查了 ${n} 个文件，${bad} 个有疑点';
+  @override
+  String get qcNoDoubtsBasic => '基础检查没有发现问题，台词内容未检查。';
+  @override
+  String qcRestBasic({required Object n}) => '其余 ${n} 段的基础检查没有发现问题，台词内容未检查。';
+  @override
+  String qcNoDoubtsPart({required Object n}) => '没有发现疑点，其中 ${n} 段的台词内容未检查。';
+  @override
+  String get qcPromptTitle => '下载配音质检模型？';
+  @override
+  String get qcPrompt => '用来找出漏读、多读和错读，并建议字幕在哪里分开。只有质检要用，合成和导出不需要。';
+  @override
+  String qcPromptSize({required Object download, required Object disk}) =>
+      '下载 ${download} · 需要约 ${disk} 可用空间';
+  @override
+  String qcPromptShort({required Object size}) =>
+      '磁盘空间不足，还差 ${size}。清理磁盘后可以再下载。';
+  @override
+  String get qcPromptNote => '不下载也能检查音量、停顿、削波、语速和音高。以后可在「模型」页下载或删除。';
+  @override
+  String get qcPromptDownload => '下载并检查';
+  @override
+  String get qcPromptLater => '稍后再说';
+  @override
+  String get qcBasicOnly => '只做基础检查';
+  @override
+  String get qcNotSpeech => '没有检查漏读、多读、错读和字幕分界';
+  @override
+  String get qcNotSpeechNote => '这些需要配音质检模型。';
+  @override
+  String get qcOnlyBasic => '现在只能做基础检查';
+  @override
+  String get qcOnlyBasicNote => '漏读、多读、错读和字幕分界需要配音质检模型。';
+  @override
+  String qcDownload({required Object size}) => '下载（${size}）';
+  @override
+  String get qcDownloading => '正在下载配音质检模型';
+  @override
+  String get qcThenCheck => '装好后接着检查';
+  @override
+  String get qcPaused => '配音质检模型的下载已暂停';
+  @override
+  String get qcDownloadFailed => '配音质检模型没有装好';
+  @override
+  String get qcDamaged => '配音质检模型不完整或已损坏';
+  @override
+  String get qcDamagedNote => '修复只会重新下载损坏的文件，在那之前只能做基础检查。';
+  @override
+  String qcMeasuring({required Object done, required Object n}) =>
+      '正在检查声音 ${done} / ${n}';
+  @override
+  String qcRecognizing({required Object done, required Object n}) =>
+      '正在识别台词 ${done} / ${n}';
+  @override
+  String qcAligning({required Object done, required Object n}) =>
+      '正在对齐字词 ${done} / ${n}';
+  @override
+  String get qcRunningNote => '可以离开这一页，检查会继续。';
+  @override
+  String get qcStop => '停止检查';
+  @override
+  String get qcFailed => '检查没有完成';
+  @override
+  String get qcOutOfMemory => '显存不足。请先停止引擎再检查，或改用 CPU（较慢）。';
+  @override
+  String get qcGpuUnavailable => '用不了选择的显卡。可以改用 CPU（较慢），或在「设置」里换一个设备。';
+  @override
+  String get qcExited => '质检程序意外退出了。请重试；如果还是这样，先关闭其他占用显卡或内存的程序。详细信息在「日志」里。';
+  @override
+  String qcLibraryMissing({required Object name}) =>
+      '缺少 ${name}。请退出软件，把安装包重新解压到软件文件夹并覆盖原有文件。';
+  @override
+  String qcLibraryMismatch({required Object name}) =>
+      '${name} 已损坏或来自其他版本。请退出软件，把安装包重新解压到软件文件夹并覆盖原有文件。';
+  @override
+  String get qcUseCpu => '用 CPU 检查';
+  @override
+  String get qcStopEngines => '停止引擎再检查';
+  @override
+  String get qcReady => '会检查声音、台词内容和字幕分界';
+  @override
+  String get qcReadyNote => '配音质检模型已安装。';
+  @override
+  String get qcFull => '检查了声音、台词内容和字幕分界';
+  @override
+  String qcPart({required Object n}) => '有 ${n} 段没有检查台词内容和字幕分界';
+  @override
+  String get qcPartNote => '重新检查就会一起检查。';
+  @override
+  String qcPartLong({required Object n}) =>
+      '其中 ${n} 段超过 115 秒，质检模型处理不了。请拆短台词重新生成，再检查。';
+  @override
+  String get qcTooLong => '这段音频超过 115 秒，没有检查台词内容和字幕分界。';
+  @override
+  String get qcUnread => '这段音频没能识别，没有检查台词内容和字幕分界。请重新检查，或自己听一遍。';
+  @override
+  String get qcFellBackDriver => '显卡驱动没有安装或版本太旧，这次改用了 CPU。请安装最新的 NVIDIA 驱动。';
+  @override
+  String qcFellBackLibrary({required Object name}) =>
+      '${name} 缺失或已损坏，这次改用了 CPU。请重新解压 CUDA 版安装包并覆盖原有文件。';
+  @override
+  String get qcFellBackGpu => '显卡用不了，这次改用了 CPU。';
+  @override
+  String get qcDevice => '设备';
+  @override
+  String get qcDeviceAuto => '自动';
+  @override
+  String get qcDeviceHelp => '识别台词用的设备。自动会优先用显卡，用不了时改用 CPU。';
   @override
   String get silence => '停顿太长';
   @override
@@ -2780,6 +2907,15 @@ extension on TranslationsZhCn {
           'models.useDownloaded' => '改用下载版',
           'models.chooseExisting' => '选择已有的模型文件',
           'models.userFile' => ({required Object name}) => '${name}（你选择的文件）',
+          'models.speechGroup' => '可选：配音质检 · 只有配音质检要用，合成不需要',
+          'models.speechName' => '配音质检模型',
+          'models.speechInstalled' => '配音质检模型已装好',
+          'models.repair' => '修复',
+          'models.repairHint' => '点「修复」只会重新下载损坏的文件。',
+          'models.deleteSpeechTitle' => '删除配音质检模型？',
+          'models.deleteSpeechMessage' => ({
+            required Object size,
+          }) => '会腾出 ${size}。之后质检只做基础检查；已有的报告、标注和已采用的字幕分界都会保留。',
           'problem.cancelled' => '已取消。',
           'problem.notFound' => ({
             required Object detail,
@@ -2882,6 +3018,7 @@ extension on TranslationsZhCn {
           'problem.exportFailed' => ({
             required Object detail,
           }) => '导出失败：${detail}。请换一个 Python 环境重试；完整信息在 user/logs 文件夹中。',
+          'problem.checkRunning' => '正在质检。请等它完成，或先停止检查。',
           'problem.modelNotInstalled' => ({
             required Object detail,
           }) => '还没有安装这个模型，找不到文件：${detail}。请下载它，或选择电脑里已有的模型文件。',
@@ -3086,6 +3223,9 @@ extension on TranslationsZhCn {
           'history.fields.warning' => '引擎提示',
           'history.fields.chunks' => '分段数',
           'history.newResults' => ({required Object n}) => '显示 ${n} 条新结果',
+          _ => null,
+        } ??
+        switch (path) {
           'history.warningShort' => '请听一遍确认',
           'jianying.title' => '剪映配音',
           'jianying.intro' => '剪映「文本朗读」改用本地引擎生成，使用下方的设置；在剪映里选哪个朗读音色都一样。',
@@ -3094,9 +3234,6 @@ extension on TranslationsZhCn {
           'jianying.stepInjected' => '剪映已注入',
           'jianying.interface' => '接口',
           'jianying.stopGateway' => '停止网关',
-          _ => null,
-        } ??
-        switch (path) {
           'jianying.startGateway' => '启动网关',
           'jianying.injected' => '已注入',
           'jianying.injecting' => '注入中',
@@ -3215,7 +3352,7 @@ extension on TranslationsZhCn {
           'production.badTiming' => ({
             required Object n,
           }) => '第 ${n} 段的时长或变速设置无法实现，请调整',
-          'production.uncertainSplit' => '字幕分界还不确定。请先在台词之间设定分界时间，再拆开',
+          'production.uncertainSplit' => '还没有可靠的字幕分界。请先在台词之间设定分界时间，再拆开',
           'production.startTitle' => '把台词变成一整段配音',
           'production.stepPaste' => '贴台词',
           'production.stepVoices' => '选 LoRA / 参考音频',
@@ -3473,10 +3610,10 @@ extension on TranslationsZhCn {
           'production.estimatedCuts' => '字幕分界会在导出时估算',
           'production.suggestedCuts' => ({
             required Object times,
-          }) => '建议分界 ${times}，把握较大',
+          }) => '建议分界 ${times}，可靠',
           'production.suggestedCutsUnsure' => ({
             required Object times,
-          }) => '建议分界 ${times}，把握不大，请先听',
+          }) => '建议分界 ${times}，不可靠，请先听',
           'production.useCuts' => '采用',
           'production.cutsIncomplete' => '每两句之间都要设定分界，或者全部不设定',
           'production.versions' => '版本',
@@ -3583,7 +3720,7 @@ extension on TranslationsZhCn {
             required Object list,
             required Object n,
           }) => '第 ${list} 等 ${n} 段的字幕分界是估算的，导出后请听一下这几处。',
-          'production.goSee' => '去看看',
+          'production.goSee' => '查看段落',
           'production.exportNewFolder' => '每次导出都放进新的文件夹',
           'production.exporting' => '正在导出',
           'production.exported' => '已导出',
@@ -3601,7 +3738,7 @@ extension on TranslationsZhCn {
           'production.qcIdle' => '还没有检查',
           'production.qcEmptyTitle' => '检查音频里有没有问题',
           'production.qcEmpty' =>
-            '会检查音量、停顿、削波、语速和音高。在「设置」里选了 Whisper 模型，还能找出漏读、多读和错读，并建议字幕在哪里分开。',
+            '会检查音量、停顿、削波、语速和音高。装了配音质检模型，还能找出漏读、多读和错读，并建议字幕在哪里分开。',
           'production.qcNoRecordings' => '还没有音频可以检查',
           'production.qcNoDoubts' => '没有发现疑点',
           'production.qcSettings' => '设置',
@@ -3626,8 +3763,9 @@ extension on TranslationsZhCn {
           'production.ignoreShort' => '忽略',
           'production.heard' => ({required Object text}) => '听起来是：${text}',
           'production.suggestAt' => '建议在',
-          'production.suggestSure' => '分开字幕，把握较大',
-          'production.suggestUnsure' => '分开字幕，把握不大',
+          'production.suggestBefore' => '上次完整检查建议在',
+          'production.suggestSure' => '分开字幕，可靠',
+          'production.suggestUnsure' => '分开字幕，不可靠，请先听',
           'production.whole' => '整段',
           'production.labelled' => ({
             required Object n,
@@ -3638,17 +3776,105 @@ extension on TranslationsZhCn {
           'production.pitchValue' => ({required Object hz}) => '音高 ${hz} Hz',
           'production.similarity' => ({required Object n}) => '说话人相似度 ${n}',
           'production.changedTakes' => '音频换过了，请重新检查',
-          'production.python' => 'Python 环境中的 python.exe',
-          'production.pythonHelp' => '需要装有 NumPy、SciPy、SoundFile 和 librosa',
-          'production.root' => '本地 Qwen3-TTS 源码与模型目录',
-          'production.whisper' => 'Whisper 模型目录（选填）',
-          'production.whisperHelp' => '留空就不检查漏读、多读和错读，也不建议字幕分界',
-          'production.speaker' => '检查说话人漂移',
-          'production.speakerHelp' => '需要本地的 Qwen3-TTS 源码与模型',
-          'production.aliases' => '读法对照（JSON，选填）',
-          'production.aliasesHelp' => '例如 {"TTS": "提提艾斯"}，读法不同时不算错读',
-          'production.badAliases' => '读法对照不是有效的 JSON',
-          'production.workerFailed' => '请先在「设置」里选择可用的 python.exe',
+          'production.aliases' => '读法对照',
+          'production.aliasesHelp' => '按这里的读法念不算错读，例如 TTS 读作「提提艾斯」；读法留空表示不念。',
+          'production.aliasWord' => '原文写法',
+          'production.aliasReading' => '读法',
+          'production.aliasAdd' => '添加一行',
+          'production.aliasRemove' => '删除这一行',
+          'production.aliasNoWord' => '有一行只填了读法，请补上原文写法',
+          'production.aliasTwice' => ({
+            required Object word,
+          }) => '「${word}」填了不止一行，请只保留一行',
+          'production.badAliases' => '读法对照的设置无法读取，请在质检的「设置」里重新填写',
+          'production.qcSummaryBasic' => ({
+            required Object n,
+            required Object bad,
+          }) => '基础检查了 ${n} 段，${bad} 段有疑点',
+          'production.qcFolderSummaryBasic' => ({
+            required Object n,
+            required Object bad,
+          }) => '基础检查了 ${n} 个文件，${bad} 个有疑点',
+          'production.qcNoDoubtsBasic' => '基础检查没有发现问题，台词内容未检查。',
+          'production.qcRestBasic' => ({
+            required Object n,
+          }) => '其余 ${n} 段的基础检查没有发现问题，台词内容未检查。',
+          'production.qcNoDoubtsPart' => ({
+            required Object n,
+          }) => '没有发现疑点，其中 ${n} 段的台词内容未检查。',
+          'production.qcPromptTitle' => '下载配音质检模型？',
+          'production.qcPrompt' => '用来找出漏读、多读和错读，并建议字幕在哪里分开。只有质检要用，合成和导出不需要。',
+          'production.qcPromptSize' => ({
+            required Object download,
+            required Object disk,
+          }) => '下载 ${download} · 需要约 ${disk} 可用空间',
+          'production.qcPromptShort' => ({
+            required Object size,
+          }) => '磁盘空间不足，还差 ${size}。清理磁盘后可以再下载。',
+          'production.qcPromptNote' => '不下载也能检查音量、停顿、削波、语速和音高。以后可在「模型」页下载或删除。',
+          'production.qcPromptDownload' => '下载并检查',
+          'production.qcPromptLater' => '稍后再说',
+          'production.qcBasicOnly' => '只做基础检查',
+          'production.qcNotSpeech' => '没有检查漏读、多读、错读和字幕分界',
+          'production.qcNotSpeechNote' => '这些需要配音质检模型。',
+          'production.qcOnlyBasic' => '现在只能做基础检查',
+          'production.qcOnlyBasicNote' => '漏读、多读、错读和字幕分界需要配音质检模型。',
+          'production.qcDownload' => ({required Object size}) => '下载（${size}）',
+          'production.qcDownloading' => '正在下载配音质检模型',
+          'production.qcThenCheck' => '装好后接着检查',
+          'production.qcPaused' => '配音质检模型的下载已暂停',
+          'production.qcDownloadFailed' => '配音质检模型没有装好',
+          'production.qcDamaged' => '配音质检模型不完整或已损坏',
+          'production.qcDamagedNote' => '修复只会重新下载损坏的文件，在那之前只能做基础检查。',
+          'production.qcMeasuring' => ({
+            required Object done,
+            required Object n,
+          }) => '正在检查声音 ${done} / ${n}',
+          'production.qcRecognizing' => ({
+            required Object done,
+            required Object n,
+          }) => '正在识别台词 ${done} / ${n}',
+          'production.qcAligning' => ({
+            required Object done,
+            required Object n,
+          }) => '正在对齐字词 ${done} / ${n}',
+          'production.qcRunningNote' => '可以离开这一页，检查会继续。',
+          'production.qcStop' => '停止检查',
+          'production.qcFailed' => '检查没有完成',
+          'production.qcOutOfMemory' => '显存不足。请先停止引擎再检查，或改用 CPU（较慢）。',
+          'production.qcGpuUnavailable' =>
+            '用不了选择的显卡。可以改用 CPU（较慢），或在「设置」里换一个设备。',
+          'production.qcExited' =>
+            '质检程序意外退出了。请重试；如果还是这样，先关闭其他占用显卡或内存的程序。详细信息在「日志」里。',
+          'production.qcLibraryMissing' => ({
+            required Object name,
+          }) => '缺少 ${name}。请退出软件，把安装包重新解压到软件文件夹并覆盖原有文件。',
+          'production.qcLibraryMismatch' => ({
+            required Object name,
+          }) => '${name} 已损坏或来自其他版本。请退出软件，把安装包重新解压到软件文件夹并覆盖原有文件。',
+          'production.qcUseCpu' => '用 CPU 检查',
+          'production.qcStopEngines' => '停止引擎再检查',
+          'production.qcReady' => '会检查声音、台词内容和字幕分界',
+          'production.qcReadyNote' => '配音质检模型已安装。',
+          'production.qcFull' => '检查了声音、台词内容和字幕分界',
+          'production.qcPart' => ({
+            required Object n,
+          }) => '有 ${n} 段没有检查台词内容和字幕分界',
+          'production.qcPartNote' => '重新检查就会一起检查。',
+          'production.qcPartLong' => ({
+            required Object n,
+          }) => '其中 ${n} 段超过 115 秒，质检模型处理不了。请拆短台词重新生成，再检查。',
+          'production.qcTooLong' => '这段音频超过 115 秒，没有检查台词内容和字幕分界。',
+          'production.qcUnread' => '这段音频没能识别，没有检查台词内容和字幕分界。请重新检查，或自己听一遍。',
+          'production.qcFellBackDriver' =>
+            '显卡驱动没有安装或版本太旧，这次改用了 CPU。请安装最新的 NVIDIA 驱动。',
+          'production.qcFellBackLibrary' => ({
+            required Object name,
+          }) => '${name} 缺失或已损坏，这次改用了 CPU。请重新解压 CUDA 版安装包并覆盖原有文件。',
+          'production.qcFellBackGpu' => '显卡用不了，这次改用了 CPU。',
+          'production.qcDevice' => '设备',
+          'production.qcDeviceAuto' => '自动',
+          'production.qcDeviceHelp' => '识别台词用的设备。自动会优先用显卡，用不了时改用 CPU。',
           'production.silence' => '停顿太长',
           'production.clip' => '疑似削波',
           'production.tail' => '结尾可能截断',

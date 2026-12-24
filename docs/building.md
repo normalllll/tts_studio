@@ -70,7 +70,7 @@ A change to the check script, either workflow or the CI actions, or to a file th
 
 ### Local audio acceptance
 
-Run `python -B test/studio_lab_test.py` in the review environment for model-free timing tests. Set `STUDIO_LAB_PYTHON` to the full path to that interpreter and run `flutter test test/lab_test.dart` to exercise the bundled worker.
+`rust/examples/speech-check.rs` stands in for the program that recognizes speech, so `cargo test` covers the review without any model. To compare the review with annotated recordings, set `TTS_STUDIO_QUALITY_SAMPLES` to a folder of them, described in `rust/src/quality/tests.rs`, and run `cargo test --manifest-path rust/Cargo.toml --lib -- --ignored agrees_with_annotated_recordings --nocapture`. It fails below its limits; `TTS_STUDIO_QUALITY_REPORT` names a file for the list of differences.
 
 For real synthesis timings, build the Qwen3-TTS engine and provide its default model. Substitute two LoRA directories, a reference WAV and its reference text below. Use a new output directory for each run.
 

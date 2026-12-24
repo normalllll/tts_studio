@@ -63,9 +63,14 @@ class ModelsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final models = ref.watch(modelsProvider);
     final inUse = ref.watch(engineModelsProvider);
-    // The rows show both, so they wait for both instead of changing after
-    // they appeared.
-    final entries = inUse.isLoading && !inUse.hasValue ? null : models.value;
+    final speech = ref.watch(speechModelProvider);
+    // The rows show all of it, so they wait for all of it instead of changing
+    // after they appeared.
+    final entries =
+        inUse.isLoading && !inUse.hasValue ||
+            !speech.hasValue && !speech.hasError
+        ? null
+        : models.value;
     final engines = inUse.value ?? const [];
     final source = ref.watch(settingsProvider.select((s) => s.modelSource));
 
@@ -136,6 +141,22 @@ class ModelsPage extends ConsumerWidget {
                             .firstOrNull,
                       ),
                     ),
+                  if (speech.value case final model?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: FrostGap.section),
+                      child: FrostGroupedSection(
+                        header: t.models.speechGroup,
+                        children: [
+                          ModelTile(
+                            key: ValueKey(model.id),
+                            model: model,
+                            name: t.models.speechName,
+                            onDelete: () =>
+                                _deleteSpeechModel(context, ref, model),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -144,6 +165,25 @@ class ModelsPage extends ConsumerWidget {
       ),
     };
     return FrostPinnedChrome(chrome: header, body: body);
+  }
+}
+
+Future<void> _deleteSpeechModel(
+  BuildContext context,
+  WidgetRef ref,
+  core.ModelEntry model,
+) async {
+  final confirmed = await showFrostConfirm(
+    context: context,
+    title: t.models.deleteSpeechTitle,
+    message: t.models.deleteSpeechMessage(size: sizeText(model.done)),
+    confirmLabel: t.common.delete,
+  );
+  if (!confirmed) return;
+  try {
+    await ref.read(speechModelProvider.notifier).delete();
+  } catch (error) {
+    FrostToast.error(errorText(error));
   }
 }
 

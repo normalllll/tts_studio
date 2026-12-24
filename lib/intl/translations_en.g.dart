@@ -1142,6 +1142,29 @@ class Translations$models$en {
 
   /// en: '$name (your file)'
   String userFile({required Object name}) => '${name} (your file)';
+
+  /// en: 'Optional: dubbing review · only the review needs it, synthesis does not'
+  String get speechGroup =>
+      'Optional: dubbing review · only the review needs it, synthesis does not';
+
+  /// en: 'Dubbing review model'
+  String get speechName => 'Dubbing review model';
+
+  /// en: 'The dubbing review model is installed'
+  String get speechInstalled => 'The dubbing review model is installed';
+
+  /// en: 'Repair'
+  String get repair => 'Repair';
+
+  /// en: 'Repair downloads only the damaged file again.'
+  String get repairHint => 'Repair downloads only the damaged file again.';
+
+  /// en: 'Delete the dubbing review model?'
+  String get deleteSpeechTitle => 'Delete the dubbing review model?';
+
+  /// en: 'This frees $size. Reviews then only do the basic check; existing reports, marks and caption boundaries in use are kept.'
+  String deleteSpeechMessage({required Object size}) =>
+      'This frees ${size}. Reviews then only do the basic check; existing reports, marks and caption boundaries in use are kept.';
 }
 
 // Path: problem
@@ -1298,6 +1321,10 @@ class Translations$problem$en {
   /// en: 'The export failed: $detail. Try another Python environment; details are in the user/logs folder.'
   String exportFailed({required Object detail}) =>
       'The export failed: ${detail}. Try another Python environment; details are in the user/logs folder.';
+
+  /// en: 'A review is in progress. Wait until it is done, or stop it first.'
+  String get checkRunning =>
+      'A review is in progress. Wait until it is done, or stop it first.';
 
   /// en: 'This model is not installed yet; there is no file $detail. Download it, or choose a model file you already have.'
   String modelNotInstalled({required Object detail}) =>
@@ -2233,9 +2260,9 @@ class Translations$production$en {
   String badTiming({required Object n}) =>
       'The duration or speed set for segment ${n} cannot be reached. Adjust it.';
 
-  /// en: 'The caption boundaries are uncertain. Set the time between the captions before splitting.'
+  /// en: 'There is no reliable caption boundary yet. Set the time between the captions before splitting.'
   String get uncertainSplit =>
-      'The caption boundaries are uncertain. Set the time between the captions before splitting.';
+      'There is no reliable caption boundary yet. Set the time between the captions before splitting.';
 
   /// en: 'Turn a script into finished dubbing'
   String get startTitle => 'Turn a script into finished dubbing';
@@ -2813,13 +2840,13 @@ class Translations$production$en {
   /// en: 'Caption boundaries are estimated on export'
   String get estimatedCuts => 'Caption boundaries are estimated on export';
 
-  /// en: 'Suggested boundaries $times, fairly certain'
+  /// en: 'Suggested boundaries $times, reliable'
   String suggestedCuts({required Object times}) =>
-      'Suggested boundaries ${times}, fairly certain';
+      'Suggested boundaries ${times}, reliable';
 
-  /// en: 'Suggested boundaries $times, uncertain, listen first'
+  /// en: 'Suggested boundaries $times, not reliable, listen first'
   String suggestedCutsUnsure({required Object times}) =>
-      'Suggested boundaries ${times}, uncertain, listen first';
+      'Suggested boundaries ${times}, not reliable, listen first';
 
   /// en: 'Use'
   String get useCuts => 'Use';
@@ -3076,8 +3103,8 @@ class Translations$production$en {
   String exportEstimatedMore({required Object list, required Object n}) =>
       'The caption boundaries of segment ${list} and others, ${n} in all, are estimated. Listen to them after exporting.';
 
-  /// en: 'Take a look'
-  String get goSee => 'Take a look';
+  /// en: 'View segment'
+  String get goSee => 'View segment';
 
   /// en: 'Every export goes into a new folder'
   String get exportNewFolder => 'Every export goes into a new folder';
@@ -3111,9 +3138,9 @@ class Translations$production$en {
   /// en: 'Check the audio for problems'
   String get qcEmptyTitle => 'Check the audio for problems';
 
-  /// en: 'Checks loudness, pauses, clipping, tempo and pitch. With a Whisper model chosen in Settings it also finds missing, extra and misread words, and suggests where to split captions.'
+  /// en: 'Checks loudness, pauses, clipping, tempo and pitch. With the dubbing review model it also finds missing, extra and misread words, and suggests where to split captions.'
   String get qcEmpty =>
-      'Checks loudness, pauses, clipping, tempo and pitch. With a Whisper model chosen in Settings it also finds missing, extra and misread words, and suggests where to split captions.';
+      'Checks loudness, pauses, clipping, tempo and pitch. With the dubbing review model it also finds missing, extra and misread words, and suggests where to split captions.';
 
   /// en: 'No audio to check yet'
   String get qcNoRecordings => 'No audio to check yet';
@@ -3183,11 +3210,14 @@ class Translations$production$en {
   /// en: 'Suggested boundary'
   String get suggestAt => 'Suggested boundary';
 
-  /// en: 'fairly certain'
-  String get suggestSure => 'fairly certain';
+  /// en: 'Boundary suggested by the last full check'
+  String get suggestBefore => 'Boundary suggested by the last full check';
 
-  /// en: 'uncertain'
-  String get suggestUnsure => 'uncertain';
+  /// en: 'reliable'
+  String get suggestSure => 'reliable';
+
+  /// en: 'not reliable, listen first'
+  String get suggestUnsure => 'not reliable, listen first';
 
   /// en: 'Whole'
   String get whole => 'Whole';
@@ -3213,40 +3243,217 @@ class Translations$production$en {
   /// en: 'The audio changed. Please check again'
   String get changedTakes => 'The audio changed. Please check again';
 
-  /// en: 'python.exe of a Python environment'
-  String get python => 'python.exe of a Python environment';
+  /// en: 'Pronunciations'
+  String get aliases => 'Pronunciations';
 
-  /// en: 'Needs NumPy, SciPy, SoundFile and librosa'
-  String get pythonHelp => 'Needs NumPy, SciPy, SoundFile and librosa';
-
-  /// en: 'Local Qwen3-TTS source and model folder'
-  String get root => 'Local Qwen3-TTS source and model folder';
-
-  /// en: 'Whisper model folder (optional)'
-  String get whisper => 'Whisper model folder (optional)';
-
-  /// en: 'Leave it empty to skip missing, extra and misread words and caption boundaries'
-  String get whisperHelp =>
-      'Leave it empty to skip missing, extra and misread words and caption boundaries';
-
-  /// en: 'Check speaker drift'
-  String get speaker => 'Check speaker drift';
-
-  /// en: 'Needs local Qwen3-TTS source and models'
-  String get speakerHelp => 'Needs local Qwen3-TTS source and models';
-
-  /// en: 'Pronunciations (JSON, optional)'
-  String get aliases => 'Pronunciations (JSON, optional)';
-
-  /// en: 'For example {"TTS": "tee tee ess"}, so that reading is not an error'
+  /// en: 'Read this way, a word is no error, for example TTS as “tee tee ess”. Leave the pronunciation empty for a word that is not read.'
   String get aliasesHelp =>
-      'For example {"TTS": "tee tee ess"}, so that reading is not an error';
+      'Read this way, a word is no error, for example TTS as “tee tee ess”. Leave the pronunciation empty for a word that is not read.';
 
-  /// en: 'The pronunciations are not valid JSON'
-  String get badAliases => 'The pronunciations are not valid JSON';
+  /// en: 'In the script'
+  String get aliasWord => 'In the script';
 
-  /// en: 'Choose a working python.exe in Settings first'
-  String get workerFailed => 'Choose a working python.exe in Settings first';
+  /// en: 'Pronunciation'
+  String get aliasReading => 'Pronunciation';
+
+  /// en: 'Add row'
+  String get aliasAdd => 'Add row';
+
+  /// en: 'Remove this row'
+  String get aliasRemove => 'Remove this row';
+
+  /// en: 'One row has only a pronunciation. Fill in how the script writes it'
+  String get aliasNoWord =>
+      'One row has only a pronunciation. Fill in how the script writes it';
+
+  /// en: '“$word” is in more than one row. Keep only one'
+  String aliasTwice({required Object word}) =>
+      '“${word}” is in more than one row. Keep only one';
+
+  /// en: 'The saved pronunciations cannot be read. Enter them again in the check’s Settings'
+  String get badAliases =>
+      'The saved pronunciations cannot be read. Enter them again in the check’s Settings';
+
+  /// en: 'Basic check of $n, $bad with doubts'
+  String qcSummaryBasic({required Object n, required Object bad}) =>
+      'Basic check of ${n}, ${bad} with doubts';
+
+  /// en: 'Basic check of $n files, $bad with doubts'
+  String qcFolderSummaryBasic({required Object n, required Object bad}) =>
+      'Basic check of ${n} files, ${bad} with doubts';
+
+  /// en: 'The basic check found no problems; the words were not checked.'
+  String get qcNoDoubtsBasic =>
+      'The basic check found no problems; the words were not checked.';
+
+  /// en: 'The basic check found no problems in the other $n; the words were not checked.'
+  String qcRestBasic({required Object n}) =>
+      'The basic check found no problems in the other ${n}; the words were not checked.';
+
+  /// en: 'No doubts found; the words of $n were not checked.'
+  String qcNoDoubtsPart({required Object n}) =>
+      'No doubts found; the words of ${n} were not checked.';
+
+  /// en: 'Download the dubbing review model?'
+  String get qcPromptTitle => 'Download the dubbing review model?';
+
+  /// en: 'It finds missing, extra and misread words and suggests where to split captions. Only the review needs it, synthesis and export do not.'
+  String get qcPrompt =>
+      'It finds missing, extra and misread words and suggests where to split captions. Only the review needs it, synthesis and export do not.';
+
+  /// en: '$download download · needs about $disk of free space'
+  String qcPromptSize({required Object download, required Object disk}) =>
+      '${download} download · needs about ${disk} of free space';
+
+  /// en: 'Not enough disk space, $size more is needed. Free some space to download it later.'
+  String qcPromptShort({required Object size}) =>
+      'Not enough disk space, ${size} more is needed. Free some space to download it later.';
+
+  /// en: 'Without it, loudness, pauses, clipping, tempo and pitch are still checked. You can download or delete it on the Models page at any time.'
+  String get qcPromptNote =>
+      'Without it, loudness, pauses, clipping, tempo and pitch are still checked. You can download or delete it on the Models page at any time.';
+
+  /// en: 'Download and check'
+  String get qcPromptDownload => 'Download and check';
+
+  /// en: 'Not now'
+  String get qcPromptLater => 'Not now';
+
+  /// en: 'Basic check only'
+  String get qcBasicOnly => 'Basic check only';
+
+  /// en: 'Missing, extra and misread words and caption boundaries were not checked'
+  String get qcNotSpeech =>
+      'Missing, extra and misread words and caption boundaries were not checked';
+
+  /// en: 'They need the dubbing review model.'
+  String get qcNotSpeechNote => 'They need the dubbing review model.';
+
+  /// en: 'Only the basic check is available'
+  String get qcOnlyBasic => 'Only the basic check is available';
+
+  /// en: 'Missing, extra and misread words and caption boundaries need the dubbing review model.'
+  String get qcOnlyBasicNote =>
+      'Missing, extra and misread words and caption boundaries need the dubbing review model.';
+
+  /// en: 'Download ($size)'
+  String qcDownload({required Object size}) => 'Download (${size})';
+
+  /// en: 'Downloading the dubbing review model'
+  String get qcDownloading => 'Downloading the dubbing review model';
+
+  /// en: 'the check goes on afterwards'
+  String get qcThenCheck => 'the check goes on afterwards';
+
+  /// en: 'The download of the dubbing review model is paused'
+  String get qcPaused => 'The download of the dubbing review model is paused';
+
+  /// en: 'The dubbing review model was not installed'
+  String get qcDownloadFailed => 'The dubbing review model was not installed';
+
+  /// en: 'The dubbing review model is incomplete or damaged'
+  String get qcDamaged => 'The dubbing review model is incomplete or damaged';
+
+  /// en: 'Repair downloads only the damaged file again. Until then only the basic check is available.'
+  String get qcDamagedNote =>
+      'Repair downloads only the damaged file again. Until then only the basic check is available.';
+
+  /// en: 'Checking the sound $done / $n'
+  String qcMeasuring({required Object done, required Object n}) =>
+      'Checking the sound ${done} / ${n}';
+
+  /// en: 'Recognizing the words $done / $n'
+  String qcRecognizing({required Object done, required Object n}) =>
+      'Recognizing the words ${done} / ${n}';
+
+  /// en: 'Aligning the words $done / $n'
+  String qcAligning({required Object done, required Object n}) =>
+      'Aligning the words ${done} / ${n}';
+
+  /// en: 'You can leave this page; the check goes on.'
+  String get qcRunningNote => 'You can leave this page; the check goes on.';
+
+  /// en: 'Stop'
+  String get qcStop => 'Stop';
+
+  /// en: 'The check did not finish'
+  String get qcFailed => 'The check did not finish';
+
+  /// en: 'The graphics card is out of memory. Stop the engine first, or check on the CPU, which is slower.'
+  String get qcOutOfMemory =>
+      'The graphics card is out of memory. Stop the engine first, or check on the CPU, which is slower.';
+
+  /// en: 'The chosen graphics card cannot be used. Check on the CPU, which is slower, or choose another device in Settings.'
+  String get qcGpuUnavailable =>
+      'The chosen graphics card cannot be used. Check on the CPU, which is slower, or choose another device in Settings.';
+
+  /// en: 'The review program stopped unexpectedly. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory. The log has the details.'
+  String get qcExited =>
+      'The review program stopped unexpectedly. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory. The log has the details.';
+
+  /// en: '$name is missing. Close the app and extract the package again over the existing files.'
+  String qcLibraryMissing({required Object name}) =>
+      '${name} is missing. Close the app and extract the package again over the existing files.';
+
+  /// en: '$name is damaged or from another version. Close the app and extract the package again over the existing files.'
+  String qcLibraryMismatch({required Object name}) =>
+      '${name} is damaged or from another version. Close the app and extract the package again over the existing files.';
+
+  /// en: 'Check on the CPU'
+  String get qcUseCpu => 'Check on the CPU';
+
+  /// en: 'Stop the engine and check'
+  String get qcStopEngines => 'Stop the engine and check';
+
+  /// en: 'Sound, words and caption boundaries will be checked'
+  String get qcReady => 'Sound, words and caption boundaries will be checked';
+
+  /// en: 'The dubbing review model is installed.'
+  String get qcReadyNote => 'The dubbing review model is installed.';
+
+  /// en: 'Sound, words and caption boundaries were checked'
+  String get qcFull => 'Sound, words and caption boundaries were checked';
+
+  /// en: 'The words and caption boundaries of $n were not checked'
+  String qcPart({required Object n}) =>
+      'The words and caption boundaries of ${n} were not checked';
+
+  /// en: 'Check again to include them.'
+  String get qcPartNote => 'Check again to include them.';
+
+  /// en: 'Too long for the review model (over 115 seconds): $n. Shorten the text, generate again and check.'
+  String qcPartLong({required Object n}) =>
+      'Too long for the review model (over 115 seconds): ${n}. Shorten the text, generate again and check.';
+
+  /// en: 'This recording is longer than 115 seconds. Its words and caption boundaries were not checked.'
+  String get qcTooLong =>
+      'This recording is longer than 115 seconds. Its words and caption boundaries were not checked.';
+
+  /// en: 'This recording could not be recognized. Its words and caption boundaries were not checked. Check again, or listen to it.'
+  String get qcUnread =>
+      'This recording could not be recognized. Its words and caption boundaries were not checked. Check again, or listen to it.';
+
+  /// en: 'The graphics driver is missing or too old, so the CPU was used. Install the latest NVIDIA driver.'
+  String get qcFellBackDriver =>
+      'The graphics driver is missing or too old, so the CPU was used. Install the latest NVIDIA driver.';
+
+  /// en: '$name is missing or damaged, so the CPU was used. Extract the CUDA package again over the existing files.'
+  String qcFellBackLibrary({required Object name}) =>
+      '${name} is missing or damaged, so the CPU was used. Extract the CUDA package again over the existing files.';
+
+  /// en: 'The graphics card could not be used, so the CPU was used.'
+  String get qcFellBackGpu =>
+      'The graphics card could not be used, so the CPU was used.';
+
+  /// en: 'Device'
+  String get qcDevice => 'Device';
+
+  /// en: 'Auto'
+  String get qcDeviceAuto => 'Auto';
+
+  /// en: 'Used to recognize the words. Auto prefers the graphics card and falls back to the CPU.'
+  String get qcDeviceHelp =>
+      'Used to recognize the words. Auto prefers the graphics card and falls back to the CPU.';
 
   /// en: 'Long silence'
   String get silence => 'Long silence';
@@ -3847,6 +4054,16 @@ extension on Translations {
           'models.userFile' => ({
             required Object name,
           }) => '${name} (your file)',
+          'models.speechGroup' => 'Optional: dubbing review · only the review needs it, synthesis does not',
+          'models.speechName' => 'Dubbing review model',
+          'models.speechInstalled' => 'The dubbing review model is installed',
+          'models.repair' => 'Repair',
+          'models.repairHint' =>
+            'Repair downloads only the damaged file again.',
+          'models.deleteSpeechTitle' => 'Delete the dubbing review model?',
+          'models.deleteSpeechMessage' => ({
+            required Object size,
+          }) => 'This frees ${size}. Reviews then only do the basic check; existing reports, marks and caption boundaries in use are kept.',
           'problem.cancelled' => 'Cancelled.',
           'problem.notFound' => ({
             required Object detail,
@@ -3950,6 +4167,8 @@ extension on Translations {
           'problem.exportFailed' => ({
             required Object detail,
           }) => 'The export failed: ${detail}. Try another Python environment; details are in the user/logs folder.',
+          'problem.checkRunning' =>
+            'A review is in progress. Wait until it is done, or stop it first.',
           'problem.modelNotInstalled' => ({
             required Object detail,
           }) => 'This model is not installed yet; there is no file ${detail}. Download it, or choose a model file you already have.',
@@ -4160,6 +4379,9 @@ extension on Translations {
           'history.fields.warning' => 'Engine message',
           'history.fields.chunks' => 'Parts',
           'history.newResults' => ({required Object n}) => 'Show ${n} new',
+          _ => null,
+        } ??
+        switch (path) {
           'history.warningShort' => 'Listen to check',
           'jianying.title' => 'Jianying dubbing',
           'jianying.intro' => 'Jianying\'s text to speech uses the local engine with the settings below, whichever of its voices you pick.',
@@ -4168,9 +4390,6 @@ extension on Translations {
           'jianying.stepInjected' => 'Jianying injected',
           'jianying.interface' => 'Endpoints',
           'jianying.stopGateway' => 'Stop gateway',
-          _ => null,
-        } ??
-        switch (path) {
           'jianying.startGateway' => 'Start gateway',
           'jianying.injected' => 'Injected',
           'jianying.injecting' => 'Injecting',
@@ -4293,7 +4512,7 @@ extension on Translations {
           'production.badTiming' => ({
             required Object n,
           }) => 'The duration or speed set for segment ${n} cannot be reached. Adjust it.',
-          'production.uncertainSplit' => 'The caption boundaries are uncertain. Set the time between the captions before splitting.',
+          'production.uncertainSplit' => 'There is no reliable caption boundary yet. Set the time between the captions before splitting.',
           'production.startTitle' => 'Turn a script into finished dubbing',
           'production.stepPaste' => 'Paste the script',
           'production.stepVoices' => 'Choose LoRA / reference audio',
@@ -4619,10 +4838,10 @@ extension on Translations {
             'Caption boundaries are estimated on export',
           'production.suggestedCuts' => ({
             required Object times,
-          }) => 'Suggested boundaries ${times}, fairly certain',
+          }) => 'Suggested boundaries ${times}, reliable',
           'production.suggestedCutsUnsure' => ({
             required Object times,
-          }) => 'Suggested boundaries ${times}, uncertain, listen first',
+          }) => 'Suggested boundaries ${times}, not reliable, listen first',
           'production.useCuts' => 'Use',
           'production.cutsIncomplete' => 'Set the time between every two captions, or leave all of them unset',
           'production.versions' => 'Versions',
@@ -4749,7 +4968,7 @@ extension on Translations {
             required Object list,
             required Object n,
           }) => 'The caption boundaries of segment ${list} and others, ${n} in all, are estimated. Listen to them after exporting.',
-          'production.goSee' => 'Take a look',
+          'production.goSee' => 'View segment',
           'production.exportNewFolder' => 'Every export goes into a new folder',
           'production.exporting' => 'Exporting',
           'production.exported' => 'Exported',
@@ -4766,7 +4985,7 @@ extension on Translations {
           }) => '${n} files checked, ${bad} with doubts',
           'production.qcIdle' => 'Not checked yet',
           'production.qcEmptyTitle' => 'Check the audio for problems',
-          'production.qcEmpty' => 'Checks loudness, pauses, clipping, tempo and pitch. With a Whisper model chosen in Settings it also finds missing, extra and misread words, and suggests where to split captions.',
+          'production.qcEmpty' => 'Checks loudness, pauses, clipping, tempo and pitch. With the dubbing review model it also finds missing, extra and misread words, and suggests where to split captions.',
           'production.qcNoRecordings' => 'No audio to check yet',
           'production.qcNoDoubts' => 'No doubts found',
           'production.qcSettings' => 'Settings',
@@ -4795,8 +5014,10 @@ extension on Translations {
           'production.ignoreShort' => 'Dismiss',
           'production.heard' => ({required Object text}) => 'Heard: ${text}',
           'production.suggestAt' => 'Suggested boundary',
-          'production.suggestSure' => 'fairly certain',
-          'production.suggestUnsure' => 'uncertain',
+          'production.suggestBefore' =>
+            'Boundary suggested by the last full check',
+          'production.suggestSure' => 'reliable',
+          'production.suggestUnsure' => 'not reliable, listen first',
           'production.whole' => 'Whole',
           'production.labelled' => ({
             required Object n,
@@ -4810,19 +5031,112 @@ extension on Translations {
             required Object n,
           }) => 'Speaker similarity ${n}',
           'production.changedTakes' => 'The audio changed. Please check again',
-          'production.python' => 'python.exe of a Python environment',
-          'production.pythonHelp' =>
-            'Needs NumPy, SciPy, SoundFile and librosa',
-          'production.root' => 'Local Qwen3-TTS source and model folder',
-          'production.whisper' => 'Whisper model folder (optional)',
-          'production.whisperHelp' => 'Leave it empty to skip missing, extra and misread words and caption boundaries',
-          'production.speaker' => 'Check speaker drift',
-          'production.speakerHelp' => 'Needs local Qwen3-TTS source and models',
-          'production.aliases' => 'Pronunciations (JSON, optional)',
-          'production.aliasesHelp' => 'For example {"TTS": "tee tee ess"}, so that reading is not an error',
-          'production.badAliases' => 'The pronunciations are not valid JSON',
-          'production.workerFailed' =>
-            'Choose a working python.exe in Settings first',
+          'production.aliases' => 'Pronunciations',
+          'production.aliasesHelp' => 'Read this way, a word is no error, for example TTS as “tee tee ess”. Leave the pronunciation empty for a word that is not read.',
+          'production.aliasWord' => 'In the script',
+          'production.aliasReading' => 'Pronunciation',
+          'production.aliasAdd' => 'Add row',
+          'production.aliasRemove' => 'Remove this row',
+          'production.aliasNoWord' => 'One row has only a pronunciation. Fill in how the script writes it',
+          'production.aliasTwice' => ({
+            required Object word,
+          }) => '“${word}” is in more than one row. Keep only one',
+          'production.badAliases' => 'The saved pronunciations cannot be read. Enter them again in the check’s Settings',
+          'production.qcSummaryBasic' => ({
+            required Object n,
+            required Object bad,
+          }) => 'Basic check of ${n}, ${bad} with doubts',
+          'production.qcFolderSummaryBasic' => ({
+            required Object n,
+            required Object bad,
+          }) => 'Basic check of ${n} files, ${bad} with doubts',
+          'production.qcNoDoubtsBasic' =>
+            'The basic check found no problems; the words were not checked.',
+          'production.qcRestBasic' => ({
+            required Object n,
+          }) => 'The basic check found no problems in the other ${n}; the words were not checked.',
+          'production.qcNoDoubtsPart' => ({
+            required Object n,
+          }) => 'No doubts found; the words of ${n} were not checked.',
+          'production.qcPromptTitle' => 'Download the dubbing review model?',
+          'production.qcPrompt' => 'It finds missing, extra and misread words and suggests where to split captions. Only the review needs it, synthesis and export do not.',
+          'production.qcPromptSize' => ({
+            required Object download,
+            required Object disk,
+          }) => '${download} download · needs about ${disk} of free space',
+          'production.qcPromptShort' => ({
+            required Object size,
+          }) => 'Not enough disk space, ${size} more is needed. Free some space to download it later.',
+          'production.qcPromptNote' => 'Without it, loudness, pauses, clipping, tempo and pitch are still checked. You can download or delete it on the Models page at any time.',
+          'production.qcPromptDownload' => 'Download and check',
+          'production.qcPromptLater' => 'Not now',
+          'production.qcBasicOnly' => 'Basic check only',
+          'production.qcNotSpeech' => 'Missing, extra and misread words and caption boundaries were not checked',
+          'production.qcNotSpeechNote' => 'They need the dubbing review model.',
+          'production.qcOnlyBasic' => 'Only the basic check is available',
+          'production.qcOnlyBasicNote' => 'Missing, extra and misread words and caption boundaries need the dubbing review model.',
+          'production.qcDownload' => ({
+            required Object size,
+          }) => 'Download (${size})',
+          'production.qcDownloading' => 'Downloading the dubbing review model',
+          'production.qcThenCheck' => 'the check goes on afterwards',
+          'production.qcPaused' =>
+            'The download of the dubbing review model is paused',
+          'production.qcDownloadFailed' =>
+            'The dubbing review model was not installed',
+          'production.qcDamaged' =>
+            'The dubbing review model is incomplete or damaged',
+          'production.qcDamagedNote' => 'Repair downloads only the damaged file again. Until then only the basic check is available.',
+          'production.qcMeasuring' => ({
+            required Object done,
+            required Object n,
+          }) => 'Checking the sound ${done} / ${n}',
+          'production.qcRecognizing' => ({
+            required Object done,
+            required Object n,
+          }) => 'Recognizing the words ${done} / ${n}',
+          'production.qcAligning' => ({
+            required Object done,
+            required Object n,
+          }) => 'Aligning the words ${done} / ${n}',
+          'production.qcRunningNote' =>
+            'You can leave this page; the check goes on.',
+          'production.qcStop' => 'Stop',
+          'production.qcFailed' => 'The check did not finish',
+          'production.qcOutOfMemory' => 'The graphics card is out of memory. Stop the engine first, or check on the CPU, which is slower.',
+          'production.qcGpuUnavailable' => 'The chosen graphics card cannot be used. Check on the CPU, which is slower, or choose another device in Settings.',
+          'production.qcExited' => 'The review program stopped unexpectedly. Try again. If it keeps happening, close other programs that use the GPU or a lot of memory. The log has the details.',
+          'production.qcLibraryMissing' => ({
+            required Object name,
+          }) => '${name} is missing. Close the app and extract the package again over the existing files.',
+          'production.qcLibraryMismatch' => ({
+            required Object name,
+          }) => '${name} is damaged or from another version. Close the app and extract the package again over the existing files.',
+          'production.qcUseCpu' => 'Check on the CPU',
+          'production.qcStopEngines' => 'Stop the engine and check',
+          'production.qcReady' =>
+            'Sound, words and caption boundaries will be checked',
+          'production.qcReadyNote' => 'The dubbing review model is installed.',
+          'production.qcFull' =>
+            'Sound, words and caption boundaries were checked',
+          'production.qcPart' => ({
+            required Object n,
+          }) => 'The words and caption boundaries of ${n} were not checked',
+          'production.qcPartNote' => 'Check again to include them.',
+          'production.qcPartLong' => ({
+            required Object n,
+          }) => 'Too long for the review model (over 115 seconds): ${n}. Shorten the text, generate again and check.',
+          'production.qcTooLong' => 'This recording is longer than 115 seconds. Its words and caption boundaries were not checked.',
+          'production.qcUnread' => 'This recording could not be recognized. Its words and caption boundaries were not checked. Check again, or listen to it.',
+          'production.qcFellBackDriver' => 'The graphics driver is missing or too old, so the CPU was used. Install the latest NVIDIA driver.',
+          'production.qcFellBackLibrary' => ({
+            required Object name,
+          }) => '${name} is missing or damaged, so the CPU was used. Extract the CUDA package again over the existing files.',
+          'production.qcFellBackGpu' =>
+            'The graphics card could not be used, so the CPU was used.',
+          'production.qcDevice' => 'Device',
+          'production.qcDeviceAuto' => 'Auto',
+          'production.qcDeviceHelp' => 'Used to recognize the words. Auto prefers the graphics card and falls back to the CPU.',
           'production.silence' => 'Long silence',
           'production.clip' => 'Possible clipping',
           'production.tail' => 'Possible abrupt ending',

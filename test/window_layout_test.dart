@@ -37,10 +37,14 @@ import 'package:tts_studio/library/import_dialog.dart';
 import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/library/page.dart';
 import 'package:tts_studio/models/logic.dart';
+import 'package:tts_studio/models/tile.dart';
+import 'package:tts_studio/production/lab.dart';
 import 'package:tts_studio/production/logic.dart';
+import 'package:tts_studio/production/readings.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/production/segment_details.dart';
 import 'package:tts_studio/production/segment_list.dart';
+import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/shared/problem.dart';
@@ -50,6 +54,7 @@ import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/jianying.dart';
 import 'package:tts_studio/src/rust/api/models.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
+import 'package:tts_studio/src/rust/api/quality.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
 import 'package:tts_studio/src/rust/api/training.dart';
 import 'package:tts_studio/src/rust/frb_generated.dart';
@@ -59,6 +64,7 @@ import 'package:tts_studio/training/import_dialog.dart';
 import 'package:tts_studio/training/voice.dart';
 import 'package:tts_studio/ui/custom/setup_steps.dart';
 
+part 'reviews.dart';
 part 'steady_states.dart';
 
 const _longEngineName = '带有较长名称的测试语音合成引擎（多说话人、多语种、支持 LoRA 音色的版本）';
@@ -81,6 +87,7 @@ void main() {
   tearDown(RustLib.dispose);
 
   _steadyStates(() => api);
+  _reviews(() => api);
 
   testWidgets(
     'a missing preset clip can be relinked without replacing its mix',
@@ -1056,6 +1063,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the models page finds a speech model put in place by hand', (
+    tester,
+  ) async {
+    api.speech = _speechModel(ModelPhase.notInstalled);
+    await _openStudio(tester, const Size(1360, 3000));
+    await _navigate(tester, Destination.models);
+    ModelPhase phase() =>
+        tester.widgetList<ModelTile>(find.byType(ModelTile)).last.model.phase;
+    expect(phase(), ModelPhase.notInstalled);
+    api.speech = _speechModel(ModelPhase.installed);
+    await _navigate(tester, Destination.synthesis);
+    await _navigate(tester, Destination.models);
+    expect(phase(), ModelPhase.installed);
+  });
+
   testWidgets('the models page drives installations', (tester) async {
     await _openStudio(tester, const Size(1360, 1000));
     await _navigate(tester, Destination.models);
@@ -1943,6 +1965,57 @@ class _StudioApi implements RustLibApi {
 
   @override
   Stream<ModelEntry> crateApiModelsWatchModels() => modelEvents.stream;
+
+  /// The optional model that recognizes speech in recordings.
+  var speech = _speechModel(ModelPhase.installed);
+  var speechShortfall = BigInt.zero;
+
+  /// The recordings of each check, and with what.
+  final checks = <(List<Json>, {bool speech, String device})>[];
+  String? aliases;
+  final checkEvents = StreamController<CheckProgress>.broadcast();
+  Future<CheckReport> Function(List<Json> rows, bool speech) report =
+      (rows, speech) async => CheckReport(
+        rowsJson: jsonEncode([for (final row in rows) _checked(row, speech)]),
+      );
+
+  /// Changes the state of the speech model and tells the app.
+  void enterSpeech(ModelEntry entry) => modelEvents.add(speech = entry);
+
+  @override
+  Future<ModelEntry> crateApiQualitySpeechModel() async => speech;
+
+  @override
+  Future<BigInt> crateApiQualitySpeechModelShortfall() => Future.delayed(
+    // Reading the disk takes longer than showing the next view.
+    const Duration(milliseconds: 400),
+    () => speechShortfall,
+  );
+
+  @override
+  Future<void> crateApiQualityDeleteSpeechModel() async {
+    modelActions.add('delete speech-check');
+    enterSpeech(_speechModel(ModelPhase.notInstalled));
+  }
+
+  @override
+  Stream<CheckProgress> crateApiQualityWatchChecks() => checkEvents.stream;
+
+  @override
+  void crateApiQualityCancelCheck() => modelActions.add('stop check');
+
+  @override
+  Future<CheckReport> crateApiQualityCheckRecordings({
+    required String rowsJson,
+    required String aliasesJson,
+    required bool speech,
+    required String device,
+  }) {
+    final rows = jsonList(jsonDecode(rowsJson)).map(jsonObject).toList();
+    checks.add((rows, speech: speech, device: device));
+    aliases = aliasesJson;
+    return report(rows, speech);
+  }
 
   @override
   List<DownloadSource> crateApiModelsDownloadSources() => const [

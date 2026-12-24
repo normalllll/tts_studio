@@ -8,6 +8,7 @@ import 'api/engines.dart';
 import 'api/jianying.dart';
 import 'api/models.dart';
 import 'api/problem.dart';
+import 'api/quality.dart';
 import 'api/speech.dart';
 import 'api/studio.dart';
 import 'api/training.dart';
@@ -30,6 +31,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
+
+  @protected
+  RustStreamSink<CheckProgress> dco_decode_StreamSink_check_progress_Sse(
+    dynamic raw,
+  );
 
   @protected
   RustStreamSink<EngineSnapshot> dco_decode_StreamSink_engine_snapshot_Sse(
@@ -99,6 +105,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  CheckProgress dco_decode_check_progress(dynamic raw);
+
+  @protected
+  CheckReport dco_decode_check_report(dynamic raw);
+
+  @protected
+  CheckStage dco_decode_check_stage(dynamic raw);
 
   @protected
   DownloadSource dco_decode_download_source(dynamic raw);
@@ -272,6 +287,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
+  RustStreamSink<CheckProgress> sse_decode_StreamSink_check_progress_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<EngineSnapshot> sse_decode_StreamSink_engine_snapshot_Sse(
     SseDeserializer deserializer,
   );
@@ -349,6 +369,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  CheckProgress sse_decode_check_progress(SseDeserializer deserializer);
+
+  @protected
+  CheckReport sse_decode_check_report(SseDeserializer deserializer);
+
+  @protected
+  CheckStage sse_decode_check_stage(SseDeserializer deserializer);
 
   @protected
   DownloadSource sse_decode_download_source(SseDeserializer deserializer);
@@ -539,6 +568,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_check_progress_Sse(
+    RustStreamSink<CheckProgress> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_engine_snapshot_Sse(
     RustStreamSink<EngineSnapshot> self,
     SseSerializer serializer,
@@ -627,6 +662,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_check_progress(CheckProgress self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_check_report(CheckReport self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_check_stage(CheckStage self, SseSerializer serializer);
 
   @protected
   void sse_encode_download_source(

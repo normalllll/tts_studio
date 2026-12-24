@@ -173,6 +173,7 @@ class StudioShell extends ConsumerWidget {
       case Destination.engines:
         ref.invalidate(installedEnginesProvider);
       case Destination.models:
+        _findSpeechModel(ref);
         ref.read(modelsProvider.notifier).reload().catchError((Object error) {
           FrostToast.error(t.common.refreshFailed(error: errorText(error)));
         });
@@ -191,6 +192,14 @@ class StudioShell extends ConsumerWidget {
   }
 }
 
+Future<void> _findSpeechModel(WidgetRef ref) async {
+  try {
+    await ref.read(speechModelProvider.notifier).reload();
+  } catch (error) {
+    FrostToast.error(t.common.refreshFailed(error: errorText(error)));
+  }
+}
+
 /// Each destination root is built when first shown and then kept, so
 /// switching keeps its state; hidden roots stop their tickers.
 class DestinationPages extends ConsumerWidget {
@@ -200,6 +209,10 @@ class DestinationPages extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final destination = ref.watch(destinationProvider);
     final go = ref.read(destinationProvider.notifier).go;
+    // The files can have been put in place by hand since the page was open.
+    ref.listen(destinationProvider, (_, next) {
+      if (next == Destination.models) _findSpeechModel(ref);
+    });
     return FrostLazyIndexedStack(
       index: destination.index,
       sizing: StackFit.expand,

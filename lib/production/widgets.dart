@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/shared/steady.dart';
 
 /// How much larger than usual text is drawn; rows and columns of fixed size
 /// grow with it.
@@ -33,6 +34,148 @@ class Panel extends StatelessWidget {
     elevated: false,
     borderRadius: FrostRadius.borderRadius(FrostRadius.xl),
     child: Padding(padding: padding, child: child),
+  );
+}
+
+/// How something stands and what can be done about it. Every state fills the
+/// same places.
+class StatusStrip extends StatelessWidget {
+  const StatusStrip({
+    required this.leading,
+    required this.title,
+    required this.note,
+    required this.reserve,
+    this.noteLines = 1,
+    this.actions,
+    this.progress,
+    super.key,
+  });
+
+  final Widget leading;
+
+  /// One line each, with figures padded by [padFigures]; the note can have
+  /// more.
+  final String title, note;
+  final int noteLines;
+  final Widget? actions;
+
+  /// The actions of every state.
+  final List<Widget> reserve;
+
+  /// From 0 to 1 while something is running.
+  final double? progress;
+
+  /// [child] in the middle of the title, or of the title and the first line of
+  /// the note.
+  static Widget _beside({required int lines, required Widget child}) => Stack(
+    alignment: Alignment.center,
+    children: [
+      ExcludeSemantics(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const FrostText(' ', role: FrostTextRole.callout),
+            if (lines > 1) const FigureText(' '),
+          ],
+        ),
+      ),
+      child,
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    child: Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: FrostGap.group,
+            vertical: FrostGap.related,
+          ),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final stacked = box.maxWidth < 560 * textScale(context);
+              final text = Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _beside(
+                    lines: 1,
+                    child: SizedBox(width: 20, child: Center(child: leading)),
+                  ),
+                  const SizedBox(width: FrostGap.related),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FrostTooltip(
+                          message: plainFigures(title),
+                          child: FrostText.rich(
+                            FigureText.span(title),
+                            role: FrostTextRole.callout,
+                            weight: FrostTextWeight.semibold,
+                            tabular: true,
+                            semanticsLabel: plainFigures(title),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        FrostTooltip(
+                          message: plainFigures(note),
+                          child: Steady(
+                            alignment: AlignmentDirectional.topStart,
+                            reserve: [
+                              FigureText(
+                                '\n' * (noteLines - 1),
+                                maxLines: noteLines,
+                              ),
+                            ],
+                            child: FigureText(note, maxLines: noteLines),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+              final buttons = Steady(
+                alignment: AlignmentDirectional.centerEnd,
+                reserve: reserve,
+                child: actions,
+              );
+              return stacked
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        text,
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: buttons,
+                        ),
+                      ],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: text),
+                        const SizedBox(width: FrostGap.group),
+                        _beside(lines: 2, child: buttons),
+                      ],
+                    );
+            },
+          ),
+        ),
+        if (progress != null)
+          Positioned(
+            left: FrostGap.group,
+            right: FrostGap.group,
+            bottom: 1,
+            child: FrostProgressBar(
+              value: progress!,
+              semanticLabel: plainFigures(title),
+            ),
+          ),
+      ],
+    ),
   );
 }
 

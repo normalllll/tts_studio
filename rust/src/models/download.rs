@@ -455,7 +455,7 @@ pub fn publish(from: &Path, target: &Path) -> Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use crate::files::testing::Temp;
     use axum::{
@@ -475,15 +475,15 @@ mod tests {
     };
 
     /// A source with switches for the ways one fails.
-    struct Server {
+    pub struct Server {
         bytes: Vec<u8>,
-        /// Bytes to serve before connections break off; negative for all.
-        budget: AtomicU64,
+        /// Bytes to serve before connections break off.
+        pub budget: AtomicU64,
         ignores_ranges: AtomicBool,
         /// Answers ranges with status 200.
         plain_status: AtomicBool,
         stalls: AtomicBool,
-        requests: AtomicUsize,
+        pub requests: AtomicUsize,
     }
 
     async fn serve(State(server): State<Arc<Server>>, headers: HeaderMap) -> Response {
@@ -523,7 +523,7 @@ mod tests {
             .unwrap()
     }
 
-    async fn server(bytes: Vec<u8>, budget: u64) -> (String, Arc<Server>) {
+    pub async fn server(bytes: Vec<u8>, budget: u64) -> (String, Arc<Server>) {
         let server = Arc::new(Server {
             bytes,
             budget: AtomicU64::new(budget),
@@ -548,11 +548,15 @@ mod tests {
             .collect()
     }
 
+    pub fn hash(bytes: &[u8]) -> String {
+        hex(&Sha256::digest(bytes))
+    }
+
     fn job(bytes: &[u8], urls: &[&str]) -> Job {
         Job {
             name: "model.gguf".into(),
             size: bytes.len() as u64,
-            sha256: hex(&Sha256::digest(bytes)),
+            sha256: hash(bytes),
             urls: urls
                 .iter()
                 .enumerate()

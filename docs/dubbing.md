@@ -44,16 +44,15 @@ Shown only when the project has Qwen3 segments, off by default, and set under "G
 
 ## Review
 
-"Review" checks loudness, pauses, clipping, tempo and pitch. Its Settings take:
+"Review" checks loudness, pauses, clipping, abrupt ends, tempo and pitch. With the dubbing review model it also finds missing, extra and misread words and suggests caption boundaries.
 
-- A Python environment with NumPy, SciPy, SoundFile and librosa.
-- Optionally a local Whisper model, which also needs Transformers and PyTorch: it finds missing, extra and misread words and suggests caption boundaries.
-- Optionally pronunciations, for example `{"TTS": "tee tee ess"}`.
-- Optionally a speaker drift check, which needs PyTorch, safetensors and a Qwen3-TTS checkout with `models/Qwen3-TTS-12Hz-1.7B-Base`.
+**The model** is optional and only the review uses it. The first review offers to download it (3.4 GB); "Not now" does the basic check at once and does not ask again. The Models page has it at the very end, to install, pause, repair or delete. Model files put in place by hand are found when you open the Models page again or click "Review". After "Download and check" the check goes on by itself when the model is installed, unless another project was opened meanwhile. Every report records what was checked: one made without the model keeps saying that the words were not checked until the recordings are checked again. The model takes recordings of up to 115 seconds; a longer segment stays in the report with a note that its words were not checked, and the others are checked as usual.
 
-Every doubt gives its reason; click its time to hear the place. Places come from word times when available and are otherwise estimated from the text. Deviations of a whole segment show its value and the median of the same role, language and style. A change of pitch is only a note, and a similar speaker does not prove correct pronunciation. Click "Fine" or "Faulty" again to clear the verdict; "Dismiss" hides the doubts without counting as a verdict. Results belong to a version of the audio. They never change the audio and never start a redo. "Check another WAV folder" checks any WAV files, with TXT files of the same name as their text.
+Settings have a table of pronunciations: each row holds a word as the script writes it and how it is read, for example TTS and "tee tee ess", so that this reading is no error. Leave the pronunciation empty for a word that is not read. The device that recognizes the words is chosen there too. "Auto" uses the graphics card and falls back to the CPU. When a check runs out of memory, stop the engine first or check on the CPU.
 
-**Caption boundaries:** a Whisper model with timestamps suggests them for unlocked segments of several captions that have no boundaries and no changed text. Up to 28 seconds, the script is aligned to the decoder's attention with dynamic time warping (DTW); longer audio is matched by the recognized word times. Quiet places nearby and the text coverage are then checked. Only "Use" writes a suggestion; listen first when it is uncertain, or set the seconds yourself in the details. Each version keeps its own boundaries.
+Every doubt gives its reason; click its time to hear the place, or the play button beside the segment number for all of it. Places come from word times when available and are otherwise estimated from the text. Words that only sound alike are not misread: Chinese is compared by pinyin without tones, Japanese by its possible readings, so a wrong tone is not found. Deviations of a whole segment show its value and the median of the same role, language and style. A change of pitch is only a note. The voice itself is not compared. Click "Fine" or "Faulty" again to clear the verdict; "Dismiss" hides the doubts without counting as a verdict. Results belong to a version of the audio. They never change the audio and never start a redo. "Check another WAV folder" checks any WAV files, with TXT files of the same name as their text.
+
+**Caption boundaries** are suggested for unlocked segments of several captions that have no boundaries and no changed text. The script is aligned to the audio; where that fails, the recognized words are matched with it. The boundary goes to the quietest place of the pause nearby, and the text coverage is checked. Only "Use" writes a suggestion; listen first when it is marked as not reliable, or set the seconds yourself in the details. Each version keeps its own boundaries.
 
 ## Export
 

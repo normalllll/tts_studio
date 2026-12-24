@@ -388,5 +388,44 @@
       "codec": true,
       "installed_size": 13615909984
     }
-  ]
+  ],
+  "speech": {
+    "id": "speech-check",
+    "name": "Speech recognition and alignment",
+    "description": {
+      "zh": "找出漏读、多读和错读，并建议字幕在哪里分开。",
+      "en": "Finds missing, extra and misread words and suggests where to split captions."
+    },
+    "files": [
+      {
+        "repo": "audio-cpp/audio.cpp-gguf",
+        "path": "Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+        "size": 2473017600,
+        "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
+        "revisions": {
+          "modelscope": "8db8054e9974f6f3bc26bcbc8e6edb5746f51528",
+          "huggingface": "11e3c47bb075d56ca5ecce2a71efd10a912188a9"
+        },
+        "part": {
+          "file": "qwen3-asr-1.7b-q8_0.gguf",
+          "family": "qwen3_asr"
+        }
+      },
+      {
+        "repo": "audio-cpp/audio.cpp-gguf",
+        "path": "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf",
+        "size": 1142622368,
+        "sha256": "d37d7be5f34ee71a495fe7f391267f1cab88e91b7b7b257df07061eecdea936e",
+        "revisions": {
+          "modelscope": "8db8054e9974f6f3bc26bcbc8e6edb5746f51528",
+          "huggingface": "11e3c47bb075d56ca5ecce2a71efd10a912188a9"
+        },
+        "part": {
+          "file": "qwen3-forced-aligner-0.6b-q8_0.gguf",
+          "family": "qwen3_forced_aligner"
+        }
+      }
+    ],
+    "installed_size": 3615639968
+  }
 }

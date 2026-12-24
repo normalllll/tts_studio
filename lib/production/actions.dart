@@ -10,11 +10,15 @@ import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/engines/start.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/production/logic.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/production/voices.dart';
+import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/shared/problem.dart';
+import 'package:tts_studio/src/rust/api/models.dart' show ModelEntry;
+import 'package:tts_studio/src/rust/api/quality.dart' as quality;
 import 'package:tts_studio/synthesis/styles.dart';
 
 /// Runs [action] and reports a failure as a notice.
@@ -60,6 +64,118 @@ Future<bool> settleEdits(BuildContext context, Dubbing dubbing) async {
     FrostToast.error(errorText(error));
     return false;
   }
+}
+
+/// Shows the results of checking the recordings. Where there is something to
+/// check, the first time offers the model that also checks the words.
+Future<void> showReview(BuildContext context, Dubbing dubbing) async {
+  dubbing.show(DubbingView.review);
+  if (dubbing.lines.every((line) => line.take == null)) {
+    return _findModel(dubbing);
+  }
+  // An existing report stays unless its user asks for a check.
+  final report = dubbing.inspection.rows.any((row) => row['checked'] != false);
+  await _offerModel(context, dubbing, otherwise: !report);
+}
+
+/// Checks the project's recordings, or the WAV files in [folder].
+Future<void> checkRecordings(
+  BuildContext context,
+  Dubbing dubbing, {
+  String? folder,
+}) async {
+  if (!await _offerModel(context, dubbing, folder: folder)) {
+    await dubbing.inspection.check(folder: folder);
+  }
+}
+
+/// Notices a speech model whose files the user put in place by hand.
+Future<void> _findModel(Dubbing dubbing) async {
+  try {
+    await dubbing.ref.read(speechModelProvider.notifier).reload();
+  } catch (error) {
+    logFailure('$error');
+  }
+}
+
+/// Offers the missing model once. Whether that settled the check: it goes on
+/// when the model is installed, or did the basic part unless [otherwise] is
+/// false.
+Future<bool> _offerModel(
+  BuildContext context,
+  Dubbing dubbing, {
+  String? folder,
+  bool otherwise = true,
+}) async {
+  // The view it was asked from may be gone by the time the size is known.
+  final host = Navigator.of(context, rootNavigator: true).context;
+  final inspection = dubbing.inspection;
+  final models = dubbing.ref.read(speechModelProvider.notifier);
+  await _findModel(dubbing);
+  if (inspection.speech || inspection.running || await models.asked()) {
+    return false;
+  }
+  final ModelEntry model;
+  final BigInt lacking;
+  try {
+    model = await dubbing.ref.read(speechModelProvider.future);
+    lacking = await quality.speechModelShortfall();
+  } catch (error) {
+    logFailure('$error');
+    return false;
+  }
+  if (inspection.speech || !host.mounted) return false;
+  final l = t.production;
+  final enough = lacking == BigInt.zero;
+  final download = await showFrostDialog<bool>(
+    context: host,
+    builder: (context) => FrostDialog(
+      title: l.qcPromptTitle,
+      actions: [
+        FrostDialogAction(
+          label: l.qcPromptLater,
+          value: false,
+          role: FrostButtonRole.cancel,
+          isDefault: !enough,
+        ),
+        FrostDialogAction(
+          label: l.qcPromptDownload,
+          value: true,
+          enabled: enough,
+          isDefault: enough,
+        ),
+      ],
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FrostText(l.qcPrompt),
+          const SizedBox(height: FrostGap.group),
+          FrostText(t.models.speechName, weight: FrostTextWeight.semibold),
+          Note(
+            l.qcPromptSize(
+              download: sizeText(model.downloadBytes),
+              disk: sizeText(model.diskBytes),
+            ),
+          ),
+          if (!enough)
+            Note(
+              l.qcPromptShort(size: sizeText(lacking)),
+              tone: FrostTextTone.negative,
+            ),
+          const SizedBox(height: FrostGap.group),
+          Note(l.qcPromptNote),
+        ],
+      ),
+    ),
+  );
+  await models.remember();
+  if (download ?? false) {
+    await attempt(() => inspection.installThenCheck(folder: folder));
+  } else if (otherwise) {
+    await inspection.check(folder: folder);
+  }
+  return true;
 }
 
 /// Shows segment [index], settling edits to the one before first.

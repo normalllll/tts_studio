@@ -483,6 +483,19 @@ void _steadyStates(_StudioApi Function() current) {
           await tester.pump(const Duration(seconds: 10));
         });
 
+        testWidgets('the optional model', (tester) async {
+          api.models = const [];
+          await start(tester);
+          await _navigate(tester, Destination.models);
+          final before = _places(tester);
+          for (final state in _speechStates) {
+            api.enterSpeech(state);
+            await _frames(tester);
+            _expectSteady(tester, before, state.phase.name);
+          }
+          await tester.pump(const Duration(seconds: 10));
+        });
+
         testWidgets('engines', (tester) async {
           api
             ..engines = _precisionEngine
@@ -874,12 +887,44 @@ void _steadyStates(_StudioApi Function() current) {
 
             final inspection = dubbing.inspection;
             final row = inspection.rows.first;
-            await check('checking', () => inspection.running = true);
+            await check('checking', () {
+              inspection.running = true;
+              dubbing.update(() {});
+            });
+            for (final stage in CheckStage.values) {
+              for (final done in [0, 9, 12]) {
+                await check('$stage $done', () {
+                  inspection.progress = CheckProgress(
+                    stage: stage,
+                    done: done,
+                    total: 12,
+                  );
+                  dubbing.update(() {});
+                });
+              }
+            }
             await check('checked', () {
               inspection.running = false;
               inspection.settle();
               dubbing.update(() {});
             });
+            for (final code in [
+              ProblemCode.outOfMemory,
+              ProblemCode.engineExited,
+              ProblemCode.engineMissing,
+            ]) {
+              await check('failed $code', () {
+                inspection.failure = Problem(code: code, detail: _longPath);
+                dubbing.update(() {});
+              });
+            }
+            inspection.failure = null;
+            for (final state in _speechStates) {
+              await check(
+                'model ${state.phase.name} ${state.problem?.code}',
+                () => api.enterSpeech(state),
+              );
+            }
             await check('marked', () => inspection.mark(row, bad: false));
             await check(
               'ignored',

@@ -168,11 +168,12 @@ class Dubbing extends ChangeNotifier {
           ),
       ].fold(5000, min),
     );
+    inspection = Inspection(this);
   }
 
   final Ref ref;
   late final ScriptPlan plan;
-  late final inspection = Inspection(this);
+  late final Inspection inspection;
   static const _lastKey = 'production.last';
   static const _previousKey = 'production.previous';
   static const _exportKey = 'production.export';

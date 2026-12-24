@@ -23,7 +23,8 @@ Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及�
 | `assets.rs` | [资产库](assets_zh.md)：解析 `asset.json`、筛选、校验参数值、导入和删除 |
 | `bases.rs` | LoRA 等资产所属的底模，以及怎样用配置和张量识别它们 |
 | `files.rs` | 读写 safetensors，读取 GGUF 文件头 |
-| `models/` | 安装底模：下载清单（`catalog.json`）、可续传和换源的分段下载，以及 Irodori 原始权重的转换。模型文件在 `models/` 里且文件头描述了一个完整的模型，就算已安装 |
+| `models/` | 安装底模：下载清单（`catalog.json`）、可续传和换源的分段下载，以及 Irodori 原始权重的转换。模型文件在 `models/` 里且文件头描述了一个完整的模型，就算已安装。配音质检模型单独列出：它由两个文件组成，两个都完整才算已安装，也不属于任何引擎 |
+| `quality/` | 配音质检。声音在这里测量；识别和对齐台词由 `bin/engines/speech-check.exe` 完成，它是单独的进程，每次检查后退出并释放内存。文字按读音比较，读音表 `readings.txt` 由 `readings.py` 从 Unihan 和 KANJIDIC2 的数据生成 |
 | `training/` | 在用户选择的文件夹里查找、识别并导入训练结果，以及用训练项目的 Python 运行 `export_lora.py` |
 | `history.rs` | 结果存储（WAV 加 JSON），以及所有入口共用的「合成并记录」流程 |
 | `gateway/` | axum 网关：`/health`、`/engines`、`/assets`、`/engines/{id}/start` 和 `/stop`、`/tts`，以及剪映接口 `/jianying/*` |
@@ -54,7 +55,7 @@ Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及�
 | `guide/` | 从空的 Studio 文件夹到第一次合成的引导，显示在合成页的位置 |
 | `library/` | LoRA / 参考音频页、参考音频对话框、把音频拖进窗口，以及资产列表状态；参数表单的资产下拉也读它 |
 | `synthesis/` | 合成草稿（持久化）、生成状态和合成页 |
-| `production/` | 配音项目：项目文件与分段（`script.dart`）、未应用的编辑（`draft.dart`）、LoRA 与参考音频的选择（`voices.dart`）、批量生成（`logic.dart`）、音频处理与导出（`audio.dart`）、质检（`lab.dart`、`inspection.dart`），以及各视图 |
+| `production/` | 配音项目：项目文件与分段（`script.dart`）、未应用的编辑（`draft.dart`）、LoRA 与参考音频的选择（`voices.dart`）、批量生成（`logic.dart`）、音频处理与导出（`audio.dart`）、质检及其报告（`lab.dart`、`inspection.dart`），以及各视图 |
 | `history/` | 历史记录、全局唯一的播放器、波形和结果卡片 |
 | `jianying/` | 注入器状态轮询和剪映页 |
 | `settings/` | 设置文档模型、按顺序保存和设置页 |

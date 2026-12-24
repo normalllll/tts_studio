@@ -36,7 +36,7 @@ final class ModelsProvider
   Models create() => Models();
 }
 
-String _$modelsHash() => r'f8d96d7929148e715843d5bdb79f5bd98b924db4';
+String _$modelsHash() => r'7d75389af8d8e855e115efb7d4321e3bf0912e82';
 
 /// The downloadable base models and the state of each installation.
 
@@ -56,6 +56,60 @@ abstract class _$Models extends $AsyncNotifier<List<core.ModelEntry>> {
                 List<core.ModelEntry>
               >,
               AsyncValue<List<core.ModelEntry>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The optional model that checks what dubbing recordings say. No engine uses
+/// it, so it is not among the base models.
+
+@ProviderFor(SpeechModel)
+final speechModelProvider = SpeechModelProvider._();
+
+/// The optional model that checks what dubbing recordings say. No engine uses
+/// it, so it is not among the base models.
+final class SpeechModelProvider
+    extends $AsyncNotifierProvider<SpeechModel, core.ModelEntry> {
+  /// The optional model that checks what dubbing recordings say. No engine uses
+  /// it, so it is not among the base models.
+  SpeechModelProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'speechModelProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$speechModelHash();
+
+  @$internal
+  @override
+  SpeechModel create() => SpeechModel();
+}
+
+String _$speechModelHash() => r'f7e5738a32f35fdf64f6b1fc8d2f3982c5de6759';
+
+/// The optional model that checks what dubbing recordings say. No engine uses
+/// it, so it is not among the base models.
+
+abstract class _$SpeechModel extends $AsyncNotifier<core.ModelEntry> {
+  FutureOr<core.ModelEntry> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<core.ModelEntry>, core.ModelEntry>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<core.ModelEntry>, core.ModelEntry>,
+              AsyncValue<core.ModelEntry>,
               Object?,
               Object?
             >;
