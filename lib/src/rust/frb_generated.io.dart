@@ -80,9 +80,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Bootstrap dco_decode_bootstrap(dynamic raw);
 
   @protected
-  ExportNeed dco_decode_box_autoadd_export_need(dynamic raw);
-
-  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
@@ -132,9 +129,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExportMaterials dco_decode_export_materials(dynamic raw);
-
-  @protected
-  ExportNeed dco_decode_export_need(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
@@ -213,9 +207,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
-
-  @protected
-  ExportNeed? dco_decode_opt_box_autoadd_export_need(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
@@ -338,9 +329,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Bootstrap sse_decode_bootstrap(SseDeserializer deserializer);
 
   @protected
-  ExportNeed sse_decode_box_autoadd_export_need(SseDeserializer deserializer);
-
-  @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
@@ -396,9 +384,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExportMaterials sse_decode_export_materials(SseDeserializer deserializer);
-
-  @protected
-  ExportNeed sse_decode_export_need(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
@@ -487,11 +472,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
-
-  @protected
-  ExportNeed? sse_decode_opt_box_autoadd_export_need(
-    SseDeserializer deserializer,
-  );
 
   @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
@@ -625,12 +605,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bootstrap(Bootstrap self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_export_need(
-    ExportNeed self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
@@ -701,9 +675,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ExportMaterials self,
     SseSerializer serializer,
   );
-
-  @protected
-  void sse_encode_export_need(ExportNeed self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
@@ -815,12 +786,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_opt_box_autoadd_export_need(
-    ExportNeed? self,
-    SseSerializer serializer,
-  );
 
   @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);

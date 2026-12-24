@@ -13,7 +13,7 @@ TTS Studio is a Windows application that reads text aloud with a LoRA model you 
    ![Step 1 of the guide: choose and install a base model](docs/images/first-voice-model.png)
 
 4. **LoRA model / Reference audio.** Choose one of the two; you can switch at any time:
-   - **LoRA model:** click "Import LoRA folder", pick the output folder of the training and tick the checkpoint to use, or click "Import LoRA file (.zip / .safetensors)". IndexTTS condition vectors are imported here too; with a LoRA or condition vector, IndexTTS still needs reference audio.
+   - **LoRA model:** click "Import LoRA folder", pick the output folder of the training and tick the checkpoint to use, or click "Import LoRA file (.zip / .safetensors / .bin / .pt)". IndexTTS condition vectors are imported here too; with a LoRA or condition vector, IndexTTS still needs reference audio.
    - **Reference audio (zero-shot):** click "Import reference audio", pick clear audio of 3 to 15 seconds with one speaker and click "Import". MP3, M4A, WAV, FLAC and OGG all work, and you can drop the file into the window; from longer audio you choose a part. A reference text gives a closer match; leave it empty to synthesize another language.
 5. **Listen.** Click "Generate and listen". The first time the model has to load, so give it a moment; after that it is faster.
 

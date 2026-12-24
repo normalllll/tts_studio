@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,46 +9,55 @@ import 'package:tts_studio/app/navigation.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/import_dialog.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
+import 'package:tts_studio/training/import_dialog.dart';
 
-/// Takes a recording dropped on the window while [destination] shows: opens
-/// its import and hands the imported recording to [onImported].
-class RecordingDrop extends ConsumerStatefulWidget {
-  const RecordingDrop({
+/// Takes what is dropped on the window while [destination] shows and opens its
+/// import. A recording goes to [onRecording]; of the voices in a folder or file
+/// from a training, [onVoice] gets the first that was imported.
+class ImportDrop extends ConsumerStatefulWidget {
+  const ImportDrop({
     required this.destination,
-    required this.onImported,
+    required this.onRecording,
+    required this.onVoice,
     required this.child,
     super.key,
   });
 
   final Destination destination;
-  final ValueChanged<AssetEntry> onImported;
+  final ValueChanged<AssetEntry> onRecording;
+  final ValueChanged<AssetEntry> onVoice;
   final Widget child;
 
   @override
-  ConsumerState<RecordingDrop> createState() => _RecordingDropState();
+  ConsumerState<ImportDrop> createState() => _ImportDropState();
 }
 
-class _RecordingDropState extends ConsumerState<RecordingDrop> {
+class _ImportDropState extends ConsumerState<ImportDrop> {
   var _over = false;
 
   Future<void> _dropped(List<String> paths) async {
     setState(() => _over = false);
-    final formats = recordingExtensions();
-    final path = paths
-        .where(
-          (path) => formats.contains(
-            p.extension(path).replaceFirst('.', '').toLowerCase(),
-          ),
-        )
-        .firstOrNull;
-    if (path == null) {
-      FrostToast.warning(
-        t.library.dropUnsupported(formats: formats.join(', ')),
-      );
-      return;
+    final recordings = recordingExtensions();
+    for (final path in paths) {
+      final extension = p.extension(path).replaceFirst('.', '').toLowerCase();
+      if (recordings.contains(extension)) {
+        final entry = await showReferenceImport(context, ref, path);
+        if (entry != null && mounted) widget.onRecording(entry);
+        return;
+      }
+      if (trainingExtensions.contains(extension) ||
+          FileSystemEntity.isDirectorySync(path)) {
+        final voices = await showTrainingImport(context, path);
+        if (voices.isNotEmpty && mounted) widget.onVoice(voices.first);
+        return;
+      }
     }
-    final entry = await showReferenceImport(context, ref, path);
-    if (entry != null && mounted) widget.onImported(entry);
+    FrostToast.warning(
+      t.library.dropUnsupported(
+        weights: trainingExtensions.join(', '),
+        formats: recordings.join(', '),
+      ),
+    );
   }
 
   @override
@@ -76,7 +87,7 @@ class _RecordingDropState extends ConsumerState<RecordingDrop> {
                       child: Padding(
                         padding: const EdgeInsets.all(FrostGap.section),
                         child: FrostText(
-                          t.library.dropRecording,
+                          t.library.dropRelease,
                           role: FrostTextRole.title2,
                         ),
                       ),

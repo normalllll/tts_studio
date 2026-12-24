@@ -11,7 +11,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'problem.dart';
 
 // These functions are ignored because they are not marked as `pub`: `begin`, `library`, `source`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 List<BaseModel> baseModels() =>
     RustLib.instance.api.crateApiTrainingBaseModels();
@@ -34,17 +34,13 @@ Future<void> checkTrainingBase({
   baseModel: baseModel,
 );
 
+/// Imports a result. `cancel_training` stops it and leaves nothing behind.
 Future<AssetEntry> importTraining({required TrainingImport request}) =>
     RustLib.instance.api.crateApiTrainingImportTraining(request: request);
 
 /// Checks that an interpreter can do an export; returns its versions.
-Future<String> checkPython({
-  required String python,
-  required ExportNeed need,
-}) => RustLib.instance.api.crateApiTrainingCheckPython(
-  python: python,
-  need: need,
-);
+Future<String> checkPython({required String python}) =>
+    RustLib.instance.api.crateApiTrainingCheckPython(python: python);
 
 Future<ExportMaterials> exportMaterials({
   required String path,
@@ -117,14 +113,6 @@ class ExportMaterials {
           runtimeType == other.runtimeType &&
           baseFolder == other.baseFolder &&
           audio == other.audio;
-}
-
-enum ExportNeed {
-  /// The LoRA weights are in a PyTorch file.
-  adapter,
-
-  /// A Qwen3 LoRA lacks its speaker embedding.
-  speakerEmbedding,
 }
 
 class TrainingExport {
@@ -216,7 +204,6 @@ class TrainingItem {
   final BaseEvidence evidence;
   final TrainingState state;
   final Problem? problem;
-  final ExportNeed? exportNeed;
 
   /// The one to pick from its group when the user has no preference.
   final bool recommended;
@@ -238,7 +225,6 @@ class TrainingItem {
     required this.evidence,
     required this.state,
     this.problem,
-    this.exportNeed,
     required this.recommended,
     this.loraScale,
     this.maxLoraScale,
@@ -258,7 +244,6 @@ class TrainingItem {
       evidence.hashCode ^
       state.hashCode ^
       problem.hashCode ^
-      exportNeed.hashCode ^
       recommended.hashCode ^
       loraScale.hashCode ^
       maxLoraScale.hashCode;
@@ -280,7 +265,6 @@ class TrainingItem {
           evidence == other.evidence &&
           state == other.state &&
           problem == other.problem &&
-          exportNeed == other.exportNeed &&
           recommended == other.recommended &&
           loraScale == other.loraScale &&
           maxLoraScale == other.maxLoraScale;
@@ -338,7 +322,7 @@ enum TrainingState {
   /// The files do not tell the base model; the user has to.
   needsBase,
 
-  /// Needs the training project's Python, see `export_need`.
+  /// Lacks only its speaker embedding, which `export_training` computes.
   needsExport,
 
   /// `problem` says why.

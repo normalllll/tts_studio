@@ -1,7 +1,10 @@
 use super::*;
 use crate::{
     api::training::{BaseEvidence, TrainingItem, TrainingScan, TrainingStage, TrainingState},
-    files::testing::{safetensors, tensor, Temp},
+    files::{
+        testing::{safetensors, tensor, Temp},
+        Safetensors,
+    },
 };
 use serde_json::Value;
 use std::fs;
@@ -125,7 +128,15 @@ fn imports_a_qwen3_checkpoint_as_the_export_script_did() {
 
     let library = temp.path("library");
     let base = "qwen3-tts-12hz-1.7b-base";
-    let asset = import(&library, &at(&temp, folder), " Sherry ", base, None).unwrap();
+    let asset = import(
+        &library,
+        &at(&temp, folder),
+        " Sherry ",
+        base,
+        None,
+        &CancellationToken::new(),
+    )
+    .unwrap();
     let manifest = &asset.manifest;
     assert_eq!(manifest.name, "Sherry");
     assert_eq!(manifest.language.as_deref(), Some("ja"));
@@ -146,9 +157,24 @@ fn imports_a_qwen3_checkpoint_as_the_export_script_did() {
 
     // The library recognizes the same weights, whatever their name.
     assert_eq!(only(&temp, "runs").state, TrainingState::Imported);
-    let louder = import(&library, &at(&temp, folder), "b", base, Some(1.2)).unwrap();
+    let louder = import(
+        &library,
+        &at(&temp, folder),
+        "b",
+        base,
+        Some(1.2),
+        &CancellationToken::new(),
+    )
+    .unwrap();
     assert_eq!(louder.manifest.defaults["lora_scale"], json!(1.2));
-    let result = import(&library, &at(&temp, folder), "b", base, Some(1.6));
+    let result = import(
+        &library,
+        &at(&temp, folder),
+        "b",
+        base,
+        Some(1.6),
+        &CancellationToken::new(),
+    );
     assert_eq!(code(result), ProblemCode::InvalidScale);
 }
 
@@ -162,7 +188,14 @@ fn explains_what_a_qwen3_checkpoint_lacks() {
         change(&folder);
         let item = only(&temp, name);
         assert_eq!(reason(&item), expected, "{name}");
-        let result = import(&temp.path("library"), &at(&temp, &folder), "x", base, None);
+        let result = import(
+            &temp.path("library"),
+            &at(&temp, &folder),
+            "x",
+            base,
+            None,
+            &CancellationToken::new(),
+        );
         assert_eq!(code(result), expected, "{name}");
     };
     let remove = |file: &'static str| {
@@ -323,7 +356,15 @@ fn asks_for_the_base_model_when_the_files_do_not_tell() {
         );
     }
     let library = temp.path("library");
-    let asset = import(&library, &source, "v", "irodori-v4.1-small", None).unwrap();
+    let asset = import(
+        &library,
+        &source,
+        "v",
+        "irodori-v4.1-small",
+        None,
+        &CancellationToken::new(),
+    )
+    .unwrap();
     assert_eq!(asset.manifest.model.as_deref(), Some("irodori-v4.1-small"));
     assert_eq!(asset.manifest.source["lora_alpha"], json!(32));
 }
@@ -415,11 +456,27 @@ fn reads_single_file_results() {
     assert_eq!(items[1].number, Some(1500));
     let library = temp.path("library");
     let source = at(&temp, "index/cfm/r16/ckpt/1500.safetensors");
-    let asset = import(&library, &source, "声学", "index-tts-2.5", None).unwrap();
+    let asset = import(
+        &library,
+        &source,
+        "声学",
+        "index-tts-2.5",
+        None,
+        &CancellationToken::new(),
+    )
+    .unwrap();
     assert_eq!(asset.manifest.source["alpha"], json!(32.0));
     assert_eq!(asset.manifest.files["adapter"], "s2mel_lora.safetensors");
     let source = at(&temp, "index/cond/full/ckpt/320.safetensors");
-    let asset = import(&library, &source, "语气", "index-tts-2.5", None).unwrap();
+    let asset = import(
+        &library,
+        &source,
+        "语气",
+        "index-tts-2.5",
+        None,
+        &CancellationToken::new(),
+    )
+    .unwrap();
     assert_eq!(asset.manifest.source["base_gpt_sha256"], json!("abc"));
 }
 
@@ -469,22 +526,189 @@ fn skips_environments_and_names_what_it_cannot_use() {
     assert_eq!(code(gone), ProblemCode::NotFound);
 }
 
+/// A LoRA PyTorch wrote; its names belong to no known model.
+const PLAIN: &[u8] = include_bytes!("pytorch/fixtures/plain.bin");
+
+/// The LoRA of `irodori`, or of a Qwen3 checkpoint, as a PyTorch file.
+fn pytorch(tensors: &[(&str, [u32; 2])]) -> Vec<u8> {
+    pytorch::tests::lora_file(tensors)
+}
+
+fn irodori_pytorch() -> Vec<u8> {
+    pytorch(&[
+        (
+            "base_model.model.blocks.0.attention.wq.lora_A.weight",
+            [16, 1280],
+        ),
+        (
+            "base_model.model.blocks.11.attention.wk_voice.lora_A.weight",
+            [16, 512],
+        ),
+    ])
+}
+
+/// Replaces the weights of a checkpoint by a PyTorch file.
+fn as_pytorch(temp: &Temp, folder: &str, name: &str, bytes: &[u8]) {
+    let _ = fs::remove_file(temp.path(folder).join(recognize::ADAPTER));
+    temp.write(&format!("{folder}/{name}"), bytes);
+}
+
 #[test]
-fn pytorch_weights_need_an_export() {
+fn imports_pytorch_weights_like_safetensors() {
+    let temp = Temp::new();
+    let library = temp.path("library");
+    for name in recognize::PYTORCH_ADAPTERS {
+        let folder = format!("{}/tone/checkpoint_final", name.replace('.', "-"));
+        // Nothing but the tensors tells the base model.
+        irodori_checkpoint(&temp, &folder, b"", None);
+        as_pytorch(&temp, &folder, name, &irodori_pytorch());
+        let root = folder.split('/').next().unwrap();
+        let item = only(&temp, root);
+        assert_eq!(item.state, TrainingState::Ready, "{:?}", item.problem);
+        assert_eq!(item.evidence, BaseEvidence::Tensors);
+        assert_eq!(item.base_model.as_deref(), Some("irodori-v5-small"));
+        assert_eq!(item.name, "tone");
+        // The file itself may be chosen too.
+        assert_eq!(only(&temp, &format!("{folder}/{name}")).state, item.state);
+
+        let going = CancellationToken::new();
+        let source = at(&temp, &folder);
+        let asset = import(&library, &source, "音色", "irodori-v5-small", None, &going).unwrap();
+        let weights = Safetensors::open(&asset.directory.join(recognize::ADAPTER)).unwrap();
+        assert_eq!(
+            weights.shapes(),
+            pytorch::shapes(&temp.path(&folder).join(name)).unwrap()
+        );
+        assert!(!asset.directory.join(name).exists());
+        assert_eq!(only(&temp, root).state, TrainingState::Imported);
+        fs::remove_dir_all(&library).unwrap();
+    }
+}
+
+#[test]
+fn a_cancelled_or_failed_conversion_leaves_no_asset() {
     let temp = Temp::new();
     let folder = "out/tone/checkpoint_final";
     irodori_checkpoint(&temp, folder, b"", Some(v5_model()));
-    fs::remove_file(temp.path(folder).join(recognize::ADAPTER)).unwrap();
-    temp.write(&format!("{folder}/adapter_model.bin"), "pickle");
-    let item = only(&temp, "out");
-    assert_eq!(item.state, TrainingState::NeedsExport);
+    let mut bytes = irodori_pytorch();
+    as_pytorch(&temp, folder, "adapter_model.bin", &bytes);
+    let library = temp.path("library");
+    let cancel = CancellationToken::new();
+    cancel.cancel();
+    let run = |cancel| {
+        import(
+            &library,
+            &at(&temp, folder),
+            "a",
+            "irodori-v5-small",
+            None,
+            cancel,
+        )
+    };
+    assert_eq!(code(run(&cancel)), ProblemCode::Cancelled);
+    // Damage in the tensor data shows only while converting.
+    let data = 3f32.to_le_bytes();
+    let position = bytes.windows(4).position(|bytes| bytes == data).unwrap();
+    bytes[position] ^= 1;
+    as_pytorch(&temp, folder, "adapter_model.bin", &bytes);
+    assert_eq!(only(&temp, "out").state, TrainingState::Ready);
     assert_eq!(
-        item.export_need,
-        Some(crate::api::training::ExportNeed::Adapter)
+        code(run(&CancellationToken::new())),
+        ProblemCode::DamagedFile
     );
-    assert_eq!(reason(&item), ProblemCode::PytorchFormat);
-    assert_eq!(item.base_model.as_deref(), Some("irodori-v5-small"));
-    assert_eq!(item.name, "tone");
+    let left = fs::read_dir(&library).map_or(0, |entries| entries.count());
+    assert_eq!(left, 0);
+}
+
+#[test]
+fn explains_pytorch_files_it_cannot_import() {
+    let temp = Temp::new();
+    let folder = "out/tone";
+    irodori_checkpoint(&temp, folder, b"", Some(v5_model()));
+    let lora = irodori_pytorch();
+    let cases: [(&[u8], ProblemCode); 7] = [
+        (&lora[..lora.len() - 9], ProblemCode::DamagedFile),
+        (b"", ProblemCode::DamagedFile),
+        (b"not a PyTorch file", ProblemCode::UnsupportedPytorchFile),
+        (&pytorch::tests::file(b"}."), ProblemCode::NotALora),
+        (
+            &pytorch::tests::file(b"}X\x09\0\0\0optimizer}s."),
+            ProblemCode::TrainingStateFile,
+        ),
+        (
+            &pytorch::tests::file(b"cnt\nsystem\n."),
+            ProblemCode::UnsafePytorchFile,
+        ),
+        (PLAIN, ProblemCode::UnknownLora),
+    ];
+    for (bytes, expected) in cases {
+        as_pytorch(&temp, folder, "adapter_model.bin", bytes);
+        let item = only(&temp, "out");
+        assert_eq!(item.state, TrainingState::Unusable);
+        assert_eq!(reason(&item), expected);
+        // The same reason for the file under a name of its own.
+        temp.write("loose/模型.PT", bytes);
+        assert_eq!(reason(&only(&temp, "loose/模型.PT")), expected);
+    }
+    // A LoRA without its settings.
+    temp.write("loose/模型.PT", &lora);
+    let item = only(&temp, "loose/模型.PT");
+    assert_eq!(reason(&item), ProblemCode::MissingFile);
+    assert_eq!(item.problem.unwrap().detail, "adapter_config.json");
+}
+
+#[test]
+fn loose_pytorch_files_of_a_folder_are_named_only_when_nothing_else_is_there() {
+    let temp = Temp::new();
+    temp.write(
+        "p/state.pth",
+        pytorch::tests::file(b"}X\x09\0\0\0optimizer}s."),
+    );
+    temp.write("p/vocoder.pt", pytorch::tests::file(b"}."));
+    assert_eq!(reason(&only(&temp, "p")), ProblemCode::TrainingStateFile);
+    irodori_checkpoint(&temp, "p/tone", &irodori(1280, "wk_voice", 3), None);
+    assert_eq!(only(&temp, "p").state, TrainingState::Ready);
+}
+
+#[test]
+fn only_a_missing_speaker_embedding_needs_an_export() {
+    let temp = Temp::new();
+    let folder = "runs/sherry/checkpoint-epoch-2";
+    qwen3_checkpoint(&temp, folder, 2048);
+    let weights = pytorch(&[(
+        "base_model.model.talker.model.layers.0.self_attn.q_proj.lora_A.weight",
+        [16, 2048],
+    )]);
+    as_pytorch(&temp, folder, "adapter_model.bin", &weights);
+    assert_eq!(only(&temp, "runs").state, TrainingState::Ready);
+    fs::remove_file(temp.path(folder).join("speaker_embedding.safetensors")).unwrap();
+    let item = only(&temp, "runs");
+    assert_eq!(item.state, TrainingState::NeedsExport);
+    assert_eq!(reason(&item), ProblemCode::MissingSpeakerEmbedding);
+    // Damaged weights are not worth it.
+    as_pytorch(&temp, folder, "adapter_model.bin", &weights[..200]);
+    assert_eq!(only(&temp, "runs").state, TrainingState::Unusable);
+}
+
+#[test]
+fn reads_pytorch_weights_from_archives() {
+    let temp = Temp::new();
+    let weights = irodori_pytorch();
+    let files: [(&str, &[u8]); 2] = [
+        ("音色 1/adapter_model.bin", &weights),
+        ("音色 1/adapter_config.json", br#"{"r":16,"lora_alpha":32}"#),
+    ];
+    zip(&temp, "shared.zip", &files);
+    let item = only(&temp, "shared.zip");
+    assert_eq!(item.state, TrainingState::Ready, "{:?}", item.problem);
+    let source = Source {
+        path: item.path.into(),
+        inner: item.inner,
+    };
+    let library = temp.path("library");
+    let going = CancellationToken::new();
+    import(&library, &source, "a", "irodori-v5-small", None, &going).unwrap();
+    assert_eq!(only(&temp, "shared.zip").state, TrainingState::Imported);
 }
 
 fn zip(temp: &Temp, name: &str, files: &[(&str, &[u8])]) {
@@ -524,7 +748,15 @@ fn reads_voices_from_archives() {
         inner: item.inner,
     };
     let library = temp.path("library");
-    let asset = import(&library, &source, "千世", "irodori-v5-small", None).unwrap();
+    let asset = import(
+        &library,
+        &source,
+        "千世",
+        "irodori-v5-small",
+        None,
+        &CancellationToken::new(),
+    )
+    .unwrap();
     assert_eq!(
         fs::read(asset.directory.join(recognize::ADAPTER)).unwrap(),
         weights
@@ -548,7 +780,15 @@ fn takes_studio_assets_as_they_are() {
     qwen3_checkpoint(&temp, "run/checkpoint-epoch-0", 2048);
     let base = "qwen3-tts-12hz-1.7b-base";
     let source = at(&temp, "run/checkpoint-epoch-0");
-    let asset = import(&temp.path("other"), &source, "声音", base, None).unwrap();
+    let asset = import(
+        &temp.path("other"),
+        &source,
+        "声音",
+        base,
+        None,
+        &CancellationToken::new(),
+    )
+    .unwrap();
     let item = only(&temp, "other");
     assert_eq!(item.name, "声音");
     assert_eq!(item.evidence, BaseEvidence::Record);
@@ -557,7 +797,15 @@ fn takes_studio_assets_as_they_are() {
         path: asset.directory,
         inner: None,
     };
-    let copy = import(&temp.path("library"), &source, "声音", base, None).unwrap();
+    let copy = import(
+        &temp.path("library"),
+        &source,
+        "声音",
+        base,
+        None,
+        &CancellationToken::new(),
+    )
+    .unwrap();
     assert_eq!(copy.manifest.source["speaker"], json!("sherry"));
     fs::remove_file(source.path.join("tts_config.json")).unwrap();
     assert_eq!(reason(&only(&temp, "other")), ProblemCode::MissingFile);
@@ -619,7 +867,15 @@ fn imports_real_results() {
             path: parts[0].into(),
             inner: None,
         };
-        let asset = import(Path::new(&library), &source, parts[1], parts[2], None).unwrap();
+        let asset = import(
+            Path::new(&library),
+            &source,
+            parts[1],
+            parts[2],
+            None,
+            &CancellationToken::new(),
+        )
+        .unwrap();
         println!("{} -> {}", parts[0], asset.directory.display());
     }
 }
@@ -661,7 +917,15 @@ async fn exports_with_a_real_python() {
                         continue;
                     }
                     if let Some(base) = &item.base_model {
-                        let asset = import(library, &source, "export", base, None).unwrap();
+                        let asset = import(
+                            library,
+                            &source,
+                            "export",
+                            base,
+                            None,
+                            &CancellationToken::new(),
+                        )
+                        .unwrap();
                         println!("  imported as {}", asset.id);
                     }
                     break;

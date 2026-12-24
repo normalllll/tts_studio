@@ -25,7 +25,7 @@ Studio 文件夹里有 `engines/`、`bin/`（引擎程序）、`sdk/`，以及�
 | `files.rs` | 读写 safetensors，读取 GGUF 文件头 |
 | `models/` | 安装底模：下载清单（`catalog.json`）、可续传和换源的分段下载，以及 Irodori 原始权重的转换。模型文件在 `models/` 里且文件头描述了一个完整的模型，就算已安装。配音质检模型单独列出：它由两个文件组成，两个都完整才算已安装，也不属于任何引擎 |
 | `quality/` | 配音质检。声音在这里测量；识别和对齐台词由 `bin/engines/speech-check.exe` 完成，它是单独的进程，每次检查后退出并释放内存。文字按读音比较，读音表 `readings.txt` 由 `readings.py` 从 Unihan 和 KANJIDIC2 的数据生成 |
-| `training/` | 在用户选择的文件夹里查找、识别并导入训练结果，以及用训练项目的 Python 运行 `export_lora.py` |
+| `training/` | 在用户选择的文件夹里查找、识别并导入训练结果，转换 PyTorch 格式的权重（`pytorch/`），以及用训练项目的 Python 运行 `export_lora.py` 提取缺少的说话人嵌入 |
 | `history.rs` | 结果存储（WAV 加 JSON），以及所有入口共用的「合成并记录」流程 |
 | `gateway/` | axum 网关：`/health`、`/engines`、`/assets`、`/engines/{id}/start` 和 `/stop`、`/tts`，以及剪映接口 `/jianying/*` |
 | `injector.rs` | 调用 JianyingPluginHost，把内嵌的桥接 DLL 注入剪映 |

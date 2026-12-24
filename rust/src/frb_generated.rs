@@ -305,13 +305,11 @@ fn wire__crate__api__training__check_python_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_python = <String>::sse_decode(&mut deserializer);
-            let api_need = <crate::api::training::ExportNeed>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, crate::api::problem::Problem>(
                     (move || async move {
-                        let output_ok =
-                            crate::api::training::check_python(api_python, api_need).await?;
+                        let output_ok = crate::api::training::check_python(api_python).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -2537,18 +2535,6 @@ impl SseDecode for crate::api::training::ExportMaterials {
     }
 }
 
-impl SseDecode for crate::api::training::ExportNeed {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut inner = <i32>::sse_decode(deserializer);
-        return match inner {
-            0 => crate::api::training::ExportNeed::Adapter,
-            1 => crate::api::training::ExportNeed::SpeakerEmbedding,
-            _ => unreachable!("Invalid variant for ExportNeed: {}", inner),
-        };
-    }
-}
-
 impl SseDecode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2922,17 +2908,6 @@ impl SseDecode for Option<String> {
     }
 }
 
-impl SseDecode for Option<crate::api::training::ExportNeed> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::api::training::ExportNeed>::sse_decode(deserializer));
-        } else {
-            return None;
-        }
-    }
-}
-
 impl SseDecode for Option<f64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3071,36 +3046,38 @@ impl SseDecode for crate::api::problem::ProblemCode {
             26 => crate::api::problem::ProblemCode::StructureMismatch,
             27 => crate::api::problem::ProblemCode::InvalidConfig,
             28 => crate::api::problem::ProblemCode::InvalidScale,
-            29 => crate::api::problem::ProblemCode::PytorchFormat,
-            30 => crate::api::problem::ProblemCode::PythonUnusable,
-            31 => crate::api::problem::ProblemCode::PythonTooOld,
-            32 => crate::api::problem::ProblemCode::ModulesMissing,
-            33 => crate::api::problem::ProblemCode::UnsafePytorchFile,
-            34 => crate::api::problem::ProblemCode::BaseFolderUnusable,
-            35 => crate::api::problem::ProblemCode::AudioUnusable,
-            36 => crate::api::problem::ProblemCode::ExportFailed,
-            37 => crate::api::problem::ProblemCode::CheckRunning,
-            38 => crate::api::problem::ProblemCode::ModelNotInstalled,
-            39 => crate::api::problem::ProblemCode::OutOfMemory,
-            40 => crate::api::problem::ProblemCode::DriverMissing,
-            41 => crate::api::problem::ProblemCode::DriverOutdated,
-            42 => crate::api::problem::ProblemCode::GpuUnavailable,
-            43 => crate::api::problem::ProblemCode::GpuUnusable,
-            44 => crate::api::problem::ProblemCode::GpuUnsupported,
-            45 => crate::api::problem::ProblemCode::CudaLibraryMissing,
-            46 => crate::api::problem::ProblemCode::CudaLibraryMismatch,
-            47 => crate::api::problem::ProblemCode::EngineLibraryMissing,
-            48 => crate::api::problem::ProblemCode::EngineLibraryMismatch,
-            49 => crate::api::problem::ProblemCode::PrecisionUnsupported,
-            50 => crate::api::problem::ProblemCode::VoiceMismatch,
-            51 => crate::api::problem::ProblemCode::PortInUse,
-            52 => crate::api::problem::ProblemCode::EngineMissing,
-            53 => crate::api::problem::ProblemCode::EngineExited,
-            54 => crate::api::problem::ProblemCode::EngineTimeout,
-            55 => crate::api::problem::ProblemCode::EngineUnreachable,
-            56 => crate::api::problem::ProblemCode::AudioUnsupported,
-            57 => crate::api::problem::ProblemCode::AudioUnreadable,
-            58 => crate::api::problem::ProblemCode::InvalidAudioRange,
+            29 => crate::api::problem::ProblemCode::UnsafePytorchFile,
+            30 => crate::api::problem::ProblemCode::UnsupportedPytorchFile,
+            31 => crate::api::problem::ProblemCode::TrainingStateFile,
+            32 => crate::api::problem::ProblemCode::NotALora,
+            33 => crate::api::problem::ProblemCode::PythonUnusable,
+            34 => crate::api::problem::ProblemCode::PythonTooOld,
+            35 => crate::api::problem::ProblemCode::ModulesMissing,
+            36 => crate::api::problem::ProblemCode::BaseFolderUnusable,
+            37 => crate::api::problem::ProblemCode::AudioUnusable,
+            38 => crate::api::problem::ProblemCode::ExportFailed,
+            39 => crate::api::problem::ProblemCode::CheckRunning,
+            40 => crate::api::problem::ProblemCode::ModelNotInstalled,
+            41 => crate::api::problem::ProblemCode::OutOfMemory,
+            42 => crate::api::problem::ProblemCode::DriverMissing,
+            43 => crate::api::problem::ProblemCode::DriverOutdated,
+            44 => crate::api::problem::ProblemCode::GpuUnavailable,
+            45 => crate::api::problem::ProblemCode::GpuUnusable,
+            46 => crate::api::problem::ProblemCode::GpuUnsupported,
+            47 => crate::api::problem::ProblemCode::CudaLibraryMissing,
+            48 => crate::api::problem::ProblemCode::CudaLibraryMismatch,
+            49 => crate::api::problem::ProblemCode::EngineLibraryMissing,
+            50 => crate::api::problem::ProblemCode::EngineLibraryMismatch,
+            51 => crate::api::problem::ProblemCode::PrecisionUnsupported,
+            52 => crate::api::problem::ProblemCode::VoiceMismatch,
+            53 => crate::api::problem::ProblemCode::PortInUse,
+            54 => crate::api::problem::ProblemCode::EngineMissing,
+            55 => crate::api::problem::ProblemCode::EngineExited,
+            56 => crate::api::problem::ProblemCode::EngineTimeout,
+            57 => crate::api::problem::ProblemCode::EngineUnreachable,
+            58 => crate::api::problem::ProblemCode::AudioUnsupported,
+            59 => crate::api::problem::ProblemCode::AudioUnreadable,
+            60 => crate::api::problem::ProblemCode::InvalidAudioRange,
             _ => unreachable!("Invalid variant for ProblemCode: {}", inner),
         };
     }
@@ -3163,8 +3140,6 @@ impl SseDecode for crate::api::training::TrainingItem {
         let mut var_evidence = <crate::api::training::BaseEvidence>::sse_decode(deserializer);
         let mut var_state = <crate::api::training::TrainingState>::sse_decode(deserializer);
         let mut var_problem = <Option<crate::api::problem::Problem>>::sse_decode(deserializer);
-        let mut var_exportNeed =
-            <Option<crate::api::training::ExportNeed>>::sse_decode(deserializer);
         let mut var_recommended = <bool>::sse_decode(deserializer);
         let mut var_loraScale = <Option<f64>>::sse_decode(deserializer);
         let mut var_maxLoraScale = <Option<f64>>::sse_decode(deserializer);
@@ -3181,7 +3156,6 @@ impl SseDecode for crate::api::training::TrainingItem {
             evidence: var_evidence,
             state: var_state,
             problem: var_problem,
-            export_need: var_exportNeed,
             recommended: var_recommended,
             lora_scale: var_loraScale,
             max_lora_scale: var_maxLoraScale,
@@ -3693,27 +3667,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::training::ExportMaterials>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::training::ExportNeed {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::Adapter => 0.into_dart(),
-            Self::SpeakerEmbedding => 1.into_dart(),
-            _ => unreachable!(),
-        }
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::training::ExportNeed
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::training::ExportNeed>
-    for crate::api::training::ExportNeed
-{
-    fn into_into_dart(self) -> crate::api::training::ExportNeed {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::studio::GatewayPhase {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -3996,36 +3949,38 @@ impl flutter_rust_bridge::IntoDart for crate::api::problem::ProblemCode {
             Self::StructureMismatch => 26.into_dart(),
             Self::InvalidConfig => 27.into_dart(),
             Self::InvalidScale => 28.into_dart(),
-            Self::PytorchFormat => 29.into_dart(),
-            Self::PythonUnusable => 30.into_dart(),
-            Self::PythonTooOld => 31.into_dart(),
-            Self::ModulesMissing => 32.into_dart(),
-            Self::UnsafePytorchFile => 33.into_dart(),
-            Self::BaseFolderUnusable => 34.into_dart(),
-            Self::AudioUnusable => 35.into_dart(),
-            Self::ExportFailed => 36.into_dart(),
-            Self::CheckRunning => 37.into_dart(),
-            Self::ModelNotInstalled => 38.into_dart(),
-            Self::OutOfMemory => 39.into_dart(),
-            Self::DriverMissing => 40.into_dart(),
-            Self::DriverOutdated => 41.into_dart(),
-            Self::GpuUnavailable => 42.into_dart(),
-            Self::GpuUnusable => 43.into_dart(),
-            Self::GpuUnsupported => 44.into_dart(),
-            Self::CudaLibraryMissing => 45.into_dart(),
-            Self::CudaLibraryMismatch => 46.into_dart(),
-            Self::EngineLibraryMissing => 47.into_dart(),
-            Self::EngineLibraryMismatch => 48.into_dart(),
-            Self::PrecisionUnsupported => 49.into_dart(),
-            Self::VoiceMismatch => 50.into_dart(),
-            Self::PortInUse => 51.into_dart(),
-            Self::EngineMissing => 52.into_dart(),
-            Self::EngineExited => 53.into_dart(),
-            Self::EngineTimeout => 54.into_dart(),
-            Self::EngineUnreachable => 55.into_dart(),
-            Self::AudioUnsupported => 56.into_dart(),
-            Self::AudioUnreadable => 57.into_dart(),
-            Self::InvalidAudioRange => 58.into_dart(),
+            Self::UnsafePytorchFile => 29.into_dart(),
+            Self::UnsupportedPytorchFile => 30.into_dart(),
+            Self::TrainingStateFile => 31.into_dart(),
+            Self::NotALora => 32.into_dart(),
+            Self::PythonUnusable => 33.into_dart(),
+            Self::PythonTooOld => 34.into_dart(),
+            Self::ModulesMissing => 35.into_dart(),
+            Self::BaseFolderUnusable => 36.into_dart(),
+            Self::AudioUnusable => 37.into_dart(),
+            Self::ExportFailed => 38.into_dart(),
+            Self::CheckRunning => 39.into_dart(),
+            Self::ModelNotInstalled => 40.into_dart(),
+            Self::OutOfMemory => 41.into_dart(),
+            Self::DriverMissing => 42.into_dart(),
+            Self::DriverOutdated => 43.into_dart(),
+            Self::GpuUnavailable => 44.into_dart(),
+            Self::GpuUnusable => 45.into_dart(),
+            Self::GpuUnsupported => 46.into_dart(),
+            Self::CudaLibraryMissing => 47.into_dart(),
+            Self::CudaLibraryMismatch => 48.into_dart(),
+            Self::EngineLibraryMissing => 49.into_dart(),
+            Self::EngineLibraryMismatch => 50.into_dart(),
+            Self::PrecisionUnsupported => 51.into_dart(),
+            Self::VoiceMismatch => 52.into_dart(),
+            Self::PortInUse => 53.into_dart(),
+            Self::EngineMissing => 54.into_dart(),
+            Self::EngineExited => 55.into_dart(),
+            Self::EngineTimeout => 56.into_dart(),
+            Self::EngineUnreachable => 57.into_dart(),
+            Self::AudioUnsupported => 58.into_dart(),
+            Self::AudioUnreadable => 59.into_dart(),
+            Self::InvalidAudioRange => 60.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -4121,7 +4076,6 @@ impl flutter_rust_bridge::IntoDart for crate::api::training::TrainingItem {
             self.evidence.into_into_dart().into_dart(),
             self.state.into_into_dart().into_dart(),
             self.problem.into_into_dart().into_dart(),
-            self.export_need.into_into_dart().into_dart(),
             self.recommended.into_into_dart().into_dart(),
             self.lora_scale.into_into_dart().into_dart(),
             self.max_lora_scale.into_into_dart().into_dart(),
@@ -4457,22 +4411,6 @@ impl SseEncode for crate::api::training::ExportMaterials {
     }
 }
 
-impl SseEncode for crate::api::training::ExportNeed {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(
-            match self {
-                crate::api::training::ExportNeed::Adapter => 0,
-                crate::api::training::ExportNeed::SpeakerEmbedding => 1,
-                _ => {
-                    unimplemented!("");
-                }
-            },
-            serializer,
-        );
-    }
-}
-
 impl SseEncode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4775,16 +4713,6 @@ impl SseEncode for Option<String> {
     }
 }
 
-impl SseEncode for Option<crate::api::training::ExportNeed> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <crate::api::training::ExportNeed>::sse_encode(value, serializer);
-        }
-    }
-}
-
 impl SseEncode for Option<f64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4909,36 +4837,38 @@ impl SseEncode for crate::api::problem::ProblemCode {
                 crate::api::problem::ProblemCode::StructureMismatch => 26,
                 crate::api::problem::ProblemCode::InvalidConfig => 27,
                 crate::api::problem::ProblemCode::InvalidScale => 28,
-                crate::api::problem::ProblemCode::PytorchFormat => 29,
-                crate::api::problem::ProblemCode::PythonUnusable => 30,
-                crate::api::problem::ProblemCode::PythonTooOld => 31,
-                crate::api::problem::ProblemCode::ModulesMissing => 32,
-                crate::api::problem::ProblemCode::UnsafePytorchFile => 33,
-                crate::api::problem::ProblemCode::BaseFolderUnusable => 34,
-                crate::api::problem::ProblemCode::AudioUnusable => 35,
-                crate::api::problem::ProblemCode::ExportFailed => 36,
-                crate::api::problem::ProblemCode::CheckRunning => 37,
-                crate::api::problem::ProblemCode::ModelNotInstalled => 38,
-                crate::api::problem::ProblemCode::OutOfMemory => 39,
-                crate::api::problem::ProblemCode::DriverMissing => 40,
-                crate::api::problem::ProblemCode::DriverOutdated => 41,
-                crate::api::problem::ProblemCode::GpuUnavailable => 42,
-                crate::api::problem::ProblemCode::GpuUnusable => 43,
-                crate::api::problem::ProblemCode::GpuUnsupported => 44,
-                crate::api::problem::ProblemCode::CudaLibraryMissing => 45,
-                crate::api::problem::ProblemCode::CudaLibraryMismatch => 46,
-                crate::api::problem::ProblemCode::EngineLibraryMissing => 47,
-                crate::api::problem::ProblemCode::EngineLibraryMismatch => 48,
-                crate::api::problem::ProblemCode::PrecisionUnsupported => 49,
-                crate::api::problem::ProblemCode::VoiceMismatch => 50,
-                crate::api::problem::ProblemCode::PortInUse => 51,
-                crate::api::problem::ProblemCode::EngineMissing => 52,
-                crate::api::problem::ProblemCode::EngineExited => 53,
-                crate::api::problem::ProblemCode::EngineTimeout => 54,
-                crate::api::problem::ProblemCode::EngineUnreachable => 55,
-                crate::api::problem::ProblemCode::AudioUnsupported => 56,
-                crate::api::problem::ProblemCode::AudioUnreadable => 57,
-                crate::api::problem::ProblemCode::InvalidAudioRange => 58,
+                crate::api::problem::ProblemCode::UnsafePytorchFile => 29,
+                crate::api::problem::ProblemCode::UnsupportedPytorchFile => 30,
+                crate::api::problem::ProblemCode::TrainingStateFile => 31,
+                crate::api::problem::ProblemCode::NotALora => 32,
+                crate::api::problem::ProblemCode::PythonUnusable => 33,
+                crate::api::problem::ProblemCode::PythonTooOld => 34,
+                crate::api::problem::ProblemCode::ModulesMissing => 35,
+                crate::api::problem::ProblemCode::BaseFolderUnusable => 36,
+                crate::api::problem::ProblemCode::AudioUnusable => 37,
+                crate::api::problem::ProblemCode::ExportFailed => 38,
+                crate::api::problem::ProblemCode::CheckRunning => 39,
+                crate::api::problem::ProblemCode::ModelNotInstalled => 40,
+                crate::api::problem::ProblemCode::OutOfMemory => 41,
+                crate::api::problem::ProblemCode::DriverMissing => 42,
+                crate::api::problem::ProblemCode::DriverOutdated => 43,
+                crate::api::problem::ProblemCode::GpuUnavailable => 44,
+                crate::api::problem::ProblemCode::GpuUnusable => 45,
+                crate::api::problem::ProblemCode::GpuUnsupported => 46,
+                crate::api::problem::ProblemCode::CudaLibraryMissing => 47,
+                crate::api::problem::ProblemCode::CudaLibraryMismatch => 48,
+                crate::api::problem::ProblemCode::EngineLibraryMissing => 49,
+                crate::api::problem::ProblemCode::EngineLibraryMismatch => 50,
+                crate::api::problem::ProblemCode::PrecisionUnsupported => 51,
+                crate::api::problem::ProblemCode::VoiceMismatch => 52,
+                crate::api::problem::ProblemCode::PortInUse => 53,
+                crate::api::problem::ProblemCode::EngineMissing => 54,
+                crate::api::problem::ProblemCode::EngineExited => 55,
+                crate::api::problem::ProblemCode::EngineTimeout => 56,
+                crate::api::problem::ProblemCode::EngineUnreachable => 57,
+                crate::api::problem::ProblemCode::AudioUnsupported => 58,
+                crate::api::problem::ProblemCode::AudioUnreadable => 59,
+                crate::api::problem::ProblemCode::InvalidAudioRange => 60,
                 _ => {
                     unimplemented!("");
                 }
@@ -4991,7 +4921,6 @@ impl SseEncode for crate::api::training::TrainingItem {
         <crate::api::training::BaseEvidence>::sse_encode(self.evidence, serializer);
         <crate::api::training::TrainingState>::sse_encode(self.state, serializer);
         <Option<crate::api::problem::Problem>>::sse_encode(self.problem, serializer);
-        <Option<crate::api::training::ExportNeed>>::sse_encode(self.export_need, serializer);
         <bool>::sse_encode(self.recommended, serializer);
         <Option<f64>>::sse_encode(self.lora_scale, serializer);
         <Option<f64>>::sse_encode(self.max_lora_scale, serializer);

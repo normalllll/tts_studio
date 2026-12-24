@@ -50,7 +50,7 @@
 | `defaults` | 引擎在参数留空时使用的值，例如 `lora_scale` |
 | `source` | 来源信息，只用于显示 |
 
-权重只用 safetensors，音频只用 WAV，不接受 pickle（`.pt`、`.pth`）。
+资产里的权重只用 safetensors，音频只用 WAV。其他格式在[导入](#导入)时转换。
 
 ## 类型
 
@@ -83,7 +83,7 @@
 
 导入把文件复制进资产库并写好 `asset.json`，完成后资产才出现在库里；之后原文件可以移动或删除。
 
-参考音频可以是 WAV、MP3、M4A/AAC、FLAC 或 OGG 文件，另填转写和语言。Studio 自己解码，可以只取其中一段，存成 16 位 PCM WAV；超过两个声道时混成一个。LoRA 模型、条件向量和说话人嵌入从用户选择的文件夹、zip 或单个 `.safetensors` 文件里查找：Studio 列出其中每个检查点的类型、底模和判断依据，只导入用户勾选的。训练项目只会被读取。
+参考音频可以是 WAV、MP3、M4A/AAC、FLAC 或 OGG 文件，另填转写和语言。Studio 自己解码，可以只取其中一段，存成 16 位 PCM WAV；超过两个声道时混成一个。LoRA 模型、条件向量和说话人嵌入从用户选择的文件夹、zip 或单个 `.safetensors`、`.bin`、`.pt`、`.pth` 文件里查找：Studio 列出其中每个检查点的类型、底模和判断依据，只导入用户勾选的。训练项目只会被读取。
 
 | `kind` | 识别依据 | 底模 |
 |---|---|---|
@@ -95,6 +95,24 @@
 
 底模无法确定时必须由用户选择。选择的底模会和张量比对，矛盾时拒绝导入。
 
-有两种结果需要借用一次训练项目的 Python 环境：存成 PyTorch 文件的 LoRA 权重（`adapter_model.bin`），以及缺少 `speaker_embedding.safetensors` 的 Qwen3 LoRA。Studio 用用户确认的解释器运行自带的导出脚本。脚本以 `weights_only=True` 读取权重，不安装任何东西，只写入 Studio 的临时文件夹。
+### PyTorch 文件
+
+用 `torch.save` 保存的 LoRA 权重（`adapter_model.bin`、`.pt`、`.pth`）由 Studio 自己读取，不需要 Python 和 PyTorch。列表里和 safetensors 一样显示，这时只读取文件结构。导入时先在临时文件夹里转成 safetensors，再加入资产库，所以取消或失败不会留下任何文件。张量的数值和类型不变。`asset.json` 的 `source.converted_from` 标识原文件，再次找到它时会显示为已导入。
+
+这类文件里有一个 pickle，其中可以指定要运行的代码。Studio 不运行它，只执行一组固定的指令；`torch.save` 保存张量所用名称以外的，一律拒绝。以下文件不能导入，都会说明原因：
+
+- 除权重外还有 Studio 不认识的内容，或含有代码。
+- 完整的训练状态（优化器、步数等）。请在训练软件里单独导出 LoRA。
+- 不含 LoRA 的权重。
+- 已损坏的文件。PyTorch 1.6 起的 zip 格式有校验和；更早的格式发现不了数值被改动。
+- TorchScript、压缩过或大端序的文件，稀疏、量化和 complex128 张量，以及转换结果超过 8 GB 的文件。
+
+IndexTTS 的 LoRA 和条件向量把设置写在 safetensors 的元数据里，所以不接受 PyTorch 格式。
+
+### 缺少说话人嵌入的 Qwen3 LoRA
+
+缺少 `speaker_embedding.safetensors` 的 Qwen3 LoRA 需要借用一次训练项目的 Python 环境。Studio 用用户确认的解释器运行自带的导出脚本，从训练用的音频提取说话人嵌入。脚本不安装任何东西，只写入 Studio 的临时文件夹。
+
+### 删除
 
 删除资产会永久删除它的文件夹。

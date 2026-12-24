@@ -19,10 +19,13 @@ Future<String?> pickTrainingFolder() async =>
     (await FilePicker.pickDirectory(dialogTitle: t.training.chooseProject))
         ?.toFilePath();
 
+/// Files that can hold training results.
+const trainingExtensions = ['zip', 'safetensors', 'bin', 'pt', 'pth'];
+
 Future<String?> pickTrainingFile() async => (await FilePicker.pickFile(
   dialogTitle: t.training.chooseFile,
   type: FileType.custom,
-  allowedExtensions: const ['zip', 'safetensors'],
+  allowedExtensions: trainingExtensions,
 ))?.path;
 
 /// Asks for a training folder, or a file when [file], and imports the voices
@@ -77,6 +80,7 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
   Object? _error;
   var _voices = const <Voice>[];
   var _importing = false;
+  var _cancelled = false;
   final _imported = <AssetEntry>[];
 
   @override
@@ -127,11 +131,14 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
   ];
 
   /// Imports the ticked voices. A failure stays on its row, and the dialog
-  /// closes only when all of them were imported.
+  /// closes only when all of them were imported. Those left after a cancel
+  /// stay ticked.
   Future<bool> _import() async {
     setState(() => _importing = true);
+    _cancelled = false;
     var failed = false;
     for (final voice in _chosen) {
+      if (_cancelled) break;
       try {
         final entry = await importTraining(
           request: TrainingImport(
@@ -146,7 +153,7 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
         voice.imported();
       } catch (error) {
         failed = true;
-        voice.failure = errorText(error);
+        voice.failure = _cancelled ? null : errorText(error);
       }
       if (!mounted) return false;
       setState(() {});
@@ -158,7 +165,7 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
     }
     if (!mounted) return false;
     setState(() => _importing = false);
-    if (failed) return false;
+    if (failed || _cancelled) return false;
     Navigator.of(context).pop(_imported);
     return false;
   }
@@ -215,9 +222,14 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
         FrostDialogAction(
           label: t.common.cancel,
           role: FrostButtonRole.cancel,
-          enabled: !_importing,
           onPressed: () {
-            Navigator.of(context).pop(_imported);
+            // While running, Cancel stops the import and keeps the choices.
+            if (_importing) {
+              _cancelled = true;
+              cancelTraining();
+            } else {
+              Navigator.of(context).pop(_imported);
+            }
             return false;
           },
         ),
@@ -451,8 +463,14 @@ class VoiceRow extends StatelessWidget {
                       message,
                       role: FrostTextRole.footnote,
                       tone: tone,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      // An unusable file never changes, so its reason and the
+                      // next step may take the space they need.
+                      maxLines: voice.state == TrainingState.unusable
+                          ? null
+                          : 2,
+                      overflow: voice.state == TrainingState.unusable
+                          ? null
+                          : TextOverflow.ellipsis,
                     ),
                   ),
                 ),

@@ -207,9 +207,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final problems = content?.problems ?? const <String>[];
     return FrostPinnedChrome(
       chrome: header,
-      body: RecordingDrop(
+      body: ImportDrop(
         destination: Destination.library,
-        onImported: (_) => _showAll(),
+        onRecording: (_) => _showAll(),
+        onVoice: (_) => _showAll(),
         child: NoticeHost(
           id: problems.isEmpty ? null : problems.join('\n'),
           notice: FrostInlineBanner(

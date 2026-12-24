@@ -1,15 +1,13 @@
-"""Completes LoRA training results with the Python of a training project.
+"""Completes Qwen3-TTS LoRA training results with the Python of a training project.
 
 Studio runs this with the project's interpreter as
 `python -I -B export_lora.py <task> <request.json>`. The last line of standard
 output is the result as JSON. Tasks:
 
   check    reports the versions of Python and the given modules
-  adapter  writes PyTorch LoRA weights as safetensors
   speaker  computes the speaker embedding of a Qwen3-TTS LoRA from audio
 
-Nothing is installed and nothing outside the output path is written. PyTorch
-files are read with `weights_only`, which runs no code they contain.
+Nothing is installed and nothing outside the output path is written.
 """
 
 import json
@@ -46,47 +44,13 @@ def check(request):
     return {"python": list(sys.version_info[:3]), "modules": modules}
 
 
-def load_tensors(path):
-    import pickle
-
-    import torch
-
-    try:
-        value = torch.load(path, map_location="cpu", weights_only=True)
-    except pickle.UnpicklingError as error:
-        print(error, file=sys.stderr)
-        raise Problem("unsafe", os.path.basename(path))
-    except (EOFError, RuntimeError) as error:
-        print(error, file=sys.stderr)
-        raise Problem("damaged", os.path.basename(path))
-    if not isinstance(value, dict) or not value:
-        raise Problem("not_lora", os.path.basename(path))
-    if not all(isinstance(k, str) and isinstance(v, torch.Tensor) for k, v in value.items()):
-        raise Problem("not_lora", os.path.basename(path))
-    if not any("lora_" in key for key in value):
-        raise Problem("not_lora", os.path.basename(path))
-    return value
-
-
-def save(tensors, path):
-    from safetensors.torch import save_file
-
-    # Copies, because safetensors refuses tensors that share memory.
-    tensors = {k: v.detach().cpu().contiguous().clone() for k, v in tensors.items()}
-    save_file(tensors, path, metadata={"format": "pt"})
-
-
-def adapter(request):
-    save(load_tensors(request["source"]), request["output"])
-    return {}
-
-
 def speaker(request):
     import glob
 
     import librosa
     import torch
     from safetensors import safe_open
+    from safetensors.torch import save_file
 
     from qwen_tts.core.models.configuration_qwen3_tts import Qwen3TTSConfig
     from qwen_tts.core.models.modeling_qwen3_tts import Qwen3TTSSpeakerEncoder, mel_spectrogram
@@ -128,7 +92,8 @@ def speaker(request):
         embedding = encoder(mel.to(torch.bfloat16))[0]
     if not torch.isfinite(embedding).all():
         raise Problem("audio", os.path.basename(request["audio"]))
-    save({"target_speaker_embedding": embedding}, request["output"])
+    embedding = embedding.contiguous().clone()
+    save_file({"target_speaker_embedding": embedding}, request["output"], metadata={"format": "pt"})
     return {}
 
 
@@ -137,7 +102,7 @@ def main():
     with open(path, encoding="utf-8") as file:
         request = json.load(file)
     try:
-        result = {"check": check, "adapter": adapter, "speaker": speaker}[task](request)
+        result = {"check": check, "speaker": speaker}[task](request)
     except Problem as problem:
         result = {"problem": problem.code, "detail": problem.detail}
     except ImportError as error:

@@ -78,11 +78,17 @@ enum ProblemCode {
   structureMismatch,
   invalidConfig,
   invalidScale,
-  pytorchFormat,
+  unsafePytorchFile,
+
+  /// A kind of file or tensor Studio does not read, named after the file name.
+  unsupportedPytorchFile,
+
+  /// The state of a whole training, to continue it from.
+  trainingStateFile,
+  notALora,
   pythonUnusable,
   pythonTooOld,
   modulesMissing,
-  unsafePytorchFile,
 
   /// The original model a speaker embedding is computed with.
   baseFolderUnusable,

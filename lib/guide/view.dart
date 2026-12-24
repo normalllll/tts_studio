@@ -240,9 +240,10 @@ class _GuideViewState extends ConsumerState<GuideView> {
         children: children,
       ),
     );
-    return RecordingDrop(
+    return ImportDrop(
       destination: Destination.synthesis,
-      onImported: _imported,
+      onRecording: _imported,
+      onVoice: ref.read(guideProvider.notifier).chooseVoice,
       child: FrostPinnedChrome(
         chrome: FrostPageHeader(
           title: FrostText(t.guide.title),

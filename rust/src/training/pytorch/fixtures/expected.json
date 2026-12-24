@@ -1,0 +1,22 @@
+{
+  "torch": "2.10.0+cu128",
+  "sha256": {
+    "plain.bin": "e3b4771ec200fe6ff4a2d8e87e0712ebb90d23d0df6dcee34033def8a629abdf",
+    "plain-legacy.bin": "e3b4771ec200fe6ff4a2d8e87e0712ebb90d23d0df6dcee34033def8a629abdf",
+    "bfloat16.bin": "71bb756efb26075bf7f3dd024a34531ba53679b36193d8fdaeef3a3284715519",
+    "bfloat16-legacy.bin": "71bb756efb26075bf7f3dd024a34531ba53679b36193d8fdaeef3a3284715519",
+    "new-uint16.bin": "9e1efbc03763744af1c7468951d9bc5ac058a06e6d081ce69d04bf3dbb9cd5df",
+    "shared.bin": "b384a59311570b18e2ee5dd42173802273cd066f17c06440f06cc6611200a426",
+    "shared-legacy.bin": "b384a59311570b18e2ee5dd42173802273cd066f17c06440f06cc6611200a426",
+    "strided.bin": "7985bf390ef91b44f25bf55269f0558b949844134c42219729be7b78d768b794",
+    "strided-legacy.bin": "7985bf390ef91b44f25bf55269f0558b949844134c42219729be7b78d768b794",
+    "shapes.bin": "82e6f6eae76fad41d032a78e16a4585d254b9e903aca3381adfb899c6017058d",
+    "shapes-legacy.bin": "82e6f6eae76fad41d032a78e16a4585d254b9e903aca3381adfb899c6017058d",
+    "ordered.bin": "7d5ea6cc183ef3e324ed058aa7aa45ae9c4bc01dba532f9658718853780b39e1",
+    "ordered-legacy.bin": "7d5ea6cc183ef3e324ed058aa7aa45ae9c4bc01dba532f9658718853780b39e1",
+    "parameters.bin": "da2462784872d5c0d7e6a04bd5b8093111af326868c8bf34c04b104d3504dfb4",
+    "parameters-legacy.bin": "da2462784872d5c0d7e6a04bd5b8093111af326868c8bf34c04b104d3504dfb4",
+    "names.bin": "cf3a6b8533bf9c9fdc6b00a2b92a9960687e610b578f4915aeeffe7eb24c775d",
+    "names-legacy.bin": "cf3a6b8533bf9c9fdc6b00a2b92a9960687e610b578f4915aeeffe7eb24c775d"
+  }
+}

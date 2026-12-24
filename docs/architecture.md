@@ -25,7 +25,7 @@ The Studio folder holds `engines/`, `bin/` (engine programs), `sdk/`, and the us
 | `files.rs` | Reads and writes safetensors and reads GGUF headers |
 | `models/` | Installing base models: the download list (`catalog.json`), segmented downloads that resume and switch sources, and conversion of the original Irodori weights. A model counts as installed when its file is in `models/` with a header that describes a complete model. The review model is listed separately: it consists of two files, counts as installed only with both, and belongs to no engine |
 | `quality/` | The review of dubbing recordings. The sound is measured here; `bin/engines/speech-check.exe` recognizes and aligns the words in a process of its own that ends after each check, so its memory is free again. Texts are compared by reading with `readings.txt`, which `readings.py` makes from the Unihan and KANJIDIC2 data |
-| `training/` | Finds and recognizes training results in a folder the user chose, imports them, and runs `export_lora.py` with the Python of a training project |
+| `training/` | Finds and recognizes training results in a folder the user chose, converts PyTorch weights (`pytorch/`), imports them, and runs `export_lora.py` with the Python of a training project to extract a missing speaker embedding |
 | `history.rs` | Result storage (WAV plus JSON) and the "synthesize and record" flow shared by every entry point |
 | `gateway/` | The axum gateway: `/health`, `/engines`, `/assets`, `/engines/{id}/start` and `/stop`, `/tts`, and the Jianying endpoints `/jianying/*` |
 | `injector.rs` | Calls JianyingPluginHost to inject the embedded bridge DLL into Jianying |

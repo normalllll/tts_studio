@@ -28,6 +28,9 @@ const SKIPPED: [&str; 6] = [
     "system volume information",
 ];
 
+/// Loose PyTorch files to look at in a folder without results.
+const LOOSE: usize = 20;
+
 type Fingerprint = (u64, [u8; 32]);
 
 fn fingerprint(path: &Path) -> Option<Fingerprint> {
@@ -35,24 +38,49 @@ fn fingerprint(path: &Path) -> Option<Fingerprint> {
     Some((size, files::file_fingerprint(path).ok()?))
 }
 
+/// Where an asset records the fingerprint of the file it was converted from.
+const CONVERTED_FROM: &str = "converted_from";
+
+fn written((size, hash): Fingerprint) -> String {
+    let hash: String = hash.iter().map(|byte| format!("{byte:02x}")).collect();
+    format!("{size}:{hash}")
+}
+
+/// Notes the PyTorch file `weights` in a new asset, so that a later scan knows
+/// it again.
+pub fn note_converted(weights: &Path, source: &mut serde_json::Map<String, serde_json::Value>) {
+    if let Some(fingerprint) = fingerprint(weights) {
+        source.insert(CONVERTED_FROM.into(), written(fingerprint).into());
+    }
+}
+
 /// The weights of the assets already in the library.
-fn library(root: &Path) -> HashSet<Fingerprint> {
+fn library(root: &Path) -> HashSet<String> {
     assets::list(root)
         .0
         .iter()
-        .filter_map(|asset| {
+        .flat_map(|asset| {
             let key = asset.manifest.kind.files()[0].0;
-            fingerprint(&asset.directory.join(asset.manifest.files.get(key)?))
+            let name = asset.manifest.files.get(key);
+            let own = name.and_then(|name| fingerprint(&asset.directory.join(name)));
+            let origin = asset.manifest.source.get(CONVERTED_FROM);
+            [
+                own.map(written),
+                origin.and_then(|text| Some(text.as_str()?.to_owned())),
+            ]
         })
+        .flatten()
         .collect()
 }
 
 struct Scan<'a> {
     cancel: &'a CancellationToken,
-    library: HashSet<Fingerprint>,
+    library: HashSet<String>,
     records: Records,
     items: Vec<(TrainingItem, Option<Fingerprint>)>,
     archives: Vec<PathBuf>,
+    /// PyTorch files with names that say nothing about them.
+    loose: Vec<PathBuf>,
     pythons: Vec<String>,
     unreadable: Vec<String>,
 }
@@ -65,6 +93,7 @@ pub fn scan(root: &Path, library_root: &Path, cancel: &CancellationToken) -> Res
         records: Records::default(),
         items: Vec::new(),
         archives: Vec::new(),
+        loose: Vec::new(),
         pythons: Vec::new(),
         unreadable: Vec::new(),
     };
@@ -83,6 +112,7 @@ pub fn scan(root: &Path, library_root: &Path, cancel: &CancellationToken) -> Res
             || recognize::PYTORCH_ADAPTERS.contains(&name.as_str());
         let found = match root.parent() {
             Some(folder) if whole_folder => recognize::folder(folder),
+            _ if recognize::is_pytorch(root) => vec![recognize::loose_pytorch(root)],
             _ => recognize::file(root).into_iter().collect(),
         };
         ensure!(
@@ -102,6 +132,24 @@ pub fn scan(root: &Path, library_root: &Path, cancel: &CancellationToken) -> Res
             }
             // Projects hold archives of all kinds; only unreadable ones that
             // the user chose are worth a message.
+        }
+    }
+    if scan.items.is_empty() {
+        // Projects hold PyTorch files of all kinds. With nothing else to show,
+        // those that belong to a training explain why.
+        for path in std::mem::take(&mut scan.loose) {
+            scan.check()?;
+            let found = recognize::loose_pytorch(&path);
+            let known = found.structure != recognize::Structure::Unread
+                || found.problem.as_ref().is_some_and(|problem| {
+                    matches!(
+                        problem.code,
+                        ProblemCode::TrainingStateFile | ProblemCode::UnsafePytorchFile
+                    )
+                });
+            if known {
+                scan.add(found, None);
+            }
         }
     }
     if scan.items.is_empty() {
@@ -214,6 +262,11 @@ impl Scan<'_> {
                 folders.push(entry.path());
             } else if kind.is_file() && archive::is_zip(&entry.path()) {
                 self.archives.push(entry.path());
+            } else if kind.is_file()
+                && recognize::is_pytorch(&entry.path())
+                && self.loose.len() < LOOSE
+            {
+                self.loose.push(entry.path());
             }
         }
         folders.sort();
@@ -263,7 +316,7 @@ impl Scan<'_> {
         };
         let own = fingerprint(&found.weights);
         let naming = recognize::naming(&found, &shown, &mut self.records);
-        let imported = own.is_some_and(|own| self.library.contains(&own));
+        let imported = own.is_some_and(|own| self.library.contains(&written(own)));
         let source = Source {
             path: packed.map_or(found.path.clone(), |(archive, _)| archive.to_owned()),
             inner: packed.map(|(_, folder)| match found.path.is_file() {
@@ -273,7 +326,7 @@ impl Scan<'_> {
         };
         let state = if imported {
             TrainingState::Imported
-        } else if found.need.is_some() {
+        } else if found.needs_speaker {
             TrainingState::NeedsExport
         } else if found.problem.is_some() {
             TrainingState::Unusable
@@ -297,7 +350,6 @@ impl Scan<'_> {
                 evidence: found.evidence,
                 state,
                 problem: found.problem,
-                export_need: found.need,
                 recommended: false,
                 lora_scale: scale,
                 max_lora_scale: limit,

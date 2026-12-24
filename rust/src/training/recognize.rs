@@ -1,12 +1,13 @@
 //! Recognizes a training result from its files: what it is, the base model it
-//! belongs to and how that is known. Only JSON and safetensors headers are
-//! read. Formats: PEFT folders of Irodori-TTS and of the Qwen3-TTS LoRA
+//! belongs to and how that is known. Of the weights, only the names and shapes
+//! of the tensors are read. Formats: PEFT folders of Irodori-TTS and of the Qwen3-TTS LoRA
 //! trainer, voices saved by Irodori-TTS Desktop, Speaker Inversion files,
 //! IndexTTS S2Mel LoRAs and condition vectors, and Studio's own assets.
 
+use super::pytorch;
 use crate::{
     api::problem::{Problem, ProblemCode},
-    api::training::{BaseEvidence, ExportNeed, TrainingStage},
+    api::training::{BaseEvidence, TrainingStage},
     assets::{self, AssetKind, Content, Manifest},
     bases::{self, Base, Reading},
     files::{self, file_name, Safetensors},
@@ -18,7 +19,7 @@ use std::{
 };
 
 pub const ADAPTER: &str = "adapter_model.safetensors";
-/// LoRA weights only PyTorch reads.
+/// LoRA weights in a PyTorch file, converted by the import.
 pub const PYTORCH_ADAPTERS: [&str; 3] =
     ["adapter_model.bin", "adapter_model.pt", "adapter_model.pth"];
 const ADAPTER_CONFIG: &str = "adapter_config.json";
@@ -31,7 +32,7 @@ const SCALE: f64 = 2.0;
 /// What the tensors reveal about the base model.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Structure {
-    /// The weights are not readable yet.
+    /// The weights could not be read.
     Unread,
     Qwen3 {
         width: u64,
@@ -101,7 +102,8 @@ pub struct Found {
     pub evidence: BaseEvidence,
     /// Why it cannot be imported as it is.
     pub problem: Option<Problem>,
-    pub need: Option<ExportNeed>,
+    /// Lacks nothing but the speaker embedding, which can be computed.
+    pub needs_speaker: bool,
     /// The name the training project recorded.
     pub recorded_name: Option<String>,
     pub speaker: Option<String>,
@@ -127,7 +129,7 @@ impl Found {
             base: None,
             evidence: BaseEvidence::None,
             problem: None,
-            need: None,
+            needs_speaker: false,
             recorded_name: None,
             speaker: None,
             stage,
@@ -199,6 +201,15 @@ fn stem(path: &Path) -> String {
     let name = file_name(path);
     let name = name.strip_suffix(SPEAKER_INVERSION).unwrap_or(&name);
     name.strip_suffix(".safetensors").unwrap_or(name).to_owned()
+}
+
+/// Whether the name is one PyTorch files have.
+pub fn is_pytorch(path: &Path) -> bool {
+    path.extension().is_some_and(|extension| {
+        ["bin", "pt", "pth"]
+            .iter()
+            .any(|known| extension.eq_ignore_ascii_case(known))
+    })
 }
 
 /// Reads the training stage from a checkpoint name such as
@@ -343,8 +354,13 @@ fn asset(folder: &Path) -> Option<Vec<Found>> {
 
 /// Reads the tensors of the weights and derives what they belong to.
 fn read_structure(found: &mut Found) {
-    match Safetensors::open(&found.weights) {
-        Ok(header) => match structure(&header) {
+    let shapes = if is_pytorch(&found.weights) {
+        pytorch::shapes(&found.weights).map_err(|error| error.explain(&found.weights))
+    } else {
+        Safetensors::open(&found.weights).map(|header| header.shapes())
+    };
+    match shapes {
+        Ok(shapes) => match structure(&shapes) {
             Some(structure) => found.structure = structure,
             None => found.fail(ProblemCode::UnknownLora, file_name(&found.weights)),
         },
@@ -354,13 +370,13 @@ fn read_structure(found: &mut Found) {
     }
 }
 
-fn structure(header: &Safetensors) -> Option<Structure> {
-    let named = |part: &str| header.tensors().any(|name| name.contains(part));
-    if header.shape("cond").as_deref() == Some(&[3, 1280]) {
+fn structure(shapes: &BTreeMap<String, Vec<u64>>) -> Option<Structure> {
+    let named = |part: &str| shapes.keys().any(|name| name.contains(part));
+    if shapes.get("cond").is_some_and(|shape| shape == &[3, 1280]) {
         return Some(Structure::IndexTts);
     }
-    if header
-        .shape("speaker_embedding")
+    if shapes
+        .get("speaker_embedding")
         .is_some_and(|shape| shape.len() == 2)
     {
         return Some(Structure::Irodori {
@@ -372,19 +388,19 @@ fn structure(header: &Safetensors) -> Option<Structure> {
     if !named("lora_A") {
         return None;
     }
-    if header
-        .tensors()
+    if shapes
+        .keys()
         .any(|name| name.starts_with("estimator.") && name.ends_with(".lora_A"))
     {
         return Some(Structure::IndexTts);
     }
     // The input side of the projections that read the model's own width.
     let width = |part: &str, projections: &[&str]| {
-        header
-            .tensors()
-            .filter(|name| name.contains(part) && name.contains(".lora_A"))
-            .filter(|name| projections.iter().any(|end| name.contains(end)))
-            .find_map(|name| header.shape(name)?.get(1).copied())
+        shapes
+            .iter()
+            .filter(|(name, _)| name.contains(part) && name.contains(".lora_A"))
+            .filter(|(name, _)| projections.iter().any(|end| name.contains(end)))
+            .find_map(|(_, shape)| shape.get(1).copied())
     };
     if named("talker.model.layers.") {
         let inputs = [
@@ -400,8 +416,8 @@ fn structure(header: &Safetensors) -> Option<Structure> {
         });
     }
     if named("blocks.") && named(".attention.") {
-        let blocks = header
-            .tensors()
+        let blocks = shapes
+            .keys()
             .filter_map(|name| {
                 name.split_once("blocks.")?
                     .1
@@ -441,10 +457,11 @@ fn adapter(folder: &Path) -> Found {
     let pytorch = PYTORCH_ADAPTERS
         .iter()
         .find(|name| folder.join(name).is_file());
+    if let (false, Some(name)) = (found.weights.is_file(), pytorch) {
+        found.weights = folder.join(name);
+    }
     if found.weights.is_file() {
         read_structure(&mut found);
-    } else if let Some(name) = pytorch {
-        found.weights = folder.join(name);
     } else {
         found.fail(ProblemCode::MissingFile, ADAPTER);
     }
@@ -481,12 +498,6 @@ fn adapter(folder: &Path) -> Found {
         qwen3(&mut found, config);
     } else {
         irodori(&mut found, config);
-    }
-    // Everything else has to be in order before an export makes sense.
-    if found.problem.is_none() && !folder.join(ADAPTER).is_file() {
-        found.need = Some(ExportNeed::Adapter);
-        let name = file_name(&found.weights);
-        found.fail(ProblemCode::PytorchFormat, name);
     }
     found
 }
@@ -531,9 +542,12 @@ fn irodori(found: &mut Found, config: Option<Value>) {
     if let Some(number) = found.number {
         found.manifest.source.insert("step".into(), json!(number));
     }
-    found.files = [ADAPTER, ADAPTER_CONFIG]
-        .map(|name| (Content::Copy(found.path.join(name)), name.to_owned()))
-        .into();
+    found.files = [
+        (found.weights.clone(), ADAPTER),
+        (found.path.join(ADAPTER_CONFIG), ADAPTER_CONFIG),
+    ]
+    .map(|(path, name)| (Content::Copy(path), name.to_owned()))
+    .into();
 }
 
 /// The model names its languages in English; assets record language tags.
@@ -630,15 +644,14 @@ fn qwen3(found: &mut Found, config: Option<Value>) {
             }
         }
     } else {
-        if found.problem.is_none() {
-            found.need = Some(ExportNeed::SpeakerEmbedding);
-        }
+        // Everything else has to be in order before it is worth computing.
+        found.needs_speaker = found.problem.is_none();
         found.fail(ProblemCode::MissingSpeakerEmbedding, EMBEDDING);
         return;
     };
     let config = serde_json::to_vec_pretty(&config).unwrap_or_default();
     found.files = vec![
-        (Content::Copy(found.path.join(ADAPTER)), ADAPTER.into()),
+        (Content::Copy(found.weights.clone()), ADAPTER.into()),
         (
             Content::Copy(found.path.join(ADAPTER_CONFIG)),
             ADAPTER_CONFIG.into(),
@@ -701,7 +714,7 @@ pub fn file(path: &Path) -> Option<Found> {
             .iter()
             .any(|part| name.contains(part))
     });
-    let structure = structure(&header);
+    let structure = structure(&header.shapes());
     let mut found = match &structure {
         Some(Structure::IndexTts) if !trained => {
             let mut found = single(AssetKind::GptCondition);
@@ -769,6 +782,24 @@ pub fn file(path: &Path) -> Option<Found> {
     }
     found.deduce();
     Some(found)
+}
+
+/// LoRA weights in a PyTorch file with a name of its own. They lack the
+/// settings beside them, so this only explains what the file is.
+pub fn loose_pytorch(path: &Path) -> Found {
+    let mut found = Found::new(path, AssetKind::Lora, path.to_owned());
+    read_structure(&mut found);
+    match found.structure {
+        // Studio needs the settings that only the safetensors file records.
+        Structure::IndexTts => {
+            found.fail(ProblemCode::UnsupportedPytorchFile, file_name(path));
+        }
+        Structure::Qwen3 { .. } => found.manifest = Manifest::new(AssetKind::Qwen3Voice),
+        _ => {}
+    }
+    found.fail(ProblemCode::MissingFile, ADAPTER_CONFIG);
+    found.deduce();
+    found
 }
 
 /// Names from the training project around a result.

@@ -12,8 +12,8 @@ import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/training.dart';
 import 'package:tts_studio/training/voice.dart';
 
-/// Exports [voice] with a Python environment of the training project. Null
-/// when the user closes the dialog without a result.
+/// Computes the speaker embedding [voice] lacks, with a Python environment of
+/// the training project. Null when the user closes the dialog without a result.
 Future<TrainingItem?> showTrainingExport(
   BuildContext context, {
   required Voice voice,
@@ -55,14 +55,11 @@ class _TrainingExportDialogState extends State<TrainingExportDialog> {
   var _exporting = false;
   String? _error;
 
-  ExportNeed get _need => widget.voice.item.exportNeed ?? ExportNeed.adapter;
-  bool get _speaker => _need == ExportNeed.speakerEmbedding;
-
   @override
   void initState() {
     super.initState();
     unawaited(_check());
-    if (_speaker) unawaited(_findMaterials());
+    unawaited(_findMaterials());
   }
 
   Future<void> _findMaterials() async {
@@ -91,7 +88,7 @@ class _TrainingExportDialogState extends State<TrainingExportDialog> {
     });
     String? version, failure;
     try {
-      version = await checkPython(python: python, need: _need);
+      version = await checkPython(python: python);
     } catch (error) {
       failure = errorText(error);
     }
@@ -131,9 +128,7 @@ class _TrainingExportDialogState extends State<TrainingExportDialog> {
   }
 
   bool get _ready =>
-      _version != null &&
-      !_checking &&
-      (!_speaker || (_baseFolder != null && _audio != null));
+      _version != null && !_checking && _baseFolder != null && _audio != null;
 
   Future<bool> _export() async {
     setState(() {
@@ -207,7 +202,7 @@ class _TrainingExportDialogState extends State<TrainingExportDialog> {
   Widget _form() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      FrostText(_speaker ? t.training.exportSpeaker : t.training.exportAdapter),
+      FrostText(t.training.exportSpeaker),
       const SizedBox(height: FrostGap.related),
       FrostText(
         t.training.exportPromise,
@@ -254,36 +249,34 @@ class _TrainingExportDialogState extends State<TrainingExportDialog> {
           ),
         ],
       ),
-      if (_speaker) ...[
-        const SizedBox(height: FrostGap.group),
-        FrostPathField(
-          path: _baseFolder,
-          label: t.training.baseFolder,
-          help: t.training.baseFolderHelp,
-          placeholder: t.training.notChosen,
-          onChoose: () => _pick(
-            () async => (await FilePicker.pickDirectory(
-              dialogTitle: t.training.baseFolder,
-            ))?.toFilePath(),
-            (path) => _baseFolder = path,
-          ),
+      const SizedBox(height: FrostGap.group),
+      FrostPathField(
+        path: _baseFolder,
+        label: t.training.baseFolder,
+        help: t.training.baseFolderHelp,
+        placeholder: t.training.notChosen,
+        onChoose: () => _pick(
+          () async => (await FilePicker.pickDirectory(
+            dialogTitle: t.training.baseFolder,
+          ))?.toFilePath(),
+          (path) => _baseFolder = path,
         ),
-        const SizedBox(height: FrostGap.group),
-        FrostPathField(
-          path: _audio,
-          label: t.training.audio,
-          help: t.training.audioHelp,
-          placeholder: t.training.notChosen,
-          onChoose: () => _pick(
-            () async => (await FilePicker.pickFile(
-              dialogTitle: t.training.audio,
-              type: FileType.custom,
-              allowedExtensions: const ['wav', 'mp3', 'flac', 'm4a', 'ogg'],
-            ))?.path,
-            (path) => _audio = path,
-          ),
+      ),
+      const SizedBox(height: FrostGap.group),
+      FrostPathField(
+        path: _audio,
+        label: t.training.audio,
+        help: t.training.audioHelp,
+        placeholder: t.training.notChosen,
+        onChoose: () => _pick(
+          () async => (await FilePicker.pickFile(
+            dialogTitle: t.training.audio,
+            type: FileType.custom,
+            allowedExtensions: const ['wav', 'mp3', 'flac', 'm4a', 'ogg'],
+          ))?.path,
+          (path) => _audio = path,
         ),
-      ],
+      ),
       const SizedBox(height: FrostGap.group),
       // Progress and failure in one place at the end of the form.
       Steady(

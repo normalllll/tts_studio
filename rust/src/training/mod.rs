@@ -4,6 +4,7 @@
 
 mod archive;
 pub mod export;
+mod pytorch;
 mod recognize;
 mod scan;
 
@@ -11,7 +12,7 @@ pub use scan::scan;
 
 use crate::{
     api::problem::{Problem, ProblemCode},
-    assets::{self, Asset},
+    assets::{self, Asset, Content},
     bases,
 };
 use anyhow::{ensure, Context, Result};
@@ -69,15 +70,36 @@ pub fn check_base(source: &Source, base: &str) -> Result<()> {
     Ok(found.check_base(base)?)
 }
 
-/// Copies a result into the library at `root`.
+/// Converts weights in a PyTorch file and lets `found` use the result, which
+/// lies in the returned folder.
+fn convert(found: &mut Found, cancel: &CancellationToken) -> Result<Option<Workspace>> {
+    if !recognize::is_pytorch(&found.weights) {
+        return Ok(None);
+    }
+    let space = Workspace::new()?;
+    let output = space.path().join(recognize::ADAPTER);
+    pytorch::convert_lora(&found.weights, &output, cancel)
+        .map_err(|error| error.explain(&found.weights))?;
+    scan::note_converted(&found.weights, &mut found.manifest.source);
+    for (content, _) in &mut found.files {
+        if matches!(content, Content::Copy(path) if *path == found.weights) {
+            *content = Content::Copy(output.clone());
+        }
+    }
+    found.weights = output;
+    Ok(Some(space))
+}
+
+/// Copies a result into the library at `root`. A cancel leaves nothing there.
 pub fn import(
     root: &Path,
     source: &Source,
     name: &str,
     base: &str,
     lora_scale: Option<f64>,
+    cancel: &CancellationToken,
 ) -> Result<Asset> {
-    let (mut found, _space) = open(source, &CancellationToken::new())?;
+    let (mut found, _space) = open(source, cancel)?;
     if let Some(problem) = found.problem.take() {
         return Err(problem.into());
     }
@@ -95,6 +117,11 @@ pub fn import(
     }
     found.manifest.name = name.trim().to_owned();
     found.manifest.model = Some(base.id.to_owned());
+    let _converted = convert(&mut found, cancel)?;
+    ensure!(
+        !cancel.is_cancelled(),
+        Problem::new(ProblemCode::Cancelled, "")
+    );
     assets::publish(root, &found.manifest, &found.files)
 }
 

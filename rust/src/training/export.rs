@@ -1,18 +1,17 @@
-//! Completes a training result Studio cannot read itself with the Python of
-//! the training project: LoRA weights in a PyTorch file, or a Qwen3 LoRA
-//! without its speaker embedding. Studio's own script runs there; the
-//! project and its environment stay as they are.
+//! Completes a Qwen3 LoRA that lacks its speaker embedding. The embedding is
+//! computed with the Python of the training project: Studio's own script runs
+//! there; the project and its environment stay as they are.
 
 use super::{
     archive::Workspace,
-    open,
+    convert, open,
     recognize::{self, Found},
     scan, Source,
 };
 use crate::{
     api::{
         problem::{Problem, ProblemCode},
-        training::{ExportNeed, TrainingItem},
+        training::TrainingItem,
     },
     bases,
     engine::process,
@@ -48,12 +47,7 @@ pub fn clear() {
     EXPORTS.lock().unwrap().clear();
 }
 
-fn modules(need: ExportNeed) -> &'static [&'static str] {
-    match need {
-        ExportNeed::Adapter => &["torch", "safetensors"],
-        ExportNeed::SpeakerEmbedding => &["torch", "safetensors", "librosa", "qwen_tts"],
-    }
-}
+const MODULES: [&str; 4] = ["torch", "safetensors", "librosa", "qwen_tts"];
 
 struct Script<'a> {
     python: &'a Path,
@@ -141,9 +135,6 @@ impl Script<'_> {
         let detail = result["detail"].as_str().unwrap_or_default();
         let code = match result["problem"].as_str() {
             None => return Ok(result),
-            Some("unsafe") => ProblemCode::UnsafePytorchFile,
-            Some("damaged") => ProblemCode::DamagedFile,
-            Some("not_lora") => ProblemCode::UnknownLora,
             Some("modules") => ProblemCode::ModulesMissing,
             Some("base") => ProblemCode::BaseFolderUnusable,
             Some("audio") => ProblemCode::AudioUnusable,
@@ -162,7 +153,7 @@ fn version(text: &str) -> (u64, u64) {
 }
 
 /// Checks that an interpreter can do an export and describes it.
-pub async fn check(python: &Path, need: ExportNeed, cancel: &CancellationToken) -> Result<String> {
+pub async fn check(python: &Path, cancel: &CancellationToken) -> Result<String> {
     ensure!(
         python.is_file(),
         Problem::new(ProblemCode::NotFound, python.display().to_string())
@@ -174,12 +165,12 @@ pub async fn check(python: &Path, need: ExportNeed, cancel: &CancellationToken) 
         log: None,
     };
     let report = script
-        .run("check", &json!({ "modules": modules(need) }), cancel)
+        .run("check", &json!({ "modules": MODULES }), cancel)
         .await?;
-    describe(&report, need)
+    describe(&report)
 }
 
-fn describe(report: &Value, need: ExportNeed) -> Result<String> {
+fn describe(report: &Value) -> Result<String> {
     let part = |index: usize| report["python"][index].as_u64().unwrap_or(0);
     let python = format!("Python {}.{}.{}", part(0), part(1), part(2));
     ensure!(
@@ -187,7 +178,7 @@ fn describe(report: &Value, need: ExportNeed) -> Result<String> {
         Problem::new(ProblemCode::PythonTooOld, python)
     );
     let found = &report["modules"];
-    let missing: Vec<_> = modules(need)
+    let missing: Vec<_> = MODULES
         .iter()
         .filter(|name| !found[**name].is_string())
         .copied()
@@ -294,21 +285,27 @@ pub async fn run(
     library: &Path,
     cancel: &CancellationToken,
 ) -> Result<TrainingItem> {
-    let (found, _unpacked) = {
+    let (mut found, _unpacked) = {
         let (source, cancel) = (source.clone(), cancel.clone());
         tokio::task::spawn_blocking(move || open(&source, &cancel)).await??
     };
-    let need = found.need.context("nothing to export")?;
-    if need == ExportNeed::SpeakerEmbedding {
-        let base = materials.base.as_deref().unwrap_or(Path::new(""));
-        check_base_folder(base, &found)?;
-        let audio = materials.audio.as_deref().unwrap_or(Path::new(""));
-        ensure!(
-            audio.is_file(),
-            Problem::new(ProblemCode::AudioUnusable, audio.display().to_string())
-        );
-    }
-    check(python, need, cancel).await?;
+    ensure!(found.needs_speaker, "nothing to export");
+    let base = materials.base.as_deref().unwrap_or(Path::new(""));
+    check_base_folder(base, &found)?;
+    let audio = materials.audio.as_deref().unwrap_or(Path::new(""));
+    ensure!(
+        audio.is_file(),
+        Problem::new(ProblemCode::AudioUnusable, audio.display().to_string())
+    );
+    check(python, cancel).await?;
+    let (found, _converted) = {
+        let cancel = cancel.clone();
+        tokio::task::spawn_blocking(move || {
+            let space = convert(&mut found, &cancel)?;
+            anyhow::Ok((found, space))
+        })
+        .await??
+    };
 
     let space = Workspace::new()?;
     // The folder keeps its name, which tells the stage of the training.
@@ -318,18 +315,12 @@ pub async fn run(
     };
     let folder = space.path().join("result").join(name);
     fs::create_dir_all(&folder)?;
-    for name in [
-        recognize::ADAPTER,
-        "adapter_config.json",
-        "config.json",
-        "inference.json",
-        "voice.json",
-        "speaker_embedding.safetensors",
-    ]
-    .into_iter()
-    .chain(recognize::PYTORCH_ADAPTERS)
+    let settings = ["adapter_config.json", "config.json", "inference.json"]
+        .map(|name| (found.path.join(name), name));
+    for (from, name) in [(found.weights.clone(), recognize::ADAPTER)]
+        .into_iter()
+        .chain(settings)
     {
-        let from = found.path.join(name);
         if from.is_file() {
             fs::copy(&from, folder.join(name))
                 .with_context(|| format!("cannot copy {}", from.display()))?;
@@ -346,22 +337,12 @@ pub async fn run(
         LOG,
         format!("using {}; log: {}", python.display(), path.display()),
     );
-    // A result can lack the speaker embedding and have PyTorch weights too.
-    if recognize::PYTORCH_ADAPTERS.contains(&file_name(&found.weights).as_str()) {
-        let request = json!({
-            "source": folder.join(file_name(&found.weights)),
-            "output": folder.join(recognize::ADAPTER),
-        });
-        script.run("adapter", &request, cancel).await?;
-    }
-    if need == ExportNeed::SpeakerEmbedding {
-        let request = json!({
-            "base": materials.base,
-            "audio": materials.audio,
-            "output": folder.join("speaker_embedding.safetensors"),
-        });
-        script.run("speaker", &request, cancel).await?;
-    }
+    let request = json!({
+        "base": materials.base,
+        "audio": materials.audio,
+        "output": folder.join("speaker_embedding.safetensors"),
+    });
+    script.run("speaker", &request, cancel).await?;
 
     let library = library.to_owned();
     let token = cancel.clone();
@@ -400,43 +381,38 @@ mod tests {
 
     #[test]
     fn judges_an_interpreter_by_its_modules() {
-        let need = ExportNeed::Adapter;
-        let report = |python: Value, modules: Value| {
-            describe(&json!({"python": python, "modules": modules}), need)
+        let report = |python: Value, torch: &str, qwen: Value| {
+            let modules = json!({
+                "torch": torch, "safetensors": "0.5", "librosa": "0.11", "qwen_tts": qwen,
+            });
+            describe(&json!({"python": python, "modules": modules}))
         };
-        let modules = json!({"torch": "2.7.1+cu128", "safetensors": "0.5"});
         assert_eq!(
-            report(json!([3, 11, 9]), modules.clone()).unwrap(),
+            report(json!([3, 11, 9]), "2.7.1+cu128", json!("0.1")).unwrap(),
             "Python 3.11.9, PyTorch 2.7.1+cu128"
         );
         assert_eq!(
-            code(report(json!([3, 7, 1]), modules)),
+            code(report(json!([3, 7, 1]), "2.7.1+cu128", json!("0.1"))),
             ProblemCode::PythonTooOld
         );
         assert_eq!(
-            code(report(
-                json!([3, 11, 9]),
-                json!({"torch": "1.12.1", "safetensors": "0.5"})
-            )),
+            code(report(json!([3, 11, 9]), "1.12.1", json!("0.1"))),
             ProblemCode::PythonTooOld
         );
-        let error = report(
-            json!([3, 11, 9]),
-            json!({"torch": "2.1", "safetensors": null}),
-        );
+        let error = report(json!([3, 11, 9]), "2.1", Value::Null);
         let problem = Problem::from_error(error.unwrap_err());
         assert_eq!(problem.code, ProblemCode::ModulesMissing);
-        assert_eq!(problem.detail, "safetensors");
+        assert_eq!(problem.detail, "qwen_tts");
     }
 
     #[tokio::test]
     async fn explains_an_interpreter_that_does_not_run() {
         let temp = Temp::new();
         let cancel = CancellationToken::new();
-        let missing = check(&temp.path("python.exe"), ExportNeed::Adapter, &cancel).await;
+        let missing = check(&temp.path("python.exe"), &cancel).await;
         assert_eq!(code(missing), ProblemCode::NotFound);
         let broken = temp.write("python.exe", "not a program");
-        let result = check(&broken, ExportNeed::Adapter, &cancel).await;
+        let result = check(&broken, &cancel).await;
         assert_eq!(code(result), ProblemCode::PythonUnusable);
     }
 

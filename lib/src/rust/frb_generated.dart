@@ -106,10 +106,7 @@ abstract class RustLibApi extends BaseApi {
     required String path,
   });
 
-  Future<String> crateApiTrainingCheckPython({
-    required String python,
-    required ExportNeed need,
-  });
+  Future<String> crateApiTrainingCheckPython({required String python});
 
   Future<CheckReport> crateApiQualityCheckRecordings({
     required String rowsJson,
@@ -454,16 +451,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<String> crateApiTrainingCheckPython({
-    required String python,
-    required ExportNeed need,
-  }) {
+  Future<String> crateApiTrainingCheckPython({required String python}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(python, serializer);
-          sse_encode_export_need(need, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -476,17 +469,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_problem,
         ),
         constMeta: kCrateApiTrainingCheckPythonConstMeta,
-        argValues: [python, need],
+        argValues: [python],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiTrainingCheckPythonConstMeta =>
-      const TaskConstMeta(
-        debugName: "check_python",
-        argNames: ["python", "need"],
-      );
+      const TaskConstMeta(debugName: "check_python", argNames: ["python"]);
 
   @override
   Future<CheckReport> crateApiQualityCheckRecordings({
@@ -2163,12 +2153,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ExportNeed dco_decode_box_autoadd_export_need(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_export_need(raw);
-  }
-
-  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
@@ -2323,12 +2307,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       baseFolder: dco_decode_opt_String(arr[0]),
       audio: dco_decode_opt_String(arr[1]),
     );
-  }
-
-  @protected
-  ExportNeed dco_decode_export_need(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return ExportNeed.values[dcoDecodePrimitiveInt(raw)];
   }
 
   @protected
@@ -2552,12 +2530,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ExportNeed? dco_decode_opt_box_autoadd_export_need(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_export_need(raw);
-  }
-
-  @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_f_64(raw);
@@ -2669,8 +2641,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TrainingItem dco_decode_training_item(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = dcoDecodeList(raw);
-    if (arr.length != 16)
-      throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
     return TrainingItem(
       path: dco_decode_String(arr[0]),
       inner: dco_decode_opt_String(arr[1]),
@@ -2684,10 +2656,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       evidence: dco_decode_base_evidence(arr[9]),
       state: dco_decode_training_state(arr[10]),
       problem: dco_decode_opt_box_autoadd_problem(arr[11]),
-      exportNeed: dco_decode_opt_box_autoadd_export_need(arr[12]),
-      recommended: dco_decode_bool(arr[13]),
-      loraScale: dco_decode_opt_box_autoadd_f_64(arr[14]),
-      maxLoraScale: dco_decode_opt_box_autoadd_f_64(arr[15]),
+      recommended: dco_decode_bool(arr[12]),
+      loraScale: dco_decode_opt_box_autoadd_f_64(arr[13]),
+      maxLoraScale: dco_decode_opt_box_autoadd_f_64(arr[14]),
     );
   }
 
@@ -2886,12 +2857,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ExportNeed sse_decode_box_autoadd_export_need(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_export_need(deserializer));
-  }
-
-  @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_f_64(deserializer));
@@ -3046,13 +3011,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_baseFolder = sse_decode_opt_String(deserializer);
     var var_audio = sse_decode_opt_String(deserializer);
     return ExportMaterials(baseFolder: var_baseFolder, audio: var_audio);
-  }
-
-  @protected
-  ExportNeed sse_decode_export_need(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return ExportNeed.values[inner];
   }
 
   @protected
@@ -3392,19 +3350,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ExportNeed? sse_decode_opt_box_autoadd_export_need(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_export_need(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -3570,7 +3515,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_evidence = sse_decode_base_evidence(deserializer);
     var var_state = sse_decode_training_state(deserializer);
     var var_problem = sse_decode_opt_box_autoadd_problem(deserializer);
-    var var_exportNeed = sse_decode_opt_box_autoadd_export_need(deserializer);
     var var_recommended = sse_decode_bool(deserializer);
     var var_loraScale = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_maxLoraScale = sse_decode_opt_box_autoadd_f_64(deserializer);
@@ -3587,7 +3531,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       evidence: var_evidence,
       state: var_state,
       problem: var_problem,
-      exportNeed: var_exportNeed,
       recommended: var_recommended,
       loraScale: var_loraScale,
       maxLoraScale: var_maxLoraScale,
@@ -3821,15 +3764,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_export_need(
-    ExportNeed self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_export_need(self, serializer);
-  }
-
-  @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_64(self, serializer);
@@ -3970,12 +3904,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_opt_String(self.baseFolder, serializer);
     sse_encode_opt_String(self.audio, serializer);
-  }
-
-  @protected
-  void sse_encode_export_need(ExportNeed self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -4251,19 +4179,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_export_need(
-    ExportNeed? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_export_need(self, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -4419,7 +4334,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_base_evidence(self.evidence, serializer);
     sse_encode_training_state(self.state, serializer);
     sse_encode_opt_box_autoadd_problem(self.problem, serializer);
-    sse_encode_opt_box_autoadd_export_need(self.exportNeed, serializer);
     sse_encode_bool(self.recommended, serializer);
     sse_encode_opt_box_autoadd_f_64(self.loraScale, serializer);
     sse_encode_opt_box_autoadd_f_64(self.maxLoraScale, serializer);

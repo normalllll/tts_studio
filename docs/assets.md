@@ -50,7 +50,7 @@ The folder name is the asset id and may only contain ASCII letters, digits, `-` 
 | `defaults` | Values an engine uses when the parameter is left empty, such as `lora_scale` |
 | `source` | Provenance, for display only |
 
-Weights are safetensors only and audio is WAV only. Pickle files (`.pt`, `.pth`) are not accepted.
+Weights in an asset are safetensors only and audio is WAV only. [Importing](#importing) converts other formats.
 
 ## Kinds
 
@@ -83,7 +83,7 @@ The value of an `asset` parameter (see [engine protocol](engine-protocol.md#para
 
 Importing copies the files into the library and writes `asset.json`; the asset appears in the library only when that has finished, and the original files can then be moved or deleted.
 
-Reference audio is a WAV, MP3, M4A/AAC, FLAC or OGG file plus a transcript and language. Studio decodes it itself, can take a part of it, and stores a 16-bit PCM WAV; more than two channels are mixed into one. LoRA models, condition vectors and speaker embeddings are found in a folder, a zip or a single `.safetensors` file that the user chooses: Studio lists every checkpoint in it with its kind, its base model and how the base model is known, and imports those the user ticks. The training project is only read.
+Reference audio is a WAV, MP3, M4A/AAC, FLAC or OGG file plus a transcript and language. Studio decodes it itself, can take a part of it, and stores a 16-bit PCM WAV; more than two channels are mixed into one. LoRA models, condition vectors and speaker embeddings are found in a folder, a zip or a single `.safetensors`, `.bin`, `.pt` or `.pth` file that the user chooses: Studio lists every checkpoint in it with its kind, its base model and how the base model is known, and imports those the user ticks. The training project is only read.
 
 | `kind` | Recognized from | Base model |
 |---|---|---|
@@ -95,6 +95,24 @@ Reference audio is a WAV, MP3, M4A/AAC, FLAC or OGG file plus a transcript and l
 
 When the base model is not known, the user must choose it. A chosen base model is compared with the tensors, and one that contradicts them is refused.
 
-Two kinds of results need the Python environment of the training project once: LoRA weights saved as a PyTorch file (`adapter_model.bin`) and a Qwen3 LoRA without `speaker_embedding.safetensors`. Studio runs its own export script with the interpreter the user confirms. The script reads weights with `weights_only=True`, installs nothing and writes only to a temporary folder of Studio.
+### PyTorch files
+
+LoRA weights saved with `torch.save` (`adapter_model.bin`, `.pt`, `.pth`) are read by Studio itself; neither Python nor PyTorch is needed. The list shows them like safetensors, from their structure alone. The import converts them to safetensors in a temporary folder and then adds the asset, so a cancelled or failed import leaves nothing behind. The tensors keep their values and types. `source.converted_from` in `asset.json` identifies the original file, so that it is shown as imported when it is found again.
+
+Such a file contains a pickle, which can name code to run. Studio does not run it: it follows a fixed set of instructions and refuses every name outside the ones `torch.save` uses for tensors. These files are refused, each with its reason:
+
+- Files with anything besides weights that Studio does not know, or with code.
+- A complete training state (optimizer, step counts and so on). Export the LoRA alone in the training program.
+- Weights without a LoRA.
+- Damaged files. The zip layout of PyTorch 1.6 and later has checksums; in the older layout, changed values cannot be noticed.
+- TorchScript archives, compressed or big-endian archives, sparse, quantized and complex128 tensors, and results over 8 GB.
+
+IndexTTS LoRAs and condition vectors carry their settings in safetensors metadata, so they are not accepted as PyTorch files.
+
+### Qwen3 LoRAs without a speaker embedding
+
+A Qwen3 LoRA without `speaker_embedding.safetensors` needs the Python environment of the training project once. Studio runs its own export script with the interpreter the user confirms. The script extracts the embedding from the training audio, installs nothing and writes only to a temporary folder of Studio.
+
+### Deleting
 
 Deleting an asset permanently deletes its folder.

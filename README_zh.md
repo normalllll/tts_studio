@@ -13,7 +13,7 @@ TTS Studio 是 Windows 上的语音合成软件：用你训练的 LoRA 模型，
    ![引导第 1 步：选择并安装底模](docs/images/first-voice-model-zh.png)
 
 4. **LoRA 模型 / 参考音频。** 两者选一种，随时可以切换：
-   - **LoRA 模型**：点「导入 LoRA 文件夹」，选训练的输出文件夹，勾选要用的检查点；或点「导入 LoRA 文件（.zip / .safetensors）」。IndexTTS 的条件向量也从这里导入；IndexTTS 使用 LoRA 或条件向量时仍需参考音频。
+   - **LoRA 模型**：点「导入 LoRA 文件夹」，选训练的输出文件夹，勾选要用的检查点；或点「导入 LoRA 文件（.zip / .safetensors / .bin / .pt）」。IndexTTS 的条件向量也从这里导入；IndexTTS 使用 LoRA 或条件向量时仍需参考音频。
    - **参考音频（zero-shot）**：点「导入参考音频」，选一段 3 到 15 秒、只有一个人说话的清晰音频，再点「导入」。MP3、M4A、WAV、FLAC、OGG 都可以，也能直接拖进窗口；太长时可以只取一段。填上参考文本相似度更高；合成其他语言时建议不填。
 5. **试听。** 点「生成并试听」。第一次要先加载模型，请稍等，之后就快了。
 

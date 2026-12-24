@@ -2393,6 +2393,7 @@ dependencies = [
  "audioadapter-buffers",
  "axum",
  "bytes",
+ "crc32fast",
  "ebur128",
  "flutter_rust_bridge",
  "hound",

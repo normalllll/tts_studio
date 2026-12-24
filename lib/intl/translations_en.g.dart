@@ -925,8 +925,9 @@ class Translations$library$en {
   /// en: 'No LoRA models or reference audio yet'
   String get empty => 'No LoRA models or reference audio yet';
 
-  /// en: 'Choose Import, or drop an audio file here.'
-  String get emptyHint => 'Choose Import, or drop an audio file here.';
+  /// en: 'Choose Import, or drop a LoRA folder, a LoRA file or an audio file here.'
+  String get emptyHint =>
+      'Choose Import, or drop a LoRA folder, a LoRA file or an audio file here.';
 
   /// en: '(one) {$n folder could not be read} (other) {$n folders could not be read}'
   String unreadable({required num n}) =>
@@ -985,12 +986,12 @@ class Translations$library$en {
   /// en: '$seconds s selected'
   String selectedLength({required Object seconds}) => '${seconds} s selected';
 
-  /// en: 'Release to import reference audio'
-  String get dropRecording => 'Release to import reference audio';
+  /// en: 'Release to import'
+  String get dropRelease => 'Release to import';
 
-  /// en: 'This file cannot be used. Drop an audio file, one of $formats.'
-  String dropUnsupported({required Object formats}) =>
-      'This file cannot be used. Drop an audio file, one of ${formats}.';
+  /// en: 'This file cannot be used. Drop a LoRA folder, a LoRA file ($weights) or an audio file ($formats).'
+  String dropUnsupported({required Object weights, required Object formats}) =>
+      'This file cannot be used. Drop a LoRA folder, a LoRA file (${weights}) or an audio file (${formats}).';
 
   /// en: 'Choose another'
   String get chooseAnother => 'Choose another';
@@ -1186,9 +1187,9 @@ class Translations$problem$en {
   String permissionDenied({required Object detail}) =>
       'Windows denied access: ${detail}. Choose another place, or check the folder\'s permissions.';
 
-  /// en: 'Not enough disk space: $needed needed, $available free. Free some space, then choose Resume.'
+  /// en: 'Not enough disk space: $needed needed, $available free. Free some space, then continue.'
   String diskFull({required Object needed, required Object available}) =>
-      'Not enough disk space: ${needed} needed, ${available} free. Free some space, then choose Resume.';
+      'Not enough disk space: ${needed} needed, ${available} free. Free some space, then continue.';
 
   /// en: 'Not enough disk space. Free some space and try again.'
   String get diskFullPlain =>
@@ -1290,9 +1291,17 @@ class Translations$problem$en {
   String invalidScale({required Object detail}) =>
       'The LoRA scale must be between 0 and ${detail}.';
 
-  /// en: '$detail is in PyTorch format and has to be exported with the training project's environment first.'
-  String pytorchFormat({required Object detail}) =>
-      '${detail} is in PyTorch format and has to be exported with the training project\'s environment first.';
+  /// en: 'This kind of PyTorch file cannot be read: $detail. Save it as safetensors in the training software, or use another checkpoint.'
+  String unsupportedPytorchFile({required Object detail}) =>
+      'This kind of PyTorch file cannot be read: ${detail}. Save it as safetensors in the training software, or use another checkpoint.';
+
+  /// en: '$detail holds a full training state and cannot be imported. Choose the saved LoRA folder, or export the LoRA on its own in the training software.'
+  String trainingStateFile({required Object detail}) =>
+      '${detail} holds a full training state and cannot be imported. Choose the saved LoRA folder, or export the LoRA on its own in the training software.';
+
+  /// en: '$detail holds no LoRA weights. Choose the LoRA folder or file your training software saved.'
+  String notALora({required Object detail}) =>
+      '${detail} holds no LoRA weights. Choose the LoRA folder or file your training software saved.';
 
   /// en: 'This Python does not run: $detail. It may have been moved or deleted; choose another one.'
   String pythonUnusable({required Object detail}) =>
@@ -1426,8 +1435,8 @@ class Translations$training$en {
   /// en: 'Import LoRA folder'
   String get fromProject => 'Import LoRA folder';
 
-  /// en: 'Import LoRA file (.zip / .safetensors)'
-  String get fromFile => 'Import LoRA file (.zip / .safetensors)';
+  /// en: 'Import LoRA file (.zip / .safetensors / .bin / .pt)'
+  String get fromFile => 'Import LoRA file (.zip / .safetensors / .bin / .pt)';
 
   /// en: 'Choose the LoRA folder'
   String get chooseProject => 'Choose the LoRA folder';
@@ -1548,10 +1557,6 @@ class Translations$training$en {
   /// en: 'Export “$name”'
   String exportTitle({required Object name}) => 'Export “${name}”';
 
-  /// en: 'Its weights are in PyTorch format, so the Python environment used for training is needed once to convert them.'
-  String get exportAdapter =>
-      'Its weights are in PyTorch format, so the Python environment used for training is needed once to convert them.';
-
   /// en: 'It lacks the speaker embedding, which is computed again from the audio used for training.'
   String get exportSpeaker =>
       'It lacks the speaker embedding, which is computed again from the audio used for training.';
@@ -1610,9 +1615,9 @@ class Translations$training$en {
   /// en: 'Import LoRA / condition vector folder'
   String get withConditionFolder => 'Import LoRA / condition vector folder';
 
-  /// en: 'Import LoRA / condition vector file (.zip / .safetensors)'
+  /// en: 'Import LoRA / condition vector file (.zip / .safetensors / .bin / .pt)'
   String get withConditionFile =>
-      'Import LoRA / condition vector file (.zip / .safetensors)';
+      'Import LoRA / condition vector file (.zip / .safetensors / .bin / .pt)';
 }
 
 // Path: guide
@@ -3950,7 +3955,7 @@ extension on Translations {
           }) => 'The LoRA / reference audio folder cannot be read. ${error}',
           'library.reading' => 'Reading LoRA / reference audio',
           'library.empty' => 'No LoRA models or reference audio yet',
-          'library.emptyHint' => 'Choose Import, or drop an audio file here.',
+          'library.emptyHint' => 'Choose Import, or drop a LoRA folder, a LoRA file or an audio file here.',
           'library.unreadable' =>
             ({required num n}) =>
                 (_root.$meta.cardinalResolver ??
@@ -3985,10 +3990,11 @@ extension on Translations {
           'library.selectedLength' => ({
             required Object seconds,
           }) => '${seconds} s selected',
-          'library.dropRecording' => 'Release to import reference audio',
+          'library.dropRelease' => 'Release to import',
           'library.dropUnsupported' => ({
+            required Object weights,
             required Object formats,
-          }) => 'This file cannot be used. Drop an audio file, one of ${formats}.',
+          }) => 'This file cannot be used. Drop a LoRA folder, a LoRA file (${weights}) or an audio file (${formats}).',
           'library.chooseAnother' => 'Choose another',
           'library.kindLora' => 'LoRA models',
           'library.deleteTitle' => ({
@@ -4074,7 +4080,7 @@ extension on Translations {
           'problem.diskFull' => ({
             required Object needed,
             required Object available,
-          }) => 'Not enough disk space: ${needed} needed, ${available} free. Free some space, then choose Resume.',
+          }) => 'Not enough disk space: ${needed} needed, ${available} free. Free some space, then continue.',
           'problem.diskFullPlain' =>
             'Not enough disk space. Free some space and try again.',
           'problem.network' => 'No download source can be reached. Check your connection, then choose Resume; what was downloaded is kept. You can also pick another source on the Models page.',
@@ -4143,9 +4149,15 @@ extension on Translations {
           'problem.invalidScale' => ({
             required Object detail,
           }) => 'The LoRA scale must be between 0 and ${detail}.',
-          'problem.pytorchFormat' => ({
+          'problem.unsupportedPytorchFile' => ({
             required Object detail,
-          }) => '${detail} is in PyTorch format and has to be exported with the training project\'s environment first.',
+          }) => 'This kind of PyTorch file cannot be read: ${detail}. Save it as safetensors in the training software, or use another checkpoint.',
+          'problem.trainingStateFile' => ({
+            required Object detail,
+          }) => '${detail} holds a full training state and cannot be imported. Choose the saved LoRA folder, or export the LoRA on its own in the training software.',
+          'problem.notALora' => ({
+            required Object detail,
+          }) => '${detail} holds no LoRA weights. Choose the LoRA folder or file your training software saved.',
           'problem.pythonUnusable' => ({
             required Object detail,
           }) => 'This Python does not run: ${detail}. It may have been moved or deleted; choose another one.',
@@ -4206,7 +4218,8 @@ extension on Translations {
           'problem.audioUnsupported' => 'This audio format is not supported. Convert it to MP3, M4A or WAV and choose it again.',
           'problem.audioUnreadable' => 'This file cannot be read and may be damaged. Choose another audio file.',
           'training.fromProject' => 'Import LoRA folder',
-          'training.fromFile' => 'Import LoRA file (.zip / .safetensors)',
+          'training.fromFile' =>
+            'Import LoRA file (.zip / .safetensors / .bin / .pt)',
           'training.chooseProject' => 'Choose the LoRA folder',
           'training.chooseFile' => 'Choose the LoRA file',
           'training.title' => 'Import LoRA models / condition vectors',
@@ -4257,7 +4270,6 @@ extension on Translations {
           'training.exportTitle' => ({
             required Object name,
           }) => 'Export “${name}”',
-          'training.exportAdapter' => 'Its weights are in PyTorch format, so the Python environment used for training is needed once to convert them.',
           'training.exportSpeaker' => 'It lacks the speaker embedding, which is computed again from the audio used for training.',
           'training.exportPromise' => 'TTS Studio runs its own script. It installs nothing and does not change the training project.',
           'training.python' => 'Python environment',
@@ -4280,8 +4292,7 @@ extension on Translations {
           'training.selectNone' => 'Select none',
           'training.withConditionFolder' =>
             'Import LoRA / condition vector folder',
-          'training.withConditionFile' =>
-            'Import LoRA / condition vector file (.zip / .safetensors)',
+          'training.withConditionFile' => 'Import LoRA / condition vector file (.zip / .safetensors / .bin / .pt)',
           'guide.title' => 'Getting started',
           'guide.skip' => 'Skip guide',
           'guide.tutorial' => 'Tutorial',
@@ -4378,10 +4389,10 @@ extension on Translations {
           'history.fields.language' => 'Language',
           'history.fields.warning' => 'Engine message',
           'history.fields.chunks' => 'Parts',
-          'history.newResults' => ({required Object n}) => 'Show ${n} new',
           _ => null,
         } ??
         switch (path) {
+          'history.newResults' => ({required Object n}) => 'Show ${n} new',
           'history.warningShort' => 'Listen to check',
           'jianying.title' => 'Jianying dubbing',
           'jianying.intro' => 'Jianying\'s text to speech uses the local engine with the settings below, whichever of its voices you pick.',

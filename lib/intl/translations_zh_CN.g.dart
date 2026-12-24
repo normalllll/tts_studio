@@ -700,7 +700,7 @@ class _Translations$library$zh_CN extends Translations$library$en {
   @override
   String get empty => '还没有 LoRA 模型或参考音频';
   @override
-  String get emptyHint => '点「导入」，或把音频文件拖到这里。';
+  String get emptyHint => '点「导入」，或把 LoRA 文件夹、LoRA 文件或音频文件拖到这里。';
   @override
   String unreadable({required num n}) =>
       (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
@@ -740,10 +740,10 @@ class _Translations$library$zh_CN extends Translations$library$en {
   @override
   String selectedLength({required Object seconds}) => '已选 ${seconds} 秒';
   @override
-  String get dropRecording => '松开鼠标，导入参考音频';
+  String get dropRelease => '松开鼠标即可导入';
   @override
-  String dropUnsupported({required Object formats}) =>
-      '不能用这个文件。请拖入音频文件，支持 ${formats}。';
+  String dropUnsupported({required Object weights, required Object formats}) =>
+      '不能用这个文件。请拖入 LoRA 文件夹、LoRA 文件（${weights}）或音频文件（${formats}）。';
   @override
   String get chooseAnother => '重新选择';
   @override
@@ -883,7 +883,7 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
       'Windows 不允许访问：${detail}。请换一个位置，或检查文件夹权限。';
   @override
   String diskFull({required Object needed, required Object available}) =>
-      '磁盘空间不足：需要 ${needed}，只剩 ${available}。请清理磁盘后点「继续」。';
+      '磁盘空间不足：需要 ${needed}，只剩 ${available}。请清理磁盘后再继续。';
   @override
   String get diskFullPlain => '磁盘空间不足。请清理磁盘后重试。';
   @override
@@ -956,8 +956,14 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   String invalidScale({required Object detail}) =>
       'LoRA 强度要在 0 到 ${detail} 之间。';
   @override
-  String pytorchFormat({required Object detail}) =>
-      '${detail} 是 PyTorch 格式，需要先用训练项目的环境导出。';
+  String unsupportedPytorchFile({required Object detail}) =>
+      '无法读取这种 PyTorch 文件：${detail}。请在训练软件里改存为 safetensors 格式，或换一个检查点。';
+  @override
+  String trainingStateFile({required Object detail}) =>
+      '${detail} 保存的是完整训练状态，用于继续训练，不能直接导入。请选择训练软件保存的 LoRA 文件夹，或在训练软件里单独导出 LoRA。';
+  @override
+  String notALora({required Object detail}) =>
+      '${detail} 里没有 LoRA 权重。请选择训练软件保存的 LoRA 文件夹或文件。';
   @override
   String pythonUnusable({required Object detail}) =>
       '这个 Python 无法运行：${detail}。它可能已被移动或删除，请另选一个。';
@@ -1054,7 +1060,7 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String get fromProject => '导入 LoRA 文件夹';
   @override
-  String get fromFile => '导入 LoRA 文件（.zip / .safetensors）';
+  String get fromFile => '导入 LoRA 文件（.zip / .safetensors / .bin / .pt）';
   @override
   String get chooseProject => '选择 LoRA 文件夹';
   @override
@@ -1135,8 +1141,6 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String exportTitle({required Object name}) => '导出「${name}」';
   @override
-  String get exportAdapter => '它的权重是 PyTorch 格式，需要用训练时的 Python 环境转换一次。';
-  @override
   String get exportSpeaker => '它缺少说话人嵌入，需要用训练时的音频重新提取。';
   @override
   String get exportPromise => '运行的是 TTS Studio 自带的脚本，不会安装任何东西，也不会改动训练项目。';
@@ -1173,7 +1177,8 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String get withConditionFolder => '导入 LoRA / 条件向量文件夹';
   @override
-  String get withConditionFile => '导入 LoRA / 条件向量文件（.zip / .safetensors）';
+  String get withConditionFile =>
+      '导入 LoRA / 条件向量文件（.zip / .safetensors / .bin / .pt）';
 }
 
 // Path: guide
@@ -2820,7 +2825,7 @@ extension on TranslationsZhCn {
           }) => '无法读取 LoRA / 参考音频。${error}',
           'library.reading' => '正在读取 LoRA / 参考音频',
           'library.empty' => '还没有 LoRA 模型或参考音频',
-          'library.emptyHint' => '点「导入」，或把音频文件拖到这里。',
+          'library.emptyHint' => '点「导入」，或把 LoRA 文件夹、LoRA 文件或音频文件拖到这里。',
           'library.unreadable' =>
             ({required num n}) =>
                 (_root.$meta.cardinalResolver ??
@@ -2849,10 +2854,11 @@ extension on TranslationsZhCn {
           'library.selectedLength' => ({
             required Object seconds,
           }) => '已选 ${seconds} 秒',
-          'library.dropRecording' => '松开鼠标，导入参考音频',
+          'library.dropRelease' => '松开鼠标即可导入',
           'library.dropUnsupported' => ({
+            required Object weights,
             required Object formats,
-          }) => '不能用这个文件。请拖入音频文件，支持 ${formats}。',
+          }) => '不能用这个文件。请拖入 LoRA 文件夹、LoRA 文件（${weights}）或音频文件（${formats}）。',
           'library.chooseAnother' => '重新选择',
           'library.kindLora' => 'LoRA 模型',
           'library.deleteTitle' => ({required Object name}) => '删除「${name}」？',
@@ -2926,7 +2932,7 @@ extension on TranslationsZhCn {
           'problem.diskFull' => ({
             required Object needed,
             required Object available,
-          }) => '磁盘空间不足：需要 ${needed}，只剩 ${available}。请清理磁盘后点「继续」。',
+          }) => '磁盘空间不足：需要 ${needed}，只剩 ${available}。请清理磁盘后再继续。',
           'problem.diskFullPlain' => '磁盘空间不足。请清理磁盘后重试。',
           'problem.network' => '连不上下载源。请检查网络后点「继续」，已下载的部分会保留；也可以在「模型」页换一个下载源。',
           'problem.sourceChanged' => ({
@@ -2994,9 +3000,15 @@ extension on TranslationsZhCn {
           'problem.invalidScale' => ({
             required Object detail,
           }) => 'LoRA 强度要在 0 到 ${detail} 之间。',
-          'problem.pytorchFormat' => ({
+          'problem.unsupportedPytorchFile' => ({
             required Object detail,
-          }) => '${detail} 是 PyTorch 格式，需要先用训练项目的环境导出。',
+          }) => '无法读取这种 PyTorch 文件：${detail}。请在训练软件里改存为 safetensors 格式，或换一个检查点。',
+          'problem.trainingStateFile' => ({
+            required Object detail,
+          }) => '${detail} 保存的是完整训练状态，用于继续训练，不能直接导入。请选择训练软件保存的 LoRA 文件夹，或在训练软件里单独导出 LoRA。',
+          'problem.notALora' => ({
+            required Object detail,
+          }) => '${detail} 里没有 LoRA 权重。请选择训练软件保存的 LoRA 文件夹或文件。',
           'problem.pythonUnusable' => ({
             required Object detail,
           }) => '这个 Python 无法运行：${detail}。它可能已被移动或删除，请另选一个。',
@@ -3065,7 +3077,7 @@ extension on TranslationsZhCn {
           'problem.audioUnsupported' => '不支持这种音频格式。请转换为 MP3、M4A 或 WAV 后重新选择。',
           'problem.audioUnreadable' => '这个文件无法读取，可能已损坏。请换一个音频文件。',
           'training.fromProject' => '导入 LoRA 文件夹',
-          'training.fromFile' => '导入 LoRA 文件（.zip / .safetensors）',
+          'training.fromFile' => '导入 LoRA 文件（.zip / .safetensors / .bin / .pt）',
           'training.chooseProject' => '选择 LoRA 文件夹',
           'training.chooseFile' => '选择 LoRA 文件',
           'training.title' => '导入 LoRA 模型 / 条件向量',
@@ -3109,7 +3121,6 @@ extension on TranslationsZhCn {
           'training.done' => '完成',
           'training.export' => '使用该项目的环境导出',
           'training.exportTitle' => ({required Object name}) => '导出「${name}」',
-          'training.exportAdapter' => '它的权重是 PyTorch 格式，需要用训练时的 Python 环境转换一次。',
           'training.exportSpeaker' => '它缺少说话人嵌入，需要用训练时的音频重新提取。',
           'training.exportPromise' =>
             '运行的是 TTS Studio 自带的脚本，不会安装任何东西，也不会改动训练项目。',
@@ -3131,7 +3142,7 @@ extension on TranslationsZhCn {
           'training.selectNone' => '全不选',
           'training.withConditionFolder' => '导入 LoRA / 条件向量文件夹',
           'training.withConditionFile' =>
-            '导入 LoRA / 条件向量文件（.zip / .safetensors）',
+            '导入 LoRA / 条件向量文件（.zip / .safetensors / .bin / .pt）',
           'guide.title' => '首次使用引导',
           'guide.skip' => '跳过引导',
           'guide.tutorial' => '使用教程',
@@ -3222,10 +3233,10 @@ extension on TranslationsZhCn {
           'history.fields.language' => '语言',
           'history.fields.warning' => '引擎提示',
           'history.fields.chunks' => '分段数',
-          'history.newResults' => ({required Object n}) => '显示 ${n} 条新结果',
           _ => null,
         } ??
         switch (path) {
+          'history.newResults' => ({required Object n}) => '显示 ${n} 条新结果',
           'history.warningShort' => '请听一遍确认',
           'jianying.title' => '剪映配音',
           'jianying.intro' => '剪映「文本朗读」改用本地引擎生成，使用下方的设置；在剪映里选哪个朗读音色都一样。',

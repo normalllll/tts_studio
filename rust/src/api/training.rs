@@ -37,18 +37,10 @@ pub enum TrainingState {
     Imported,
     /// The files do not tell the base model; the user has to.
     NeedsBase,
-    /// Needs the training project's Python, see `export_need`.
+    /// Lacks only its speaker embedding, which `export_training` computes.
     NeedsExport,
     /// `problem` says why.
     Unusable,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExportNeed {
-    /// The LoRA weights are in a PyTorch file.
-    Adapter,
-    /// A Qwen3 LoRA lacks its speaker embedding.
-    SpeakerEmbedding,
 }
 
 #[derive(Debug, Clone)]
@@ -71,7 +63,6 @@ pub struct TrainingItem {
     pub evidence: BaseEvidence,
     pub state: TrainingState,
     pub problem: Option<Problem>,
-    pub export_need: Option<ExportNeed>,
     /// The one to pick from its group when the user has no preference.
     pub recommended: bool,
     /// Default strength and its limit; absent for kinds without one.
@@ -135,7 +126,7 @@ fn library() -> PathBuf {
     assets::root().components().collect()
 }
 
-/// Cancels the scan or export in progress; the dialog runs one at a time.
+/// Cancels the scan, import or export in progress; the dialog runs one at a time.
 static CURRENT: Mutex<Option<CancellationToken>> = Mutex::new(None);
 
 fn begin() -> CancellationToken {
@@ -180,7 +171,9 @@ pub async fn check_training_base(
     blocking(move || training::check_base(&source(path, inner), &base_model)).await
 }
 
+/// Imports a result. `cancel_training` stops it and leaves nothing behind.
 pub async fn import_training(request: TrainingImport) -> Result<AssetEntry, Problem> {
+    let cancel = begin();
     blocking(move || {
         let asset = training::import(
             &library(),
@@ -188,6 +181,7 @@ pub async fn import_training(request: TrainingImport) -> Result<AssetEntry, Prob
             &request.name,
             &request.base_model,
             request.lora_scale,
+            &cancel,
         )?;
         logs::info(
             "studio",
@@ -199,10 +193,10 @@ pub async fn import_training(request: TrainingImport) -> Result<AssetEntry, Prob
 }
 
 /// Checks that an interpreter can do an export; returns its versions.
-pub async fn check_python(python: String, need: ExportNeed) -> Result<String, Problem> {
-    crate::run(async move {
-        export::check(&PathBuf::from(python), need, &CancellationToken::new()).await
-    })
+pub async fn check_python(python: String) -> Result<String, Problem> {
+    crate::run(
+        async move { export::check(&PathBuf::from(python), &CancellationToken::new()).await },
+    )
     .await
     .map_err(Problem::from_error)
 }

@@ -41,12 +41,17 @@ pub enum ProblemCode {
     StructureMismatch,
     InvalidConfig,
     InvalidScale,
-    PytorchFormat,
+    // LoRA weights in a PyTorch file. `detail` is the file name.
+    UnsafePytorchFile,
+    /// A kind of file or tensor Studio does not read, named after the file name.
+    UnsupportedPytorchFile,
+    /// The state of a whole training, to continue it from.
+    TrainingStateFile,
+    NotALora,
     // Exports that borrow the training project's Python.
     PythonUnusable,
     PythonTooOld,
     ModulesMissing,
-    UnsafePytorchFile,
     /// The original model a speaker embedding is computed with.
     BaseFolderUnusable,
     AudioUnusable,
@@ -231,9 +236,14 @@ impl fmt::Display for Problem {
             }
             ProblemCode::InvalidConfig => write!(f, "invalid configuration: {detail}"),
             ProblemCode::InvalidScale => write!(f, "the LoRA scale must be in [0, {detail}]"),
-            ProblemCode::PytorchFormat => {
-                write!(f, "{detail} is a PyTorch file and must be exported first")
+            ProblemCode::UnsupportedPytorchFile => {
+                write!(f, "Studio cannot read this kind of PyTorch file: {detail}")
             }
+            ProblemCode::TrainingStateFile => write!(
+                f,
+                "{detail} holds the state of a whole training, not a LoRA on its own"
+            ),
+            ProblemCode::NotALora => write!(f, "{detail} holds no LoRA weights"),
             ProblemCode::PythonUnusable => write!(f, "this Python cannot be used: {detail}"),
             ProblemCode::PythonTooOld => write!(f, "this Python is too old: {detail}"),
             ProblemCode::ModulesMissing => write!(f, "this Python lacks modules: {detail}"),

@@ -7,6 +7,7 @@ use anyhow::{ensure, Context, Result};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::{
+    collections::BTreeMap,
     fs::File,
     io::{BufReader, Read, Seek, SeekFrom, Write},
     path::Path,
@@ -79,6 +80,12 @@ impl Safetensors {
             .as_array()?
             .iter()
             .map(Value::as_u64)
+            .collect()
+    }
+
+    pub fn shapes(&self) -> BTreeMap<String, Vec<u64>> {
+        self.tensors()
+            .filter_map(|name| Some((name.to_owned(), self.shape(name)?)))
             .collect()
     }
 

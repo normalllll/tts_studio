@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -1038,7 +1039,7 @@ void main() {
     await choose('Irodori-TTS v5 Small');
     expect(count(2), findsOneWidget);
 
-    // A PyTorch result becomes importable after its export.
+    // A result without its speaker embedding is importable after its export.
     await tester.ensureVisible(find.text(t.training.export));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.training.export));
@@ -1061,6 +1062,72 @@ void main() {
       'voice · ${t.training.step(n: 200)}',
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cancel stops an import and keeps the choices', (tester) async {
+    api.training = TrainingScan(
+      root: 'C:/runs',
+      pythons: const [],
+      unreadable: const [],
+      items: [_item('voice', recommended: true)],
+    );
+    await _openStudio(tester, const Size(1360, 1000));
+    await _navigate(tester, Destination.library);
+    final dialog = showTrainingImport(
+      tester.element(find.byType(LibraryPage)),
+      'C:/runs',
+    );
+    await tester.pumpAndSettle();
+    api.heldImport = Completer<void>();
+    await tester.tap(find.text(t.library.import).last);
+    await tester.pump();
+    await tester.tap(find.text(t.common.cancel));
+    await tester.pumpAndSettle();
+    expect(api.trainingImports, hasLength(1));
+    expect(find.text(t.training.title), findsOneWidget);
+    expect(find.text(t.problem.cancelled), findsNothing);
+
+    api.heldImport = null;
+    await tester.tap(find.text(t.library.import).last);
+    await tester.pumpAndSettle();
+    expect(await dialog, hasLength(1));
+  });
+
+  testWidgets('dropped files open the import they belong to', (tester) async {
+    await _openStudio(tester, const Size(1360, 900));
+    await _navigate(tester, Destination.library);
+    final target = tester.widget<DropTarget>(
+      find.descendant(
+        of: find.byType(LibraryPage),
+        matching: find.byType(DropTarget),
+      ),
+    );
+    Future<void> drop(String path) async {
+      target.onDragDone!(
+        DropDoneDetails(
+          files: [DropItemFile(path)],
+          localPosition: Offset.zero,
+          globalPosition: Offset.zero,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final path in ['adapter_model.bin', '模型.PT', 'voice.zip']) {
+      await drop('C:/runs/$path');
+      expect(find.text(t.training.title), findsOneWidget, reason: path);
+      await tester.tap(find.text(t.common.cancel));
+      await tester.pumpAndSettle();
+    }
+    await drop('C:/clips/a.wav');
+    expect(find.text(t.library.importReference), findsWidgets);
+    await tester.tap(find.text(t.common.cancel));
+    await tester.pumpAndSettle();
+    await drop('C:/notes.txt');
+    expect(find.textContaining('.txt'), findsNothing);
+    expect(find.textContaining('pth'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the models page finds a speech model put in place by hand', (
@@ -1622,7 +1689,6 @@ TrainingItem _item(
   String? base = 'irodori-v5-small',
   bool recommended = false,
   int step = 100,
-  ExportNeed? need,
   Problem? problem,
 }) => TrainingItem(
   path: path ?? 'C:/runs/$name',
@@ -1635,7 +1701,6 @@ TrainingItem _item(
   baseModel: base,
   evidence: base == null ? BaseEvidence.none : BaseEvidence.config,
   state: state,
-  exportNeed: need,
   problem: problem,
   recommended: recommended,
   loraScale: 1,
@@ -1650,12 +1715,11 @@ final _training = TrainingScan(
     _item('voice', recommended: true, step: 200),
     _item('unknown', state: TrainingState.needsBase, base: null),
     _item(
-      'pytorch',
+      'speaker',
       state: TrainingState.needsExport,
-      need: ExportNeed.adapter,
       problem: const Problem(
-        code: ProblemCode.pytorchFormat,
-        detail: 'adapter_model.bin',
+        code: ProblemCode.missingSpeakerEmbedding,
+        detail: 'speaker_embedding.safetensors',
       ),
     ),
     _item(
@@ -1842,6 +1906,9 @@ class _StudioApi implements RustLibApi {
   final errors = <String>[];
   var recordingSeconds = 8.0;
   final trainingImports = <TrainingImport>[];
+
+  /// Keeps an import running until it is cancelled.
+  Completer<void>? heldImport;
   final modelActions = <String>[];
   var models = _models;
   var engineModels = const <EngineModel>[];
@@ -2053,7 +2120,9 @@ class _StudioApi implements RustLibApi {
   }) async => training;
 
   @override
-  void crateApiTrainingCancelTraining() {}
+  void crateApiTrainingCancelTraining() => heldImport?.completeError(
+    const Problem(code: ProblemCode.cancelled, detail: ''),
+  );
 
   @override
   Future<void> crateApiTrainingCloseTraining() async {}
@@ -2077,6 +2146,7 @@ class _StudioApi implements RustLibApi {
     required TrainingImport request,
   }) async {
     trainingImports.add(request);
+    await heldImport?.future;
     final entry = AssetEntry(
       id: request.name,
       directory: '$_assetPath/${request.name}',
@@ -2090,15 +2160,20 @@ class _StudioApi implements RustLibApi {
   }
 
   @override
-  Future<String> crateApiTrainingCheckPython({
-    required String python,
-    required ExportNeed need,
-  }) async => 'Python 3.11, PyTorch 2.7';
+  Future<String> crateApiTrainingCheckPython({required String python}) async =>
+      'Python 3.11, PyTorch 2.7';
+
+  @override
+  Future<ExportMaterials> crateApiTrainingExportMaterials({
+    required String path,
+    String? inner,
+  }) async =>
+      const ExportMaterials(baseFolder: 'C:/models/base', audio: 'C:/a.wav');
 
   @override
   Future<TrainingItem> crateApiTrainingExportTraining({
     required TrainingExport request,
-  }) async => _item('pytorch', path: 'C:/temp/exported');
+  }) async => _item('speaker', path: 'C:/temp/exported');
 
   @override
   Future<void> crateApiAssetsDeleteAsset({required String id}) async =>
