@@ -6,9 +6,9 @@ import 'package:frost_ui/desktop.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/shared/problem.dart' show errorText;
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/training.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 import 'package:tts_studio/training/voice.dart';
 
 /// Exports [voice] with a Python environment of the training project. Null

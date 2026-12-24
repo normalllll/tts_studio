@@ -10,7 +10,10 @@ import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/library/import_dialog.dart';
 import 'package:tts_studio/library/logic.dart';
+import 'package:tts_studio/shared/problem.dart';
+import 'package:tts_studio/src/rust/api/assets.dart';
 
 /// Renders any engine's declared parameters, grouped, with defaults and
 /// comments. Values are the full set (defaults already applied).
@@ -20,7 +23,7 @@ class ParamForm extends ConsumerWidget {
     required this.groups,
     required this.values,
     required this.onChanged,
-    this.showAdvanced = false,
+    this.foldAdvanced = true,
     this.enabled = true,
     super.key,
   });
@@ -30,9 +33,9 @@ class ParamForm extends ConsumerWidget {
   final Json values;
   final void Function(String key, Object? value) onChanged;
 
-  /// Advanced parameters in their groups with the rest; otherwise they
-  /// follow in a collapsed advanced parameters disclosure.
-  final bool showAdvanced;
+  /// Whether advanced parameters follow in a closed disclosure instead of
+  /// showing in their groups with the rest.
+  final bool foldAdvanced;
   final bool enabled;
 
   /// Applies a change, then resets any option list whose current choice is
@@ -50,23 +53,38 @@ class ParamForm extends ConsumerWidget {
     }
   }
 
+  /// Whether [spec] takes a trained file of which there is none, beside the
+  /// form's main voice field: it would only be a field nobody can fill.
+  bool _useless(ParamSpec spec, List<AssetEntry> assets) =>
+      spec is AssetParam &&
+      !spec.required &&
+      !spec.acceptsWav &&
+      (values[spec.key] ?? '') == '' &&
+      spec != specs.whereType<AssetParam>().first &&
+      assetsFor(assets, spec.kinds, spec.family).isEmpty;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final library = ref.watch(assetLibraryContentProvider).value;
     final visible = specs.where((s) => s.isVisible(values)).toList();
     if (values.containsKey('semantic_reference') && values['reference'] != '') {
-      final asset = ref
-          .watch(assetLibraryContentProvider)
-          .value
-          ?.assets
+      final asset = library?.assets
           .where((a) => a.directory == values['reference'])
           .firstOrNull;
       if (asset?.text?.trim().isNotEmpty == true) {
         visible.removeWhere((s) => s.key == 'ref_text');
       }
     }
-    if (showAdvanced) return _sections(visible);
-    final advanced = visible.where((s) => s.advanced).toList();
-    final basic = _sections(visible.where((s) => !s.advanced).toList());
+    if (!foldAdvanced) return _sections(visible);
+    final advanced = [
+      for (final spec in visible)
+        if (spec.advanced || library != null && _useless(spec, library.assets))
+          spec,
+    ];
+    final basic = _sections([
+      for (final spec in visible)
+        if (!advanced.contains(spec)) spec,
+    ]);
     if (advanced.isEmpty) return basic;
     // The disclosure keeps its own open state while the form is on screen.
     return Column(
@@ -189,8 +207,7 @@ class ParamField extends StatelessWidget {
     };
     final label = spec.required ? '${spec.title} *' : spec.title;
     final reset = changed && spec is! PathParam && spec is! AssetParam
-        ? FrostButton.icon(
-            icon: AppIcons.reset,
+        ? FrostButton.plain(
             label: t.params.resetOne,
             size: FrostControlSize.small,
             onPressed: enabled ? () => onChanged(spec.defaultValue) : null,
@@ -751,6 +768,7 @@ class _PathControl extends StatelessWidget {
   final ValueChanged<Object?> onChanged;
 
   Future<void> _browse() async {
+    if (spec.isAudio) return _chooseRecording();
     final String? path;
     if (spec.directory) {
       path = (await FilePicker.pickDirectory(dialogTitle: spec.title))
@@ -766,6 +784,16 @@ class _PathControl extends StatelessWidget {
     if (path != null) onChanged(path);
   }
 
+  /// Engines read WAV files only, so any other recording is converted.
+  Future<void> _chooseRecording() async {
+    try {
+      final path = await pickRecording();
+      if (path != null) onChanged(await recordingAsWav(path: path));
+    } catch (error) {
+      FrostToast.error(errorText(error));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final path = value ?? '';
@@ -776,6 +804,8 @@ class _PathControl extends StatelessWidget {
         label: label,
         placeholder: spec.directory
             ? t.params.chooseFolder
+            : spec.isAudio
+            ? t.params.chooseRecording
             : t.params.chooseFile,
         onChoose: enabled ? _browse : null,
       ),
@@ -790,8 +820,8 @@ class _PathControl extends StatelessWidget {
   }
 }
 
-/// A menu of the library assets the parameter accepts. A parameter that takes
-/// reference audio also takes a WAV file chosen here.
+/// A menu of the library assets the parameter accepts. One that takes
+/// recordings can also import one here.
 class _AssetControl extends ConsumerWidget {
   const _AssetControl({
     required this.spec,
@@ -807,14 +837,9 @@ class _AssetControl extends ConsumerWidget {
   final bool enabled;
   final ValueChanged<Object?> onChanged;
 
-  Future<void> _chooseWav() async {
-    final file = await FilePicker.pickFile(
-      dialogTitle: spec.title,
-      type: FileType.custom,
-      allowedExtensions: const ['wav'],
-    );
-    final path = file?.path;
-    if (path != null) onChanged(path);
+  Future<void> _import(BuildContext context, WidgetRef ref) async {
+    final entry = await chooseReference(context, ref);
+    if (entry != null) onChanged(entry.directory);
   }
 
   @override
@@ -860,9 +885,9 @@ class _AssetControl extends ConsumerWidget {
             if (preview != null) AudioPreviewButton(path: preview),
             if (spec.acceptsWav)
               FrostButton.icon(
-                icon: AppIcons.openFolder,
-                label: t.params.chooseWav,
-                onPressed: enabled ? _chooseWav : null,
+                icon: AppIcons.recording,
+                label: t.params.chooseRecording,
+                onPressed: enabled ? () => _import(context, ref) : null,
               ),
           ],
         ),

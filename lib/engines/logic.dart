@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/src/rust/api/engines.dart' as core;
@@ -44,16 +46,19 @@ class EngineStates extends _$EngineStates {
   Future<void> stop(String id) => core.stopEngine(id: id);
 
   /// Completes with the state of an engine that was asked to start, once it
-  /// is ready or has stopped again. The snapshots arrive as a stream, some of
-  /// them after the start call has returned.
+  /// is ready or has stopped again. It asks for the state: the stream can
+  /// still deliver older snapshots after the start call has returned.
   Future<core.EngineSnapshot?> settled(String id) async {
     while (ref.mounted) {
-      final snapshot = state[id];
+      final snapshot = (await core.engineSnapshots())
+          .where((snapshot) => snapshot.id == id)
+          .firstOrNull;
+      if (!ref.mounted) return null;
       switch (snapshot?.phase) {
         case core.EnginePhase.starting || core.EnginePhase.stopping:
-        case core.EnginePhase.ready when snapshot!.descriptionJson == null:
-          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await Future<void>.delayed(const Duration(milliseconds: 200));
         default:
+          if (snapshot != null) state = {...state, id: snapshot};
           return snapshot;
       }
     }
@@ -71,6 +76,22 @@ EngineDescription? engineDescription(Ref ref, String id) {
     engineStatesProvider.select((states) => states[id]?.descriptionJson),
   );
   return json == null ? null : EngineDescription.fromJson(jsonDecode(json));
+}
+
+/// The parameters to edit for an engine: those it reports, or those declared
+/// in its folder while it is not running.
+@riverpod
+EngineDescription? engineForm(Ref ref, String id) {
+  final live = ref.watch(engineDescriptionProvider(id));
+  if (live != null) return live;
+  final directory = ref.watch(engineManifestProvider(id))?.directory;
+  if (directory == null) return null;
+  try {
+    final file = File(p.join(directory, 'params.json'));
+    return EngineDescription.fromJson(jsonDecode(file.readAsStringSync()));
+  } on Exception {
+    return null;
+  }
 }
 
 @riverpod

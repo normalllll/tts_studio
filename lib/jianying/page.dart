@@ -14,6 +14,7 @@ import 'package:tts_studio/params/param_form.dart';
 import 'package:tts_studio/settings/gateway_problem.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
+import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/shared/section_card.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/jianying.dart';
@@ -209,6 +210,12 @@ class _InjectorSection extends ConsumerWidget {
   final AsyncValue<InjectorStatus> status;
   final GatewayStatus gateway;
 
+  /// The cause is program output: it goes to the log.
+  static String _failure(Object cause) {
+    logFailure(cause.toString());
+    return t.jianying.failed;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = status.value;
@@ -241,11 +248,10 @@ class _InjectorSection extends ConsumerWidget {
             value: value == null || value.port == 0 ? '—' : '${value.port}',
           ),
         ],
-        error: switch (value?.error ??
-            (status.hasError ? errorText(status.error!) : null)) {
-          final message? => FrostInlineBanner(
+        error: switch (value?.error ?? status.error) {
+          final cause? => FrostInlineBanner(
             tone: FrostBannerTone.negative,
-            message: message,
+            message: _failure(cause),
           ),
           null => null,
         },

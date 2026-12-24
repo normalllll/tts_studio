@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show StringCharacters, immutable;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +10,8 @@ import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/engines/status.dart';
 import 'package:tts_studio/history/logic.dart';
+import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/engines.dart' as core;
 import 'package:tts_studio/src/rust/api/problem.dart';
@@ -57,6 +59,7 @@ class SynthesisDraft {
 class Draft extends _$Draft {
   static const _key = 'synthesisDraft';
   Timer? _saveTimer;
+  var _loaded = false;
 
   @override
   SynthesisDraft build() {
@@ -73,13 +76,21 @@ class Draft extends _$Draft {
         }
       }
     });
+    ref
+      ..listen(engineModelsProvider, (_, _) => _useWorkingEngine())
+      // Installations report progress here often; only the first list counts.
+      ..listen(modelsProvider, (previous, next) {
+        if (next.hasValue && previous?.hasValue != true) _useWorkingEngine();
+      });
     unawaited(_load());
     return const SynthesisDraft();
   }
 
   Future<void> _load() async {
     final saved = (await SharedPreferences.getInstance()).getString(_key);
-    if (saved == null || !ref.mounted) return;
+    if (!ref.mounted) return;
+    _loaded = true;
+    if (saved == null) return _useWorkingEngine();
     try {
       final loaded = SynthesisDraft.fromJson(jsonDecode(saved));
       // Edits made before loading finished win over the saved draft.
@@ -91,6 +102,17 @@ class Draft extends _$Draft {
     } on FormatException {
       // A corrupt draft is discarded.
     }
+    _useWorkingEngine();
+  }
+
+  /// Moves on from an engine without a usable model to one that has it. Runs
+  /// when the models change, so choosing another engine on purpose holds.
+  void _useWorkingEngine() {
+    if (!_loaded || isRunning(ref.read(engineStatesProvider)[state.engineId])) {
+      return;
+    }
+    final better = ref.read(betterEngineProvider(state.engineId));
+    if (better != null) selectEngine(better);
   }
 
   void _persist() {
@@ -122,6 +144,35 @@ class Draft extends _$Draft {
   }
 }
 
+/// Why [text] cannot be spoken with [params], or null when it can. The
+/// parameters are checked as far as [description] is known.
+String? draftBlocker(
+  String engineId,
+  String text,
+  Json params,
+  EngineDescription? description,
+) {
+  if (text.trim().isEmpty) return t.synthesis.enterText;
+  if (description == null) return null;
+  final values = withDefaults(description.params, params);
+  if (engineId == 'qwen3tts' &&
+      params['semantic_reference'] == true &&
+      !values.containsKey('semantic_reference')) {
+    return t.params.unsupportedReference;
+  }
+  final limit = description.maxTextChars;
+  if (limit != null && text.characters.length > limit) {
+    return t.synthesis.overLimit(n: limit);
+  }
+  final invalid = [
+    for (final spec in description.params)
+      if (validateValue(spec, values[spec.key], values) != null) spec.title,
+  ];
+  return invalid.isEmpty
+      ? null
+      : t.synthesis.completeParams(names: invalid.join(t.common.listSeparator));
+}
+
 sealed class GenerationState {
   const GenerationState();
 }
@@ -134,10 +185,14 @@ class GenerationRunning extends GenerationState {
   const GenerationRunning(
     this.requestId,
     this.startedAt, {
+    this.loading,
     this.cancelling = false,
   });
   final String requestId;
   final DateTime startedAt;
+
+  /// The engine being loaded first; null once it speaks.
+  final String? loading;
 
   /// Cancel was requested; the request is still waiting for the engine to stop.
   final bool cancelling;
@@ -159,30 +214,91 @@ class Generation extends _$Generation {
 
   static final _random = Random.secure();
 
-  /// Generates from the current draft. A failed request is never retried
-  /// automatically; `run` again to retry. Returns the result, or null.
-  Future<HistoryEntry?> run() async {
+  bool get _cancelling => switch (state) {
+    GenerationRunning(:final cancelling) => cancelling,
+    _ => false,
+  };
+
+  void _fail(String engineId, Object error) {
+    if (!ref.mounted) return;
+    state = GenerationFailed(
+      engineId,
+      errorText(error),
+      error is Problem && error.code != ProblemCode.other ? error : null,
+    );
+  }
+
+  /// Gets an engine ready to speak: it is started when it is not running, and
+  /// restarted when it still holds another model than the one it is set to.
+  /// Returns its description, or null when that failed or was cancelled.
+  Future<EngineDescription?> load(String id) async {
     if (state is GenerationRunning) return null;
+    final engines = ref.read(engineStatesProvider.notifier);
+    final outdated = ref.read(outdatedEnginesProvider).contains(id);
+    final ready = ref.read(engineDescriptionProvider(id));
+    if (!outdated && ready != null) return ready;
+    state = GenerationRunning('', DateTime.now(), loading: id);
+    try {
+      if (outdated) await engines.stop(id);
+      if (ref.read(engineStatesProvider)[id]?.phase ==
+          core.EnginePhase.stopping) {
+        await engines.settled(id);
+      }
+      if (_cancelling) return _cancelled();
+      if (!isRunning(ref.read(engineStatesProvider)[id])) {
+        await engines.start(id);
+      }
+      if (_cancelling) await engines.stop(id);
+      final snapshot = await engines.settled(id);
+      if (!ref.mounted) return null;
+      if (_cancelling) return _cancelled();
+      final description = snapshot?.descriptionJson;
+      if (snapshot?.phase != core.EnginePhase.ready || description == null) {
+        final problem = snapshot?.problem;
+        _fail(id, problem ?? snapshot?.message ?? 'the engine is not ready');
+        return null;
+      }
+      state = const GenerationIdle();
+      return EngineDescription.fromJson(jsonDecode(description));
+    } catch (error) {
+      if (ref.mounted && _cancelling) return _cancelled();
+      _fail(id, error);
+      return null;
+    }
+  }
+
+  Null _cancelled() {
+    state = const GenerationIdle();
+    return null;
+  }
+
+  /// Generates from the current draft, loading its engine first when needed.
+  /// A failed request is never retried automatically; `run` again to retry.
+  /// Returns the result, or null.
+  Future<HistoryEntry?> run() async {
+    final engineId = ref.read(draftProvider).engineId;
+    if (engineId == null || state is GenerationRunning) return null;
+    final description = await load(engineId);
+    if (description == null || !ref.mounted) return null;
     final draft = ref.read(draftProvider);
-    final engineId = draft.engineId;
-    if (engineId == null) return null;
+    final edited = draft.paramsFor(engineId);
+    // Loading can take minutes, and the engine knows its parameters best.
+    final blocker = draftBlocker(engineId, draft.text, edited, description);
+    if (blocker != null) {
+      _fail(engineId, UserMessage(blocker));
+      return null;
+    }
     final requestId = List.generate(
       16,
       (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
     state = GenerationRunning(requestId, DateTime.now());
     try {
-      final description = ref.read(engineDescriptionProvider(engineId));
-      final edited = draft.paramsFor(engineId);
       final outcome = await core.synthesize(
         requestId: requestId,
         engineId: engineId,
         text: draft.text,
-        paramsJson: jsonEncode(
-          description == null
-              ? engineValues(edited)
-              : requestParams(description.params, edited),
-        ),
+        paramsJson: jsonEncode(requestParams(description.params, edited)),
       );
       if (!ref.mounted) return null;
       state = const GenerationIdle();
@@ -192,46 +308,38 @@ class Generation extends _$Generation {
       unawaited(ref.read(playbackProvider.notifier).play(entry.audioPath));
       return entry;
     } catch (error) {
-      if (ref.mounted) {
-        state = GenerationFailed(
-          engineId,
-          errorText(error),
-          error is Problem && error.code != ProblemCode.other ? error : null,
-        );
-      }
+      _fail(engineId, error);
     }
     return null;
   }
 
   /// Cancels the running request. It leaves the queue at once, or the engine
-  /// stops at its next cancellation point.
+  /// stops at its next cancellation point; an engine still loading is stopped.
   void cancel() {
     final current = state;
     if (current is! GenerationRunning || current.cancelling) return;
     state = GenerationRunning(
       current.requestId,
       current.startedAt,
+      loading: current.loading,
       cancelling: true,
     );
-    core.cancelSynthesis(requestId: current.requestId);
+    if (current.loading case final engine?) {
+      // Not started yet: `load` notices before and after it starts it.
+      if (isRunning(ref.read(engineStatesProvider)[engine])) {
+        unawaited(
+          ref
+              .read(engineStatesProvider.notifier)
+              .stop(engine)
+              .catchError((_) {}),
+        );
+      }
+    } else {
+      core.cancelSynthesis(requestId: current.requestId);
+    }
   }
 
   void dismiss() {
     if (state is GenerationFailed) state = const GenerationIdle();
   }
-}
-
-/// Bridge errors arrive as `AnyhowException`; show only their message.
-/// The bridge formats errors with their backtrace when one was captured;
-/// users only see the message.
-String errorText(Object error) {
-  if (error is Problem) return problemText(error);
-  var text = error.toString();
-  const prefix = 'AnyhowException(';
-  if (text.startsWith(prefix) && text.endsWith(')')) {
-    text = text.substring(prefix.length, text.length - 1);
-  }
-  final backtrace = text.indexOf('Stack backtrace:');
-  if (backtrace >= 0) text = text.substring(0, backtrace);
-  return text.trim();
 }

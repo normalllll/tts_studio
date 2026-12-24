@@ -118,6 +118,97 @@ abstract class _$EngineModels extends $AsyncNotifier<List<core.EngineModel>> {
   }
 }
 
+/// The engine to speak with instead of [current], or null to keep it: a
+/// missing or unusable choice gives way to the first engine that can speak.
+
+@ProviderFor(betterEngine)
+final betterEngineProvider = BetterEngineFamily._();
+
+/// The engine to speak with instead of [current], or null to keep it: a
+/// missing or unusable choice gives way to the first engine that can speak.
+
+final class BetterEngineProvider
+    extends $FunctionalProvider<String?, String?, String?>
+    with $Provider<String?> {
+  /// The engine to speak with instead of [current], or null to keep it: a
+  /// missing or unusable choice gives way to the first engine that can speak.
+  BetterEngineProvider._({
+    required BetterEngineFamily super.from,
+    required String? super.argument,
+  }) : super(
+         retry: null,
+         name: r'betterEngineProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$betterEngineHash();
+
+  @override
+  String toString() {
+    return r'betterEngineProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<String?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  String? create(Ref ref) {
+    final argument = this.argument as String?;
+    return betterEngine(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BetterEngineProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$betterEngineHash() => r'662a315e21cac7f1145d79191bb29daf0c514783';
+
+/// The engine to speak with instead of [current], or null to keep it: a
+/// missing or unusable choice gives way to the first engine that can speak.
+
+final class BetterEngineFamily extends $Family
+    with $FunctionalFamilyOverride<String?, String?> {
+  BetterEngineFamily._()
+    : super(
+        retry: null,
+        name: r'betterEngineProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The engine to speak with instead of [current], or null to keep it: a
+  /// missing or unusable choice gives way to the first engine that can speak.
+
+  BetterEngineProvider call(String? current) =>
+      BetterEngineProvider._(argument: current, from: this);
+
+  @override
+  String toString() => r'betterEngineProvider';
+}
+
 /// Whether nothing can speak yet: no engine has a usable model, and none is
 /// connected to a service that brings its own. Null while unknown.
 

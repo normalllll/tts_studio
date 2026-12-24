@@ -8,7 +8,6 @@ import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/models.dart' as core;
 import 'package:tts_studio/src/rust/api/problem.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 
 /// Below this width per unit of text scale the actions go under the text.
 const _actionsBesideMinWidth = 520.0;
@@ -18,12 +17,16 @@ class ModelTile extends ConsumerWidget {
   const ModelTile({
     required this.model,
     this.inUse = false,
+    this.replaced = false,
     this.onUse,
     super.key,
   });
 
   final core.ModelEntry model;
   final bool inUse;
+
+  /// Whether the engine uses a file the user chose instead of a download.
+  final bool replaced;
 
   /// Makes the engine use the installed model; null hides the choice.
   final VoidCallback? onUse;
@@ -113,11 +116,13 @@ class ModelTile extends ConsumerWidget {
       label: t.models.cancel,
       onPressed: () => _cancel(context, ref),
     );
-    FrostButton install(String label) => FrostButton.tinted(
-      label: label,
-      icon: FrostIconSet.of(context).download,
-      onPressed: () => _run(() => models.install(model.id)),
-    );
+    // Beside a model of the user's own, a download is only an alternative.
+    FrostButton install(String label) =>
+        (replaced ? FrostButton.outlined : FrostButton.tinted)(
+          label: label,
+          icon: FrostIconSet.of(context).download,
+          onPressed: () => _run(() => models.install(model.id)),
+        );
     return switch (model.phase) {
       core.ModelPhase.notInstalled => [
         install(model.problem == null ? t.models.install : t.models.retry),
@@ -135,7 +140,10 @@ class ModelTile extends ConsumerWidget {
       core.ModelPhase.checking => [cancel],
       core.ModelPhase.installed => [
         if (!inUse && onUse != null)
-          FrostButton.outlined(label: t.models.use, onPressed: onUse),
+          FrostButton.outlined(
+            label: replaced ? t.models.useDownloaded : t.models.use,
+            onPressed: onUse,
+          ),
       ],
       core.ModelPhase.damaged => [
         FrostButton.outlined(

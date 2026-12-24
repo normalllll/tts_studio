@@ -14,13 +14,13 @@ import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/params/param_form.dart';
 import 'package:tts_studio/production/script.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
+import 'package:tts_studio/shared/problem.dart';
 
 /// One worker process per batch, so large optional models are unloaded before
 /// switching from analysis to Studio inference.
 Future<Object?> runLab(String python, Json request) async {
   if (!File(python).existsSync()) {
-    throw FormatException(t.production.workerFailed);
+    throw UserMessage(t.production.workerFailed);
   }
   final script = await rootBundle.loadString('assets/studio_lab.py');
   final process = await Process.start(
@@ -354,7 +354,7 @@ class _LabState extends ConsumerState<Lab> {
         });
       }
     }
-    if (list.isEmpty) throw StateError(t.frost.noItems);
+    if (list.isEmpty) throw UserMessage(t.frost.noItems);
     if (!project) {
       list.sort((a, b) => (a['path'] as String).compareTo(b['path'] as String));
     }

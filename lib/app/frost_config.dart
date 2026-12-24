@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:tts_studio/app/icons.g.dart';
 import 'package:tts_studio/intl/translations.g.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
+import 'package:tts_studio/shared/problem.dart' show errorText;
 
 FrostIconData _glyph(IconData data) => FrostIconData.glyph(data);
 
@@ -69,9 +69,6 @@ final studioIconSet = FrostIconSet(
 /// App icons outside the Frost slots. Each picture stands for one thing
 /// throughout the app: reuse a name here only for the same meaning.
 abstract final class AppIcons {
-  static final synthesis = generate;
-  static final reset = restart;
-  static final code = parameters;
   static final generate = _glyph(StudioIcons.sparkle);
   static final production = _glyph(StudioIcons.scriptMic);
   static final engines = _glyph(StudioIcons.chip);

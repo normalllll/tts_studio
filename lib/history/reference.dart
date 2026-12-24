@@ -1,19 +1,16 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart';
-import 'package:path/path.dart' as p;
 import 'package:tts_studio/engines/models.dart';
-import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/logic.dart';
-import 'package:tts_studio/production/audio.dart';
+import 'package:tts_studio/library/range.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
+import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
-import 'package:tts_studio/synthesis/logic.dart';
 import 'package:tts_studio/synthesis/styles.dart';
 
 Future<void> saveReference(
@@ -29,34 +26,15 @@ Future<void> saveReference(
   final role = TextEditingController(text: roleOf(original));
   var random = false;
   final words = TextEditingController(text: entry.text);
-  final start = TextEditingController(text: '0');
-  final end = TextEditingController(
-    text: entry.durationSecs.toStringAsFixed(3),
-  );
-  Directory? temp;
+  final range = RangeDraft(entry.durationSecs);
+  final dialog = FrostFormDialogController();
   var preset = entry.engineId == 'qwen3tts';
-  Future<String> clip() async {
-    final a = double.parse(start.text), b = double.parse(end.text);
-    if (!(a >= 0 && a < b && b <= entry.durationSecs + .001)) {
-      throw FormatException(t.production.badRange);
-    }
-    if (a == 0 && (b - entry.durationSecs).abs() <= .001) {
-      return entry.audioPath;
-    }
-    temp ??= await Directory.systemTemp.createTemp('studio-ref-');
-    final path = p.join(
-      temp!.path,
-      '${DateTime.now().microsecondsSinceEpoch}.wav',
-    );
-    await wave(path, await pcm(entry.audioPath, start: a, duration: b - a));
-    return path;
-  }
-
   try {
     await showFrostFormDialog(
       context: context,
       title: t.production.reference,
       submitLabel: t.common.save,
+      controller: dialog,
       sections: [
         FrostFormSection(
           children: [
@@ -70,36 +48,7 @@ Future<void> saveReference(
               minLines: 2,
               maxLines: 5,
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: FrostTextField(
-                    controller: start,
-                    label: t.production.start,
-                  ),
-                ),
-                const SizedBox(width: FrostGap.group),
-                Expanded(
-                  child: FrostTextField(
-                    controller: end,
-                    label: t.production.end,
-                  ),
-                ),
-              ],
-            ),
-            FrostButton.plain(
-              label: t.params.preview,
-              onPressed: () async {
-                try {
-                  final path = await clip();
-                  if (context.mounted) {
-                    await ref.read(playbackProvider.notifier).play(path);
-                  }
-                } catch (e) {
-                  FrostToast.error(errorText(e));
-                }
-              },
-            ),
+            RangeFields(path: entry.audioPath, draft: range),
             if (entry.engineId == 'qwen3tts')
               StatefulBuilder(
                 builder: (context, update) => FrostWrap(
@@ -122,10 +71,11 @@ Future<void> saveReference(
         ),
       ],
       onSubmit: () async {
+        dialog.errorSummary = null;
         try {
           final label = name.text.trim();
           if (label.isEmpty || (preset && words.text.trim().isEmpty)) {
-            throw FormatException(t.params.required);
+            throw UserMessage(t.params.required);
           }
           final id = entry.engineId;
           if (preset &&
@@ -133,15 +83,17 @@ Future<void> saveReference(
                   .read(settingsProvider)
                   .presets(id)
                   .any((s) => s.name == label)) {
-            throw FormatException(t.production.duplicate);
+            throw UserMessage(t.production.duplicate);
           }
-          final path = await clip();
+          final part = range.required;
           final asset = await ref
               .read(assetLibraryContentProvider.notifier)
               .importReference(
-                source: path,
+                source: entry.audioPath,
                 name: label,
                 text: words.text.trim(),
+                start: part.start,
+                end: part.end,
               );
           if (preset) {
             final params = {
@@ -170,25 +122,18 @@ Future<void> saveReference(
           FrostToast.success(t.library.imported(name: label));
           return true;
         } catch (e) {
-          FrostToast.error(errorText(e));
+          dialog.errorSummary = errorText(e);
           return false;
         }
       },
     );
   } finally {
-    for (final c in [name, role, words, start, end]) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => c.dispose());
-    }
-    if (temp != null) {
-      if (context.mounted &&
-          p.isWithin(temp!.path, ref.read(playbackProvider).path ?? '')) {
-        await ref.read(playbackProvider.notifier).stop();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final c in [name, role, words]) {
+        c.dispose();
       }
-      try {
-        await temp!.delete(recursive: true);
-      } on FileSystemException {
-        /* A preview may still be open. */
-      }
-    }
+      range.dispose();
+      dialog.dispose();
+    });
   }
 }

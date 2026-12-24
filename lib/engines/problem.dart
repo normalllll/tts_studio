@@ -6,6 +6,7 @@ import 'package:frost_ui/frost_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_studio/app/explorer.dart';
 import 'package:tts_studio/app/links.dart';
+import 'package:tts_studio/app/logic.dart';
 import 'package:tts_studio/app/navigation.dart';
 import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
@@ -18,7 +19,6 @@ import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/models.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 
 const _precisionKeys = ['weight_precision', 'compute_precision', 'tf32'];
 
@@ -188,6 +188,16 @@ class EngineProblemBanner extends ConsumerWidget {
               (values) =>
                   {...values}
                     ..removeWhere((key, _) => _precisionKeys.contains(key)),
+            ),
+          ),
+        ];
+      case ProblemCode.engineMissing:
+        return [
+          retry,
+          FrostButton.outlined(
+            label: l.openFolder,
+            onPressed: () => unawaited(
+              openInExplorer(ref.read(startupProvider).requireValue.studioDir),
             ),
           ),
         ];

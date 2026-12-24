@@ -12,8 +12,8 @@ import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/params/param_form.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
+import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
-import 'package:tts_studio/synthesis/logic.dart';
 
 String roleOf(Json values) {
   for (final key in [
@@ -139,7 +139,7 @@ Future<Preset?> openStyle(
       );
     }
     if (desc == null && (edit || state.issues.isNotEmpty)) {
-      throw StateError(
+      throw UserMessage(
         '${state.issues.join(" / ")} · ${t.synthesis.engineNotReady}',
       );
     }

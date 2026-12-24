@@ -5,12 +5,21 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 import 'package:tts_studio/engines/models.dart';
-
+import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/production/script.dart';
+import 'package:tts_studio/shared/problem.dart';
 
 const rate = 48000;
 double setting(Json values, String key, [double fallback = 0]) =>
     (values[key] as num?)?.toDouble() ?? fallback;
+
+Future<T> _ffmpeg<T>(Future<T> Function() run) async {
+  try {
+    return await run();
+  } on ProcessException {
+    throw UserMessage(t.production.noFfmpeg);
+  }
+}
 
 Future<Uint8List> pcm(
   String path, {
@@ -18,24 +27,26 @@ Future<Uint8List> pcm(
   double start = 0,
   double? duration,
 }) async {
-  final result = await Process.run('ffmpeg', [
-    '-nostdin',
-    '-v',
-    'error',
-    '-i',
-    File(path).absolute.path,
-    if (start > 0) ...['-ss', '$start'],
-    if (duration != null) ...['-t', '$duration'],
-    '-vn',
-    '-ac',
-    '1',
-    '-ar',
-    '$rate',
-    if (filters.isNotEmpty) ...['-af', filters.join(',')],
-    '-f',
-    's16le',
-    'pipe:1',
-  ], stdoutEncoding: null);
+  final result = await _ffmpeg(
+    () => Process.run('ffmpeg', [
+      '-nostdin',
+      '-v',
+      'error',
+      '-i',
+      File(path).absolute.path,
+      if (start > 0) ...['-ss', '$start'],
+      if (duration != null) ...['-t', '$duration'],
+      '-vn',
+      '-ac',
+      '1',
+      '-ar',
+      '$rate',
+      if (filters.isNotEmpty) ...['-af', filters.join(',')],
+      '-f',
+      's16le',
+      'pipe:1',
+    ], stdoutEncoding: null),
+  );
   final bytes = result.stdout as Uint8List;
   if (result.exitCode != 0 || bytes.isEmpty) {
     throw FormatException('$path: ${result.stderr}');
@@ -256,23 +267,25 @@ Future<Uint8List> _stretch(Uint8List clip, int frames, double pitch) async {
         'atempo=$tempo',
       'alimiter=limit=0.97:level=0:latency=1',
     ];
-    final ff = await Process.start('ffmpeg', [
-      '-v',
-      'error',
-      '-f',
-      's16le',
-      '-ar',
-      '$rate',
-      '-ac',
-      '1',
-      '-i',
-      'pipe:0',
-      '-af',
-      filters.join(','),
-      '-f',
-      's16le',
-      'pipe:1',
-    ]);
+    final ff = await _ffmpeg(
+      () => Process.start('ffmpeg', [
+        '-v',
+        'error',
+        '-f',
+        's16le',
+        '-ar',
+        '$rate',
+        '-ac',
+        '1',
+        '-i',
+        'pipe:0',
+        '-af',
+        filters.join(','),
+        '-f',
+        's16le',
+        'pipe:1',
+      ]),
+    );
     final data = BytesBuilder(copy: false);
     final read = ff.stdout.forEach(data.add);
     final errors = ff.stderr.transform(utf8.decoder).join();
@@ -368,9 +381,7 @@ Future<List<({String path, double seconds})>> splitAudio(
   final data = await pcm(take.path);
   final a = align(data, line.captions, line.cuts, take.duration);
   if (a.uncertain) {
-    throw const FormatException(
-      'Set caption cuts before splitting an uncertain boundary.',
-    );
+    throw UserMessage(t.production.uncertainSplit);
   }
   if (at <= 0 || at >= line.captions.length) {
     throw RangeError.index(at, line.captions);
@@ -404,7 +415,7 @@ Future<({String path, List<int> review})> exportMix(
     if (line.take == null ||
         line.stale ||
         !File(line.take!.path).existsSync()) {
-      throw StateError('#${i + 1}: missing or outdated recording');
+      throw UserMessage(t.production.missingTake(n: i + 1));
     }
     try {
       lineTiming(
@@ -413,8 +424,8 @@ Future<({String path, List<int> review})> exportMix(
         line.captions.length,
         last: includesEnd && i == lines.length - 1,
       );
-    } on RangeError catch (e) {
-      throw StateError('#${i + 1} · $e');
+    } on RangeError {
+      throw UserMessage(t.production.badTiming(n: i + 1));
     }
   }
   await out.create(recursive: true);
@@ -434,7 +445,9 @@ Future<({String path, List<int> review})> exportMix(
           last: includesEnd && i == lines.length - 1,
         );
       } on Object catch (error) {
-        throw StateError('#${i + 1} · $error');
+        throw error is UserMessage
+            ? error
+            : UserMessage('#${i + 1} · ${errorText(error)}');
       }
       final edges = rendered.alignment.edges;
       if (rendered.alignment.uncertain) review.add(i + 1);

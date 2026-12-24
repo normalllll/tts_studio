@@ -19,8 +19,10 @@ import 'package:tts_studio/production/lab.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
+import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/shared/section_card.dart';
 import 'package:tts_studio/src/rust/api/engines.dart' as core;
+import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/synthesis/logic.dart';
 import 'package:tts_studio/synthesis/styles.dart';
 
@@ -143,14 +145,14 @@ class _ProductionState extends ConsumerState<ProductionPage> {
   ({String id, String name, Json params}) draft() {
     final d = ref.read(draftProvider);
     final id = d.engineId;
-    if (id == null) throw StateError(t.synthesis.engineNotReady);
+    if (id == null) throw UserMessage(t.synthesis.engineNotReady);
     final desc = ref.read(engineDescriptionProvider(id));
     final values = d.paramsFor(id);
     if (id == 'qwen3tts' &&
         values['semantic_reference'] == true &&
         desc != null &&
         !desc.params.any((s) => s.key == 'semantic_reference')) {
-      throw StateError(t.params.unsupportedReference);
+      throw UserMessage(t.params.unsupportedReference);
     }
     final params = desc == null
         ? engineValues(values)
@@ -200,7 +202,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
     if (path == null) return;
     final raw = await File(path).readAsString();
     if (!mounted) return;
-    if (raw.trim().isEmpty) throw FormatException(t.synthesis.enterText);
+    if (raw.trim().isEmpty) throw UserMessage(t.synthesis.enterText);
     input.text = input.text.isEmpty ? raw : '${input.text}\n$raw';
     setState(() {
       previewPage = 0;
@@ -210,7 +212,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
 
   Future<void> append({bool fresh = false}) async {
     final raw = input.text.isEmpty ? ref.read(draftProvider).text : input.text;
-    if (raw.trim().isEmpty) throw FormatException(t.synthesis.enterText);
+    if (raw.trim().isEmpty) throw UserMessage(t.synthesis.enterText);
     final style = draft();
     final parts = preview(raw);
     final extending = !fresh && project != null;
@@ -276,7 +278,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
         final index = lines.indexOf(line);
         final maxChars = budget(line);
         if (line.text.runes.length > maxChars) {
-          throw FormatException(
+          throw UserMessage(
             '#${index + 1} · ${t.production.overLimit} ($maxChars)',
           );
         }
@@ -316,14 +318,14 @@ class _ProductionState extends ConsumerState<ProductionPage> {
           }),
         );
       } catch (e) {
-        final message = errorText(e);
+        final raw = e is Problem ? e.detail : e.toString();
         final contextError =
-            message.contains('exceed model context') ||
-            message.contains('prompt exceeds') ||
-            message.contains('text exceeds the engine limit');
+            raw.contains('exceed model context') ||
+            raw.contains('prompt exceeds') ||
+            raw.contains('text exceeds the engine limit');
         line.failure = contextError
             ? '#${lines.indexOf(line) + 1} · ${t.production.contextFull}'
-            : message;
+            : errorText(e);
       }
       line.pending = false;
       project!.save();
@@ -583,7 +585,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                 .map((s) => s.trim())
                 .where((s) => s.isNotEmpty)
                 .toList();
-            if (captions.isEmpty) throw FormatException(t.synthesis.enterText);
+            if (captions.isEmpty) throw UserMessage(t.synthesis.enterText);
             final changed =
                 captions.join('\n') !=
                 line.captions.map((s) => s.trim()).join('\n');
@@ -615,7 +617,7 @@ class _ProductionState extends ConsumerState<ProductionPage> {
                                   (item.$1 == 0 ? 0 : points[item.$1 - 1]) &&
                               item.$2 < duration),
                     ))) {
-              throw FormatException(l.badRange);
+              throw UserMessage(l.badRange);
             }
             if (recordingMatches) {
               lineTiming(

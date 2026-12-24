@@ -12,8 +12,9 @@ import 'package:tts_studio/engines/status.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
+import 'package:tts_studio/shared/problem.dart' show errorText;
 import 'package:tts_studio/src/rust/api/models.dart' as core;
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
+import 'package:tts_studio/training/voice.dart' show baseModelName;
 
 part 'logic.g.dart';
 
@@ -146,6 +147,59 @@ class OutdatedEngines extends Notifier<Set<String>> {
 final outdatedEnginesProvider = NotifierProvider<OutdatedEngines, Set<String>>(
   OutdatedEngines.new,
 );
+
+/// What to call the model an engine is set to: by its name, saying so when the
+/// user chose the file.
+String currentModelName(core.EngineModel engine, List<core.ModelEntry> models) {
+  for (final model in models) {
+    if (p.equals(model.path, engine.path)) return model.name;
+  }
+  final base = engine.baseModel;
+  return t.models.userFile(
+    name: base == null ? p.basename(engine.path) : baseModelName(base),
+  );
+}
+
+/// Whether [engine] can speak with the settings it has. One that takes no
+/// model file, or is a service of its own, always counts.
+bool canSpeak(
+  EngineManifest engine,
+  List<core.EngineModel> models,
+  StudioSettings settings,
+) =>
+    settings.engine(engine.id).mode == EngineMode.external ||
+    !models.any((m) => m.engineId == engine.id && m.problem != null);
+
+/// The engine to speak with instead of [current], or null to keep it: a
+/// missing or unusable choice gives way to the first engine that can speak.
+@riverpod
+String? betterEngine(Ref ref, String? current) {
+  final engines = ref.watch(installedEnginesProvider).value;
+  final models = ref.watch(engineModelsProvider).value;
+  if (engines == null || engines.isEmpty || models == null) return null;
+  final settings = ref.watch(settingsProvider);
+  final chosen = engines.where((e) => e.id == current).firstOrNull;
+  if (chosen != null && canSpeak(chosen, models, settings)) return null;
+  final usable = [
+    for (final engine in engines)
+      if (canSpeak(engine, models, settings)) engine.id,
+  ];
+  // Several can speak: rather one that knows the user's own language, once
+  // the languages are known.
+  final known = ref.watch(modelsProvider);
+  if (known.isLoading && !known.hasValue) return null;
+  final language = LocaleSettings.currentLocale.languageCode;
+  final fluent = known.value
+      ?.where(
+        (model) =>
+            model.languages.contains(language) &&
+            usable.contains(model.engineId),
+      )
+      .firstOrNull;
+  return fluent?.engineId ??
+      usable.firstOrNull ??
+      (chosen == null ? engines.first.id : null);
+}
 
 /// Whether nothing can speak yet: no engine has a usable model, and none is
 /// connected to a service that brings its own. Null while unknown.

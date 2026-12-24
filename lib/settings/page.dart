@@ -18,26 +18,29 @@ import 'package:tts_studio/params/param_form.dart';
 import 'package:tts_studio/settings/gateway_problem.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
+import 'package:tts_studio/shared/problem.dart' show errorText;
 import 'package:tts_studio/src/rust/api/studio.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 
 /// The settings categories, in the order of the category column.
 enum SettingsCategory {
+  general,
   appearance,
-  gateway,
   engines,
-  directories;
+  directories,
+  gateway;
 
   String get label => switch (this) {
+    SettingsCategory.general => t.settings.general,
     SettingsCategory.appearance => t.settings.appearance,
-    SettingsCategory.gateway => t.settings.gateway,
     SettingsCategory.engines => t.settings.engines,
     SettingsCategory.directories => t.settings.directories,
+    SettingsCategory.gateway => t.settings.gateway,
   };
 
   FrostIconData get icon => switch (this) {
+    SettingsCategory.general => AppIcons.settings,
     SettingsCategory.appearance => AppIcons.palette,
-    SettingsCategory.gateway => AppIcons.jianying,
+    SettingsCategory.gateway => AppIcons.gateway,
     SettingsCategory.engines => AppIcons.engines,
     SettingsCategory.directories => studioIconSet.folder,
   };
@@ -86,9 +89,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           : FrostInlineBanner(
               tone: FrostBannerTone.negative,
               title: t.settings.unreadableTitle,
-              message: t.settings.unreadableMessage(
-                error: startup.settingsError!,
-              ),
+              message: t.settings.unreadableMessage,
             ),
       compact: FrostSectionsCompact(
         navigationBuilder: (_) => SingleChildScrollView(
@@ -155,6 +156,7 @@ class _Section extends StatelessWidget {
                   const SizedBox(height: FrostGap.group),
                 ],
                 switch (category) {
+                  SettingsCategory.general => const _General(),
                   SettingsCategory.appearance => const _Appearance(),
                   SettingsCategory.gateway => const _Gateway(),
                   SettingsCategory.engines => const _Engines(),
@@ -198,69 +200,16 @@ class _NumberBox extends StatelessWidget {
   );
 }
 
-/// Display mode, tone and accent for the brightness on screen, then the
-/// window background.
-class _Appearance extends ConsumerWidget {
-  const _Appearance();
+/// The interface language and the way back to the guide.
+class _General extends ConsumerWidget {
+  const _General();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(appAppearanceProvider);
-    final notifier = ref.read(appAppearanceProvider.notifier);
-    final brightness = switch (settings.mode) {
-      FrostThemeMode.system => MediaQuery.platformBrightnessOf(context),
-      FrostThemeMode.dark => Brightness.dark,
-      FrostThemeMode.light => Brightness.light,
-    };
-    final light = brightness == Brightness.light;
-    // Following the system uses the neutral tone of either brightness.
-    final followsSystem = settings.mode == FrostThemeMode.system;
-    final accent = settings.accentFor(brightness);
-    final custom = settings.customAccentFor(brightness);
-    final presets = studioPalettes.accentPresets;
-    final preset = presets.indexOf(accent);
-    final isDefault = accent == studioPalettes.defaultAccent(brightness);
-    final background = ref.watch(appBackgroundProvider);
     final tutorial = tutorialFrom(ref.watch(tutorialsProvider));
-    final micaAvailable = FrostWindowCaptionScope.systemBackdropAvailableOf(
-      context,
-    );
-    final micaBlocked =
-        micaAvailable &&
-        background == WindowBackground.mica &&
-        !FrostWindowCaptionScope.systemBackdropActiveOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FrostGroupedSection(
-          children: [
-            FrostListRow(
-              title: t.guide.reopen,
-              subtitle: FrostRowSubtitle(t.guide.reopenHint),
-              trailing: FrostButton.outlined(
-                label: t.guide.open,
-                onPressed: () {
-                  ref.read(guideProvider.notifier).open();
-                  ref
-                      .read(destinationProvider.notifier)
-                      .go(Destination.synthesis);
-                },
-              ),
-            ),
-            if (tutorial != null)
-              FrostListRow(
-                title: tutorial.chineseOnly
-                    ? t.guide.tutorialChinese
-                    : t.guide.tutorial,
-                subtitle: FrostRowSubtitle(t.guide.tutorialHint),
-                trailing: FrostButton.outlined(
-                  label: t.guide.open,
-                  onPressed: () => openInBrowser(tutorial.url),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: FrostGap.section),
         FrostGroupedSection(
           children: [
             _OptionsRow(
@@ -289,6 +238,72 @@ class _Appearance extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: FrostGap.section),
+        FrostGroupedSection(
+          children: [
+            FrostListRow(
+              title: t.guide.reopen,
+              subtitle: FrostRowSubtitle(t.guide.reopenHint),
+              trailing: FrostButton.outlined(
+                label: t.guide.open,
+                onPressed: () {
+                  ref.read(guideProvider.notifier).open();
+                  ref
+                      .read(destinationProvider.notifier)
+                      .go(Destination.synthesis);
+                },
+              ),
+            ),
+            if (tutorial != null)
+              FrostListRow(
+                title: tutorial.chineseOnly
+                    ? t.guide.tutorialChinese
+                    : t.guide.tutorial,
+                subtitle: FrostRowSubtitle(t.guide.tutorialHint),
+                trailing: FrostButton.outlined(
+                  label: t.guide.open,
+                  onPressed: () => openInBrowser(tutorial.url),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Display mode, tone and accent for the brightness on screen, then the
+/// window background.
+class _Appearance extends ConsumerWidget {
+  const _Appearance();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(appAppearanceProvider);
+    final notifier = ref.read(appAppearanceProvider.notifier);
+    final brightness = switch (settings.mode) {
+      FrostThemeMode.system => MediaQuery.platformBrightnessOf(context),
+      FrostThemeMode.dark => Brightness.dark,
+      FrostThemeMode.light => Brightness.light,
+    };
+    final light = brightness == Brightness.light;
+    // Following the system uses the neutral tone of either brightness.
+    final followsSystem = settings.mode == FrostThemeMode.system;
+    final accent = settings.accentFor(brightness);
+    final custom = settings.customAccentFor(brightness);
+    final presets = studioPalettes.accentPresets;
+    final preset = presets.indexOf(accent);
+    final isDefault = accent == studioPalettes.defaultAccent(brightness);
+    final background = ref.watch(appBackgroundProvider);
+    final micaAvailable = FrostWindowCaptionScope.systemBackdropAvailableOf(
+      context,
+    );
+    final micaBlocked =
+        micaAvailable &&
+        background == WindowBackground.mica &&
+        !FrostWindowCaptionScope.systemBackdropActiveOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         FrostGroupedSection(
           footer: !followsSystem
               ? null
@@ -354,7 +369,7 @@ class _Appearance extends ConsumerWidget {
                   FrostColorSwatch(
                     color: custom ?? accent,
                     label: t.settings.custom,
-                    icon: preset < 0 ? null : AppIcons.settings,
+                    icon: preset < 0 ? null : AppIcons.customColor,
                     selected: preset < 0,
                     onPressed: () => unawaited(
                       showFrostDialog<void>(

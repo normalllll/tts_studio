@@ -1,16 +1,14 @@
-import 'dart:convert';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:tts_studio/app/explorer.dart';
 import 'package:tts_studio/app/frost_config.dart';
-import 'package:tts_studio/engines/models.dart';
+import 'package:tts_studio/history/details.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/history/reference.dart';
 import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/shared/problem.dart' show errorText;
 import 'package:tts_studio/src/rust/api/studio.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 import 'package:tts_studio/ui/custom/waveform.dart';
 
 String formatDuration(double seconds) =>
@@ -82,7 +80,7 @@ Map<String, String> get historySources => {
 };
 
 /// One generated clip: play and seek, its text, where it came from, and the
-/// actions on it. The parameters it was made with expand below.
+/// actions on it. How it was made expands below.
 class ResultCard extends ConsumerStatefulWidget {
   const ResultCard({required this.entry, this.onReuse, super.key});
 
@@ -97,14 +95,6 @@ class ResultCard extends ConsumerStatefulWidget {
 
 class _ResultCardState extends ConsumerState<ResultCard> {
   bool _expanded = false;
-
-  static Object? _decode(String json) {
-    try {
-      return jsonDecode(json);
-    } on FormatException {
-      return null;
-    }
-  }
 
   /// The record and its audio file go together and cannot come back.
   Future<void> _delete(bool active) async {
@@ -131,7 +121,7 @@ class _ResultCardState extends ConsumerState<ResultCard> {
     final playback = ref.watch(playbackProvider);
     final active = playback.path == entry.audioPath;
     final playing = active && playback.playing;
-    final metadata = jsonObject(_decode(entry.metadataJson))..remove('_codec');
+    final metadata = decodeJson(entry.metadataJson);
     final seed = metadata['seed'];
     final summary = metadata['summary'];
     final warning = metadata['warning'];
@@ -196,7 +186,7 @@ class _ResultCardState extends ConsumerState<ResultCard> {
                   const SizedBox(width: FrostGap.inline),
                   Expanded(
                     child: FrostText(
-                      warning,
+                      t.history.warning,
                       role: FrostTextRole.footnote,
                       tone: FrostTextTone.caution,
                     ),
@@ -234,31 +224,16 @@ class _ResultCardState extends ConsumerState<ResultCard> {
                   ),
                 ),
                 const SizedBox(width: FrostGap.related),
-                FrostButton.icon(
-                  icon: AppIcons.code,
-                  label: _expanded
-                      ? t.history.hideParams
-                      : t.history.showParams,
-                  selected: _expanded,
-                  size: FrostControlSize.compact,
-                  onPressed: () => setState(() => _expanded = !_expanded),
-                ),
-                FrostButton.icon(
-                  icon: AppIcons.presets,
-                  label: t.production.reference,
-                  size: FrostControlSize.compact,
-                  onPressed: () => saveReference(context, ref, entry),
-                ),
                 if (widget.onReuse case final onReuse?)
-                  FrostButton.icon(
+                  FrostButton.plain(
                     icon: AppIcons.reuse,
                     label: t.history.reuse,
                     size: FrostControlSize.compact,
                     onPressed: onReuse,
                   ),
                 FrostButton.icon(
-                  icon: icons.folder,
-                  label: t.frost.showInFolder,
+                  icon: AppIcons.openFolder,
+                  label: t.history.openFolder,
                   size: FrostControlSize.compact,
                   onPressed: () => revealInExplorer(entry.audioPath),
                 ),
@@ -269,27 +244,31 @@ class _ResultCardState extends ConsumerState<ResultCard> {
                   size: FrostControlSize.compact,
                   onPressed: () => _delete(active),
                 ),
+                FrostMenuAnchor(
+                  entries: [
+                    FrostMenuAction(
+                      _expanded ? t.history.hideDetails : t.history.details,
+                      leading: FrostGlyph.icon(icons.info),
+                      onSelected: () => setState(() => _expanded = !_expanded),
+                    ),
+                    FrostMenuAction(
+                      t.history.saveRecording,
+                      leading: FrostGlyph.icon(AppIcons.saveRecording),
+                      onSelected: () => saveReference(context, ref, entry),
+                    ),
+                  ],
+                  builder: (context, focus, toggle) => FrostButton.icon(
+                    icon: icons.more,
+                    label: t.common.more,
+                    size: FrostControlSize.compact,
+                    onPressed: toggle,
+                  ),
+                ),
               ],
             ),
             if (_expanded) ...[
               const SizedBox(height: FrostGap.group),
-              FrostCodeBlock(
-                text: const JsonEncoder.withIndent('  ')
-                    .convert(jsonObject(_decode(entry.paramsJson))),
-                wrap: FrostCodeWrap.anywhere,
-              ),
-              if (metadata.isNotEmpty) ...[
-                const SizedBox(height: FrostGap.group),
-                FrostKeyValueList(
-                  entries: [
-                    for (final MapEntry(:key, :value) in metadata.entries)
-                      FrostKeyValue(
-                        label: key,
-                        value: value is String ? value : jsonEncode(value),
-                      ),
-                  ],
-                ),
-              ],
+              ResultDetails(entry: entry),
             ],
           ],
         ),

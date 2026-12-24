@@ -5,6 +5,7 @@ import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/app/logic.dart';
 import 'package:tts_studio/app/navigation.dart';
 import 'package:tts_studio/engines/logic.dart';
+import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/engines/page.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/history/page.dart';
@@ -16,11 +17,10 @@ import 'package:tts_studio/logs/log_panel.dart';
 import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/models/page.dart';
 import 'package:tts_studio/production/page.dart';
-import 'package:tts_studio/settings/gateway_problem.dart' show gatewayError;
 import 'package:tts_studio/settings/page.dart';
+import 'package:tts_studio/shared/problem.dart' show errorText;
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/studio.dart' as core;
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 import 'package:tts_studio/synthesis/page.dart';
 
 /// The app's navigation shell around the content Navigator: the
@@ -31,10 +31,10 @@ class StudioShell extends ConsumerWidget {
   final Widget child;
 
   static FrostIconData _icon(Destination destination) => switch (destination) {
-    Destination.synthesis => AppIcons.synthesis,
-    Destination.production => studioIconSet.multiPage,
+    Destination.synthesis => AppIcons.generate,
+    Destination.production => AppIcons.production,
     Destination.engines => AppIcons.engines,
-    Destination.models => studioIconSet.download,
+    Destination.models => AppIcons.models,
     Destination.library => AppIcons.library,
     Destination.jianying => AppIcons.jianying,
     Destination.history => AppIcons.history,
@@ -45,12 +45,16 @@ class StudioShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final startup = ref.watch(startupProvider);
     final brand = FrostShellBrand(
-      icon: FrostIcon(AppIcons.synthesis),
+      icon: FrostIcon(AppIcons.generate),
       label: 'TTS Studio',
     );
-    if (startup is! AsyncData) {
+    final expanded = ref.watch(sidebarExpandedProvider);
+    if (startup is! AsyncData || expanded == null) {
       // A standalone page: no destinations, only the title row above it.
+      // Its key keeps it apart from the shell below, which reads its initial
+      // state only once.
       return FrostShell(
+        key: const ValueKey('startup'),
         brand: brand,
         destinations: const [],
         selectedIndex: 0,
@@ -70,23 +74,26 @@ class StudioShell extends ConsumerWidget {
         },
       );
     }
+    final destinations = ref.watch(visibleDestinationsProvider);
     final destination = ref.watch(destinationProvider);
     final errors = ref.watch(unseenLogErrorsProvider);
     final shell = FrostShell(
       brand: brand,
       destinations: [
-        for (final destination in Destination.values)
+        for (final destination in destinations)
           FrostNavDestination(
             icon: _icon(destination),
             label: destination.label,
           ),
       ],
-      selectedIndex: destination.index,
+      selectedIndex: destinations.indexOf(destination),
       atDestinationRoot: true,
       onDestinationSelected: (index) =>
-          ref.read(destinationProvider.notifier).go(Destination.values[index]),
+          ref.read(destinationProvider.notifier).go(destinations[index]),
       canGoBack: false,
       onBack: () {},
+      initiallyExpanded: expanded,
+      onExpandedChanged: ref.read(sidebarExpandedProvider.notifier).save,
       showsMobileNavigation: true,
       // Frost's automatic rule gives a tall pointer window a bottom bar; this
       // desktop app keeps the sidebar for pointer windows.
@@ -175,57 +182,49 @@ class DestinationPages extends ConsumerWidget {
   }
 }
 
-/// Ready engines and the gateway, in the title row.
+/// What needs attention, in the title row: an engine that is loading or did
+/// not start, or a service that did not start. Empty while all is well.
 class _TitleStatus extends ConsumerWidget {
   const _TitleStatus();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final gateway = ref.watch(gatewayProvider);
-    final ready = ref
-        .watch(engineStatesProvider)
-        .values
-        .where((s) => s.phase == EnginePhase.ready)
-        .length;
-    final running = gateway.phase == core.GatewayPhase.running;
+    final states = ref.watch(engineStatesProvider);
+    final engines =
+        ref.watch(installedEnginesProvider).value ?? const <EngineManifest>[];
+    Iterable<EngineManifest> inPhase(EnginePhase phase) =>
+        engines.where((engine) => states[engine.id]?.phase == phase);
+    final failed = inPhase(EnginePhase.failed).firstOrNull;
+    final loading = inPhase(EnginePhase.starting).firstOrNull;
+    final (tone, label, destination) = loading != null
+        ? (
+            FrostStatusTone.accent,
+            t.app.engineLoading(name: loading.name),
+            Destination.engines,
+          )
+        : failed != null
+        ? (
+            FrostStatusTone.negative,
+            t.app.engineFailed(name: failed.name),
+            Destination.engines,
+          )
+        : gateway.phase == core.GatewayPhase.failed
+        ? (FrostStatusTone.negative, t.app.gatewayFailed, Destination.settings)
+        : (null, '', null);
+    if (tone == null) return const SizedBox.shrink();
     // The title row centres its content slot; the status sits at its end,
     // beside the window buttons.
     return Align(
       alignment: AlignmentDirectional.centerEnd,
-      child: _statusRow(ready, gateway, running),
+      child: FrostTooltip(
+        message: destination!.label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => ref.read(destinationProvider.notifier).go(destination),
+          child: FrostStatusDot(tone: tone, label: label),
+        ),
+      ),
     );
   }
-
-  Widget _statusRow(int ready, core.GatewayStatus gateway, bool running) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Flexible(
-        child: FrostTooltip(
-          message: t.app.readyEnginesHint,
-          child: FrostStatusDot(
-            tone: ready > 0
-                ? FrostStatusTone.positive
-                : FrostStatusTone.neutral,
-            label: t.app.readyEngines(n: ready),
-          ),
-        ),
-      ),
-      const SizedBox(width: FrostGap.group),
-      Flexible(
-        child: FrostTooltip(
-          message: gateway.url ?? gatewayError(gateway) ?? t.app.gateway,
-          child: FrostStatusDot(
-            tone: running
-                ? FrostStatusTone.positive
-                : gateway.phase == core.GatewayPhase.failed
-                ? FrostStatusTone.negative
-                : FrostStatusTone.neutral,
-            label: running
-                ? t.app.gatewayPort(port: gateway.port ?? 0)
-                : t.app.gatewayOff,
-          ),
-        ),
-      ),
-    ],
-  );
 }

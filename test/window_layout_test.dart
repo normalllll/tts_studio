@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide EnginePhase;
 import 'package:frost_ui/frost_ui.dart'
     show
+        FrostButton,
         FrostCheckbox,
         FrostEmptyState,
         FrostErrorContent,
@@ -18,12 +19,14 @@ import 'package:tts_studio/app/links.dart';
 import 'package:tts_studio/app/logic.dart';
 import 'package:tts_studio/app/navigation.dart';
 import 'package:tts_studio/app/shell.dart';
+import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/engines/selection.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/locale_preferences.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/import_dialog.dart';
 import 'package:tts_studio/library/page.dart';
+import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
@@ -36,6 +39,7 @@ import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
 import 'package:tts_studio/src/rust/api/training.dart';
 import 'package:tts_studio/src/rust/frb_generated.dart';
+import 'package:tts_studio/synthesis/logic.dart';
 import 'package:tts_studio/synthesis/styles.dart';
 import 'package:tts_studio/training/import_dialog.dart';
 import 'package:tts_studio/training/voice.dart';
@@ -52,6 +56,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     configurePluralRules();
+    forgetFailures();
     LocaleSettings.setLocaleSync(AppLocale.en);
     api = _StudioApi();
     RustLib.initMock(api: api);
@@ -146,7 +151,7 @@ void main() {
 
       await tap(l.recent);
       await tap(l.laboratory);
-      expect(find.text(l.clip), findsOneWidget);
+      expect(find.text(l.clip), findsWidgets);
       await tap('▶ 2.0 s');
       expect(
         _SilentPlayback.last.single.start,
@@ -247,7 +252,8 @@ void main() {
       await tester.pumpAndSettle();
       final paused = Script.open(project.file);
       expect(paused.remaining.map((l) => l.text), ['second', 'third']);
-      expect(paused.lines.first.failure, contains('test failure'));
+      expect(paused.lines.first.failure, t.problem.other);
+      expect(api.errors.single, contains('test failure'));
       await tap(t.production.recent);
       await tap('${t.production.resumeQueue} (2)');
       expect(api.words, ['first', 'second']);
@@ -437,8 +443,12 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text(t.app.gateway), findsOneWidget);
     expect(find.text(t.jianying.injection), findsOneWidget);
-    expect(find.text('测试网关错误'), findsOneWidget);
-    expect(find.text('测试注入错误'), findsOneWidget);
+    // Unknown failures read as advice; their raw text goes to the log.
+    expect(find.text('测试网关错误'), findsNothing);
+    expect(find.text('测试注入错误'), findsNothing);
+    expect(find.text(t.problem.other), findsOneWidget);
+    expect(find.text(t.jianying.failed), findsOneWidget);
+    expect(api.errors, containsAll(['测试网关错误', '测试注入错误']));
     expect(find.text(t.jianying.useDraft), findsOneWidget);
   });
 
@@ -447,7 +457,7 @@ void main() {
   ) async {
     await _openStudio(tester, const Size(1360, 900));
     await _navigate(tester, Destination.jianying);
-    await tester.tap(find.text(t.common.restoreDefault));
+    await tester.tap(find.text(t.common.restoreDefault).first);
     expect(api.savedSettings, isEmpty);
     await _navigate(tester, Destination.synthesis);
 
@@ -489,13 +499,13 @@ void main() {
     await _openStudio(tester, const Size(1360, 900));
     await _navigate(tester, Destination.jianying);
     await _navigate(tester, Destination.settings);
-    expect(find.text('Display mode'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
     await tester.tap(find.text('简体中文'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Display mode'), findsNothing);
-    expect(find.text('显示模式'), findsOneWidget);
+    expect(find.text('Language'), findsNothing);
+    expect(find.text('语言'), findsOneWidget);
     // A page built before the change is retranslated too.
     await _navigate(tester, Destination.synthesis);
     expect(find.text('最近生成'), findsOneWidget);
@@ -527,12 +537,18 @@ void main() {
       }
 
       await _navigate(tester, Destination.engines);
+      expect(find.text(t.engines.runMode), findsNothing);
+      await tester.ensureVisible(find.text(t.common.advanced));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.common.advanced));
+      await tester.pumpAndSettle();
       expect(find.text(t.engines.runMode), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'engine details');
 
       await _navigate(tester, Destination.library);
       expect(find.text(_longAssetName), findsOneWidget);
       expect(find.text(t.library.unreadable(n: 1)), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel(t.library.deleteAsset).first);
+      await tester.tap(find.bySemanticsLabel(t.library.deleteRecording).first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'delete confirmation');
       await tester.tap(find.text(t.common.cancel));
@@ -555,7 +571,9 @@ void main() {
       expect(await training, isEmpty);
 
       await _navigate(tester, Destination.history);
-      await tester.tap(find.bySemanticsLabel(t.history.showParams).first);
+      await tester.tap(find.bySemanticsLabel(t.common.more).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.history.details));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'history parameters');
 
@@ -693,6 +711,8 @@ void main() {
     expect(find.text(t.training.importSelected(n: 2)), findsOneWidget);
 
     // A PyTorch result becomes importable after its export.
+    await tester.ensureVisible(find.text(t.training.export));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(t.training.export));
     await tester.pumpAndSettle();
     expect(find.text('Python 3.11, PyTorch 2.7'), findsOneWidget);
@@ -752,7 +772,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Irodori-TTS v5 Small'));
     await tester.pumpAndSettle();
-    expect(find.text(t.guide.needModel), findsOneWidget);
+    // The later steps are lines that cannot be opened yet.
+    expect(find.text('3. ${t.guide.stepListen}'), findsOneWidget);
+    expect(find.text(t.guide.change), findsNothing);
     await tester.tap(find.text(t.models.install));
     expect(api.modelActions, ['install irodori-v5-small']);
 
@@ -762,7 +784,23 @@ void main() {
     expect(jsonDecode(api.savedSettings.last)['engines']['test']['settings'], {
       'model': 'C:/Studio/models/irodori-tts-v5-small.gguf',
     });
-    expect(find.text(t.guide.needVoice), findsOneWidget);
+    // The finished step folds to a line and the next one opens.
+    expect(
+      find.text(
+        t.guide.stepDone(
+          step: t.guide.stepModel,
+          value: 'Irodori-TTS v5 Small',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(t.guide.importVoice).hitTestable(), findsOneWidget);
+    await tester.tap(find.text(t.guide.change));
+    await tester.pumpAndSettle();
+    expect(find.text(t.guide.purpose).hitTestable(), findsWidgets);
+    await tester.tap(find.text(t.guide.next));
+    await tester.pumpAndSettle();
+    expect(find.text(t.guide.importVoice).hitTestable(), findsOneWidget);
 
     await tester.tap(find.text(t.guide.skip).last);
     await tester.pumpAndSettle();
@@ -839,7 +877,8 @@ void main() {
     expect(api.requestParams.last['clip'], _assetPath);
     api.response.completeError('engine failed');
     await tester.pumpAndSettle();
-    expect(find.text('engine failed').hitTestable(), findsWidgets);
+    expect(find.text(t.problem.other).hitTestable(), findsWidgets);
+    expect(api.errors, contains('engine failed'));
 
     await tester.tap(listen);
     await tester.pump(const Duration(milliseconds: 200));
@@ -881,7 +920,9 @@ void main() {
     await _navigate(tester, Destination.history);
 
     expect(find.byType(FrostErrorContent), findsOneWidget);
-    expect(find.textContaining('测试历史错误'), findsOneWidget);
+    expect(find.textContaining('测试历史错误'), findsNothing);
+    expect(find.textContaining(t.problem.other), findsOneWidget);
+    expect(api.errors, hasLength(1));
   });
 
   testWidgets('history search without matches shows the search state', (
@@ -906,7 +947,7 @@ void main() {
     );
     await tester.tap(find.text(_longEngineName).first);
     await tester.pumpAndSettle();
-    expect(find.text(t.engines.runMode), findsOneWidget);
+    expect(find.text(t.engines.launchSettings), findsOneWidget);
     final container = ProviderScope.containerOf(
       tester.element(find.byType(StudioShell)),
     );
@@ -928,6 +969,189 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('Generate loads the engine first, and cancelling stops it', (
+    tester,
+  ) async {
+    api
+      ..loads = true
+      ..snapshots = [_snapshot(EnginePhase.stopped)];
+    await _openStudio(tester, const Size(1360, 900));
+    await tester.enterText(find.byType(EditableText).first, 'Hello.');
+    await tester.pumpAndSettle();
+    Future<void> generate() async {
+      await tester.tap(find.text(t.synthesis.generate));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(t.synthesis.loadingModel(seconds: 0)), findsOneWidget);
+    }
+
+    await generate();
+    expect(api.started, ['test']);
+    await tester.tap(find.text(t.common.cancel));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(api.stopped, ['test']);
+    expect(api.words, isEmpty);
+
+    await generate();
+    api.enter(EnginePhase.ready);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(api.words, ['Hello.']);
+    api.response.complete(const SynthesisOutcome(entry: _spoken));
+    await tester.pumpAndSettle();
+    expect(find.text(_spoken.text), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the first engine chosen knows the language of the interface', (
+    tester,
+  ) async {
+    LocaleSettings.setLocaleSync(AppLocale.zhCn);
+    addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.en));
+    final engine = (jsonDecode(api.engines) as List).first as Map;
+    api.engines = jsonEncode([
+      engine,
+      {
+        ...engine,
+        'manifest': {...engine['manifest'] as Map, 'id': 'other'},
+      },
+    ]);
+    final models = Completer<List<ModelEntry>>();
+    final container = ProviderContainer(
+      overrides: [
+        startupProvider.overrideWithValue(
+          const AsyncData(_StudioApi.bootstrap),
+        ),
+        modelsProvider.overrideWith(() => _LateModels(models.future)),
+      ],
+    );
+    addTearDown(container.dispose);
+    final better = container.listen(betterEngineProvider(null), (_, _) {});
+    await tester.pumpAndSettle();
+    // Nothing is chosen while the languages are unknown.
+    expect(better.read(), isNull);
+    models.complete([
+      _model(),
+      _model(engineId: 'other', languages: const ['zh']),
+    ]);
+    await tester.pumpAndSettle();
+    expect(better.read(), 'other');
+  });
+
+  testWidgets('Jianying is hidden without its injector', (tester) async {
+    api.injector = false;
+    await _openStudio(tester, const Size(1360, 900));
+    expect(find.text(t.app.jianying), findsNothing);
+    expect(find.text(t.app.library), findsWidgets);
+  });
+
+  testWidgets('a folded sidebar stays folded', (tester) async {
+    await _openStudio(tester, const Size(1360, 900));
+    final label = find.text(t.app.library).hitTestable();
+    expect(label, findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('sidebarExpanded', false);
+    await tester.pumpWidget(const SizedBox());
+    await _openStudio(tester, const Size(1360, 900));
+    expect(label, findsNothing);
+  });
+
+  testWidgets('a long recording is cut to the chosen part', (tester) async {
+    api.recordingSeconds = 42;
+    await _openStudio(tester, const Size(1360, 1000));
+    await _navigate(tester, Destination.library);
+    final dialog = showReferenceImport(
+      tester.element(find.byType(LibraryPage)),
+      _ref(tester),
+      'C:/clips/long.m4a',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(t.library.recordingLong(seconds: '42.0', kept: 15)),
+      findsOneWidget,
+    );
+    await tester.tap(find.text(t.library.import).last);
+    await tester.pumpAndSettle();
+    expect(await dialog, isNotNull);
+    expect(api.referenceRanges, [(0.0, 15.0)]);
+  });
+
+  testWidgets('a damaged recording says so and is not imported', (
+    tester,
+  ) async {
+    await _openStudio(tester, const Size(1360, 1000));
+    await _navigate(tester, Destination.library);
+    unawaited(
+      showReferenceImport(
+        tester.element(find.byType(LibraryPage)),
+        _ref(tester),
+        'C:/clips/broken.mp3',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(t.problem.audioUnreadable), findsOneWidget);
+    expect(find.text(t.library.chooseAnother), findsOneWidget);
+    await tester.tap(find.text(t.library.import).last);
+    await tester.pumpAndSettle();
+    expect(api.references, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the details of a result read as a list', (tester) async {
+    await _openStudio(tester, const Size(1360, 1000));
+    await _navigate(tester, Destination.history);
+    final more = find.byWidgetPredicate(
+      (widget) => widget is FrostButton && widget.label == t.common.more,
+    );
+    await tester.tap(more.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.history.details).last);
+    await tester.pumpAndSettle();
+    expect(find.text('语速'), findsOneWidget);
+    expect(find.text('另一种参考音色'), findsOneWidget);
+    expect(find.text('1729'), findsOneWidget);
+    expect(find.text(t.history.copyJson), findsOneWidget);
+    expect(find.textContaining('{'), findsNothing);
+  });
+
+  test('voices of several runs are left for the user to tick', () {
+    TrainingItem item(String group, {bool recommended = false}) => TrainingItem(
+      path: 'C:/runs/$group',
+      kind: 'lora',
+      group: group,
+      groupName: group,
+      name: group,
+      stage: TrainingStage.final_,
+      number: BigInt.zero,
+      evidence: BaseEvidence.config,
+      baseModel: 'irodori-v5-small',
+      state: TrainingState.ready,
+      recommended: recommended,
+    );
+    final first = item('a', recommended: true);
+    expect(voicesOf([first]).single.checked, isTrue);
+    expect(
+      voicesOf([first, item('b', recommended: true)]).map((v) => v.checked),
+      [false, false],
+    );
+  });
+
+  test('a draft without text or beyond the limit cannot be spoken', () {
+    final form = EngineDescription.fromJson({
+      'max_text_chars': 5,
+      'params': [
+        {'key': 'clip', 'type': 'asset', 'label': 'Clip', 'required': true},
+      ],
+    });
+    String? blocker(String text, Json params, [EngineDescription? form]) =>
+        draftBlocker('test', text, params, form);
+    expect(blocker(' ', {}), t.synthesis.enterText);
+    expect(blocker('Hello.', {}), isNull);
+    expect(blocker('Hello.', {'clip': 'x'}, form), t.synthesis.overLimit(n: 5));
+    expect(blocker('Hi.', {'clip': 'x'}, form), isNull);
+  });
 }
 
 const _spoken = HistoryEntry(
@@ -945,8 +1169,19 @@ const _spoken = HistoryEntry(
   elapsedSecs: 1,
 );
 
+class _LateModels extends Models {
+  _LateModels(this.models);
+
+  final Future<List<ModelEntry>> models;
+
+  @override
+  Future<List<ModelEntry>> build() => models;
+}
+
 ModelEntry _model({
   String id = 'irodori-v5-small',
+  String engineId = 'test',
+  List<String> languages = const ['ja'],
   ModelPhase phase = ModelPhase.notInstalled,
   int done = 0,
   Problem? problem,
@@ -954,9 +1189,9 @@ ModelEntry _model({
   id: id,
   name: 'Irodori-TTS v5 Small',
   descriptionJson: '{"zh":"日语语音合成","en":"Japanese speech synthesis"}',
-  engineId: 'test',
+  engineId: engineId,
   baseModel: 'irodori-v5-small',
-  languages: const ['ja'],
+  languages: languages,
   downloadBytes: BigInt.from(2 << 30),
   installedBytes: BigInt.from(3 << 30),
   diskBytes: BigInt.from(5 << 30),
@@ -1043,6 +1278,11 @@ Future<void> _openStudio(
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
+  // The shell reads the window's own size.
+  tester.view
+    ..devicePixelRatio = 1
+    ..physicalSize = size;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     TranslationProvider(
       child: ProviderScope(
@@ -1087,6 +1327,32 @@ const _precisionEngine = '''
     ]
   }}]
 ''';
+
+const _description = '''
+        {"params":[
+          {"key":"speed","type":"float","label":"语速","min":0.5,"max":2,"default":1},
+          {"key":"voice","type":"enum","label":"音色","default":"a","options":[
+            {"value":"a","label":"默认参考音色用于合成"},
+            {"value":"b","label":"另一种参考音色"}
+          ]},
+          {"key":"style","type":"string","label":"风格","suggestions":[
+            {"value":"温柔"},{"value":"活泼"},{"value":"沉稳而缓慢的叙述语气"}
+          ]},
+          {"key":"seed","type":"int","label":"种子","nullable":true},
+          {"key":"clip","type":"asset","label":"参考音频","default":"",
+           "kinds":["reference","speaker_embedding"],"family":"qwen3_tts"}
+        ]}
+        ''';
+
+EngineSnapshot _snapshot(EnginePhase phase) => EngineSnapshot(
+  id: 'test',
+  phase: phase,
+  busy: false,
+  waiting: phase == EnginePhase.ready ? 12 : 0,
+  baseUrl: phase == EnginePhase.ready ? 'http://127.0.0.1:51234' : null,
+  processId: phase == EnginePhase.ready ? 4242 : null,
+  descriptionJson: phase == EnginePhase.ready ? _description : null,
+);
 
 EngineSnapshot _failedSnapshot(
   ProblemCode code,
@@ -1162,6 +1428,9 @@ class _StudioApi implements RustLibApi {
   final savedSettings = <String>[];
   final deletedAssets = <String>[];
   final references = <String>[];
+  final referenceRanges = <(double?, double?)>[];
+  final errors = <String>[];
+  var recordingSeconds = 8.0;
   final trainingImports = <TrainingImport>[];
   final modelActions = <String>[];
   var models = _models;
@@ -1193,32 +1462,14 @@ class _StudioApi implements RustLibApi {
     error: '测试网关错误',
   );
   final started = <String>[];
+  final stopped = <String>[];
+  final engineEvents = StreamController<EngineSnapshot>.broadcast();
+
+  /// Whether a started engine begins to load.
+  var loads = false;
   var gatewayStarts = 0;
-  var snapshots = const [
-    EngineSnapshot(
-      id: 'test',
-      phase: EnginePhase.ready,
-      busy: false,
-      waiting: 12,
-      baseUrl: 'http://127.0.0.1:51234',
-      processId: 4242,
-      descriptionJson: '''
-        {"params":[
-          {"key":"speed","type":"float","label":"语速","min":0.5,"max":2,"default":1},
-          {"key":"voice","type":"enum","label":"音色","default":"a","options":[
-            {"value":"a","label":"默认参考音色用于合成"},
-            {"value":"b","label":"另一种参考音色"}
-          ]},
-          {"key":"style","type":"string","label":"风格","suggestions":[
-            {"value":"温柔"},{"value":"活泼"},{"value":"沉稳而缓慢的叙述语气"}
-          ]},
-          {"key":"seed","type":"int","label":"种子","nullable":true},
-          {"key":"clip","type":"asset","label":"参考音频","default":"",
-           "kinds":["reference","speaker_embedding"],"family":"qwen3_tts"}
-        ]}
-        ''',
-    ),
-  ];
+  var injector = true;
+  var snapshots = [_snapshot(EnginePhase.ready)];
   var shutdowns = 0;
   var historyError = false;
   String engines =
@@ -1265,8 +1516,11 @@ class _StudioApi implements RustLibApi {
     required String name,
     required String text,
     required String language,
+    double? start,
+    double? end,
   }) async {
     references.add(source);
+    referenceRanges.add((start, end));
     final entry = AssetEntry(
       id: 'imported',
       directory: '$_assetPath-imported',
@@ -1276,6 +1530,23 @@ class _StudioApi implements RustLibApi {
     assets = [...assets, entry];
     return entry;
   }
+
+  @override
+  List<String> crateApiAssetsRecordingExtensions() => const ['wav', 'm4a'];
+
+  @override
+  Future<double> crateApiAssetsRecordingDuration({required String path}) async {
+    if (path.contains('broken')) {
+      throw const Problem(code: ProblemCode.audioUnreadable, detail: 'broken');
+    }
+    return recordingSeconds;
+  }
+
+  @override
+  void crateApiStudioLogError({required String text}) => errors.add(text);
+
+  @override
+  bool crateApiJianyingInjectorAvailable() => injector;
 
   @override
   Future<List<ModelEntry>> crateApiModelsListModels() async => models;
@@ -1400,9 +1671,23 @@ class _StudioApi implements RustLibApi {
     required String id,
   }) async => const [];
 
+  /// Replaces the state of the only engine and tells the app.
+  void enter(EnginePhase phase) {
+    snapshots = [_snapshot(phase)];
+    engineEvents.add(snapshots.single);
+  }
+
   @override
-  Future<void> crateApiEnginesStartEngine({required String id}) async =>
-      started.add(id);
+  Future<void> crateApiEnginesStartEngine({required String id}) async {
+    started.add(id);
+    if (loads) enter(EnginePhase.starting);
+  }
+
+  @override
+  Future<void> crateApiEnginesStopEngine({required String id}) async {
+    stopped.add(id);
+    enter(EnginePhase.stopped);
+  }
 
   @override
   Future<InjectorStatus> crateApiJianyingInjectorStatus() async =>
@@ -1451,7 +1736,7 @@ class _StudioApi implements RustLibApi {
   Stream<GatewayStatus> crateApiStudioWatchGateway() => const Stream.empty();
 
   @override
-  Stream<EngineSnapshot> crateApiEnginesWatchEngines() => const Stream.empty();
+  Stream<EngineSnapshot> crateApiEnginesWatchEngines() => engineEvents.stream;
 
   @override
   Stream<HistoryEntry> crateApiStudioWatchHistory() => const Stream.empty();

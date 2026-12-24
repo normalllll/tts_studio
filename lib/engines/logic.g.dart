@@ -92,7 +92,7 @@ final class EngineStatesProvider
   }
 }
 
-String _$engineStatesHash() => r'41a6ab42d1b83195facbf490a25c6be52c3b7f2a';
+String _$engineStatesHash() => r'a7c9d8ac8d94adce5afcdd9f0f667860348d093f';
 
 abstract class _$EngineStates
     extends $Notifier<Map<String, core.EngineSnapshot>> {
@@ -285,6 +285,103 @@ final class EngineDescriptionFamily extends $Family
 
   @override
   String toString() => r'engineDescriptionProvider';
+}
+
+/// The parameters to edit for an engine: those it reports, or those declared
+/// in its folder while it is not running.
+
+@ProviderFor(engineForm)
+final engineFormProvider = EngineFormFamily._();
+
+/// The parameters to edit for an engine: those it reports, or those declared
+/// in its folder while it is not running.
+
+final class EngineFormProvider
+    extends
+        $FunctionalProvider<
+          EngineDescription?,
+          EngineDescription?,
+          EngineDescription?
+        >
+    with $Provider<EngineDescription?> {
+  /// The parameters to edit for an engine: those it reports, or those declared
+  /// in its folder while it is not running.
+  EngineFormProvider._({
+    required EngineFormFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'engineFormProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$engineFormHash();
+
+  @override
+  String toString() {
+    return r'engineFormProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<EngineDescription?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  EngineDescription? create(Ref ref) {
+    final argument = this.argument as String;
+    return engineForm(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(EngineDescription? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<EngineDescription?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is EngineFormProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$engineFormHash() => r'964f16b0e904404bca18dfcd6773c2c0e573bd22';
+
+/// The parameters to edit for an engine: those it reports, or those declared
+/// in its folder while it is not running.
+
+final class EngineFormFamily extends $Family
+    with $FunctionalFamilyOverride<EngineDescription?, String> {
+  EngineFormFamily._()
+    : super(
+        retry: null,
+        name: r'engineFormProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The parameters to edit for an engine: those it reports, or those declared
+  /// in its folder while it is not running.
+
+  EngineFormProvider call(String id) =>
+      EngineFormProvider._(argument: id, from: this);
+
+  @override
+  String toString() => r'engineFormProvider';
 }
 
 @ProviderFor(engineManifest)

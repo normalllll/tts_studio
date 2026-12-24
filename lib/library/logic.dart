@@ -18,18 +18,23 @@ class AssetLibraryContent extends _$AssetLibraryContent {
     if (ref.mounted) state = AsyncData(library);
   }
 
-  /// Adds a WAV clip and what is said in it.
+  /// Adds a recording, or its part from [start] to [end] seconds, and what is
+  /// said in it.
   Future<core.AssetEntry> importReference({
     required String source,
     required String name,
     String text = '',
     String language = '',
+    double? start,
+    double? end,
   }) async {
     final entry = await core.importReference(
       source: source,
       name: name,
       text: text,
       language: language,
+      start: start,
+      end: end,
     );
     if (ref.mounted) await reload();
     return entry;

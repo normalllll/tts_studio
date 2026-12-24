@@ -11,7 +11,6 @@ import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/training.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 import 'package:tts_studio/training/export_dialog.dart';
 import 'package:tts_studio/training/voice.dart';
 
@@ -159,7 +158,6 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
     if (!mounted) return false;
     setState(() => _importing = false);
     if (failed) return false;
-    FrostToast.success(t.training.imported(n: _imported.length));
     Navigator.of(context).pop(_imported);
     return false;
   }
@@ -292,10 +290,34 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 FrostText(
-                  t.training.hint,
+                  _voices.any((voice) => voice.checked)
+                      ? t.training.hintSingle
+                      : t.training.hint,
                   role: FrostTextRole.callout,
                   tone: FrostTextTone.secondary,
                 ),
+                if (_voices.where((voice) => voice.ready).length > 1) ...[
+                  const SizedBox(height: FrostGap.related),
+                  Row(
+                    children: [
+                      for (final (label, value) in [
+                        (t.training.selectAll, true),
+                        (t.training.selectNone, false),
+                      ])
+                        FrostButton.plain(
+                          label: label,
+                          size: FrostControlSize.compact,
+                          onPressed: _importing
+                              ? null
+                              : () => setState(() {
+                                  for (final voice in _voices) {
+                                    if (voice.ready) voice.checked = value;
+                                  }
+                                }),
+                        ),
+                    ],
+                  ),
+                ],
                 if (scan.unreadable.isNotEmpty) ...[
                   const SizedBox(height: FrostGap.group),
                   FrostInlineBanner(

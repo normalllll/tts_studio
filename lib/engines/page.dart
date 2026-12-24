@@ -6,6 +6,7 @@ import 'package:frost_ui/frost_ui.dart';
 import 'package:tts_studio/app/explorer.dart';
 import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/app/logic.dart';
+import 'package:tts_studio/engines/loading.dart';
 import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/engines/problem.dart';
@@ -18,15 +19,12 @@ import 'package:tts_studio/logs/log_panel.dart' show copyLogLines;
 import 'package:tts_studio/params/param_form.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
+import 'package:tts_studio/shared/problem.dart' show errorText;
 import 'package:tts_studio/shared/section_card.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 import 'package:tts_studio/ui/custom/log_lines.dart';
 
 const _defaultListWidth = 300.0;
-
-/// Sections sit side by side from this detail width.
-const _sectionsBesideMinWidth = 760.0;
 
 /// The installed engines beside the selected engine's state and settings.
 class EnginesPage extends ConsumerStatefulWidget {
@@ -37,7 +35,8 @@ class EnginesPage extends ConsumerStatefulWidget {
 }
 
 class _EnginesPageState extends ConsumerState<EnginesPage> {
-  List<String> _problems = const [];
+  /// What the last scan found, once there was one after startup.
+  List<String>? _problems;
 
   /// Whether the detail is open as a page when the split is compact.
   bool _open = false;
@@ -49,11 +48,7 @@ class _EnginesPageState extends ConsumerState<EnginesPage> {
           .rescan();
       if (!mounted) return;
       setState(() => _problems = problems);
-      if (problems.isEmpty) {
-        FrostToast.success(t.engines.rescanned);
-      } else {
-        FrostToast.warning(t.engines.scanProblems(n: problems.length));
-      }
+      if (problems.isEmpty) FrostToast.success(t.engines.rescanned);
     } catch (error) {
       FrostToast.error(errorText(error));
     }
@@ -63,10 +58,10 @@ class _EnginesPageState extends ConsumerState<EnginesPage> {
   Widget build(BuildContext context) {
     final engines = ref.watch(installedEnginesProvider);
     final list = engines.value ?? const <EngineManifest>[];
-    final problems = [
-      ...?ref.watch(startupProvider).value?.engineProblems,
-      ..._problems,
-    ];
+    final problems =
+        _problems ??
+        ref.watch(startupProvider).value?.engineProblems ??
+        const <String>[];
     // Only a title, which the title row shows, so the list starts at the top
     // of the page; rescanning is the list's last row.
     final bar = FrostPageHeader(
@@ -79,14 +74,15 @@ class _EnginesPageState extends ConsumerState<EnginesPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               bar,
-              for (final problem in problems)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: FrostGap.related),
-                  child: FrostInlineBanner(
-                    tone: FrostBannerTone.caution,
-                    message: problem,
-                  ),
+              // Why is technical, and in the log.
+              Padding(
+                padding: const EdgeInsets.only(bottom: FrostGap.related),
+                child: FrostInlineBanner(
+                  tone: FrostBannerTone.caution,
+                  title: t.engines.scanProblems(n: problems.length),
+                  message: t.engines.scanProblemsHint,
                 ),
+              ),
             ],
           );
 
@@ -292,127 +288,111 @@ class _EngineDetailState extends ConsumerState<_EngineDetail> {
     final running = isRunning(snapshot);
     final description = ref.watch(engineDescriptionProvider(engine.id));
 
-    final mode = _ModeSection(
-      engine: engine,
-      config: config,
-      running: running,
-      onEdit: _edit,
+    final managed = config.mode == EngineMode.managed;
+    final specs = managed ? engine.settings : const <ParamSpec>[];
+    ParamForm form({required bool advanced}) => ParamForm(
+      specs: [
+        for (final spec in specs)
+          if (spec.advanced == advanced) spec,
+      ],
+      groups: engine.settingGroups,
+      values: withDefaults(engine.settings, config.settings),
+      foldAdvanced: false,
+      onChanged: (key, value) =>
+          _edit(config.copyWith(settings: {...config.settings, key: value})),
     );
-    final settings =
-        engine.settings.isNotEmpty && config.mode == EngineMode.managed
-        ? SectionCard(
-            title: t.engines.launchSettings,
-            footnote: running ? t.engines.restartToApply : null,
-            child: ParamForm(
-              specs: engine.settings,
-              groups: engine.settingGroups,
-              values: withDefaults(engine.settings, config.settings),
-              showAdvanced: true,
-              onChanged: (key, value) => _edit(
-                config.copyWith(settings: {...config.settings, key: value}),
-              ),
-            ),
-          )
-        : null;
-    final info = SectionCard(
-      title: t.engines.runtimeInfo,
-      child: FrostSelectionArea(
-        child: FrostKeyValueList(
-          entries: [
-            FrostKeyValue(
-              label: t.common.address,
-              value: snapshot?.baseUrl ?? '—',
-            ),
-            FrostKeyValue(
-              label: t.engines.process,
-              value: snapshot?.processId?.toString() ?? '—',
-            ),
-            if (description?.weightPrecision case final precision?)
-              FrostKeyValue(
-                label: t.engines.weightPrecision,
-                value: precisionName(precision),
-              ),
-            FrostKeyValue(
-              label: t.engines.parameters,
-              value: description == null
-                  ? '—'
-                  : t.engines.parameterCount(n: description.params.length),
-            ),
-            FrostKeyValue.path(
-              label: t.engines.pluginFolder,
-              value: engine.directory,
-            ),
+    final startup = SectionCard(
+      title: t.engines.launchSettings,
+      footnote: running ? t.engines.restartToApply : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (specs.any((spec) => !spec.advanced)) ...[
+            form(advanced: false),
+            const SizedBox(height: FrostGap.group),
           ],
-        ),
+          _StartFields(config: config, onEdit: _edit),
+        ],
       ),
+    );
+    final advanced = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ModeSection(
+          engine: engine,
+          config: config,
+          running: running,
+          onEdit: _edit,
+          settings: specs.any((spec) => spec.advanced)
+              ? form(advanced: true)
+              : null,
+        ),
+        const SizedBox(height: FrostGap.section),
+        SectionCard(
+          title: t.engines.runtimeInfo,
+          child: FrostSelectionArea(
+            child: FrostKeyValueList(
+              entries: [
+                FrostKeyValue(
+                  label: t.common.address,
+                  value: snapshot?.baseUrl ?? '—',
+                ),
+                FrostKeyValue(
+                  label: t.engines.process,
+                  value: snapshot?.processId?.toString() ?? '—',
+                ),
+                if (description?.weightPrecision case final precision?)
+                  FrostKeyValue(
+                    label: t.engines.weightPrecision,
+                    value: precisionName(precision),
+                  ),
+                FrostKeyValue.path(
+                  label: t.engines.pluginFolder,
+                  value: engine.directory,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: FrostGap.section),
+        _EngineLog(engineId: engine.id),
+      ],
     );
 
     return CustomScrollView(
       slivers: [
         const FrostChromeSpacer(),
         FrostSliverContentColumn(
+          maxWidth: FrostMetrics.readingMaxWidth,
           sliver: SliverPadding(
             padding: const EdgeInsets.only(bottom: FrostGap.section),
             sliver: SliverToBoxAdapter(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final beside =
-                      constraints.maxWidth >= _sectionsBesideMinWidth;
-                  final sections = beside
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 5,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  mode,
-                                  if (settings != null) ...[
-                                    const SizedBox(height: FrostGap.section),
-                                    info,
-                                  ],
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: FrostGap.section),
-                            // The long settings form takes the wider column.
-                            Expanded(flex: 6, child: settings ?? info),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            mode,
-                            if (settings != null) ...[
-                              const SizedBox(height: FrostGap.section),
-                              settings,
-                            ],
-                            const SizedBox(height: FrostGap.section),
-                            info,
-                          ],
-                        );
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _SubjectHeader(
-                        engine: engine,
-                        snapshot: snapshot,
-                        onStart: () async {
-                          await _flush();
-                          if (context.mounted) {
-                            await requestEngineStart(context, ref, engine.id);
-                          }
-                        },
-                        onRun: _run,
-                      ),
-                      const SizedBox(height: FrostGap.section),
-                      sections,
-                      const SizedBox(height: FrostGap.section),
-                      _EngineLog(engineId: engine.id),
-                    ],
-                  );
-                },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SubjectHeader(
+                    engine: engine,
+                    snapshot: snapshot,
+                    onStart: () async {
+                      await _flush();
+                      if (context.mounted) {
+                        await requestEngineStart(context, ref, engine.id);
+                      }
+                    },
+                    onRun: _run,
+                  ),
+                  const SizedBox(height: FrostGap.section),
+                  startup,
+                  const SizedBox(height: FrostGap.section),
+                  FrostDisclosure(
+                    key: const ValueKey('engine-advanced'),
+                    title: t.common.advanced,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: FrostGap.group),
+                      child: advanced,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -442,7 +422,6 @@ class _SubjectHeader extends ConsumerWidget {
     final status = engineStatus(snapshot);
     final running = isRunning(snapshot);
     final states = ref.read(engineStatesProvider.notifier);
-    final message = snapshot?.message;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -479,7 +458,7 @@ class _SubjectHeader extends ConsumerWidget {
             if (running) ...[
               FrostButton.outlined(
                 label: t.engines.restart,
-                icon: AppIcons.reuse,
+                icon: AppIcons.restart,
                 onPressed: () => onRun(() async {
                   await states.stop(engine.id);
                   await states.start(engine.id);
@@ -497,7 +476,7 @@ class _SubjectHeader extends ConsumerWidget {
             ] else
               FrostButton.prominent(
                 label: t.engines.start,
-                icon: FrostIconSet.of(context).play,
+                icon: AppIcons.start,
                 onPressed: onStart,
               ),
           ],
@@ -519,13 +498,15 @@ class _SubjectHeader extends ConsumerWidget {
                 ? FrostBannerTone.negative
                 : FrostBannerTone.caution,
           ),
-        ] else if (message != null && snapshot!.phase != EnginePhase.ready) ...[
+        ] else if (snapshot?.phase == EnginePhase.starting) ...[
+          const SizedBox(height: FrostGap.group),
+          LoadingBanner(onCancel: () => onRun(() => states.stop(engine.id))),
+        ] else if (snapshot?.phase == EnginePhase.failed) ...[
           const SizedBox(height: FrostGap.group),
           FrostInlineBanner(
-            tone: snapshot.phase == EnginePhase.failed
-                ? FrostBannerTone.negative
-                : FrostBannerTone.info,
-            message: message,
+            tone: FrostBannerTone.negative,
+            title: t.engines.problem.title,
+            message: errorText(snapshot?.message ?? ''),
           ),
         ],
       ],
@@ -533,20 +514,22 @@ class _SubjectHeader extends ConsumerWidget {
   }
 }
 
-/// How Studio reaches the engine: as its own process or an external service,
-/// and when it starts.
+/// How Studio reaches the engine, as its own process or an external service,
+/// and the settings few users need.
 class _ModeSection extends StatelessWidget {
   const _ModeSection({
     required this.engine,
     required this.config,
     required this.running,
     required this.onEdit,
+    this.settings,
   });
 
   final EngineManifest engine;
   final EngineConfig config;
   final bool running;
   final ValueChanged<EngineConfig> onEdit;
+  final Widget? settings;
 
   @override
   Widget build(BuildContext context) {
@@ -586,30 +569,48 @@ class _ModeSection extends StatelessWidget {
                   onEdit(config.copyWith(url: v as String? ?? '')),
             ),
           ],
-          const SizedBox(height: FrostGap.group),
-          ParamField(
-            spec: BoolParam({
-              'key': 'auto_start',
-              'label': t.engines.autoStart,
-              'comment': t.engines.autoStartHint,
-            }),
-            value: config.autoStart,
-            onChanged: (v) => onEdit(config.copyWith(autoStart: v == true)),
-          ),
-          const SizedBox(height: FrostGap.group),
-          ParamField(
-            spec: BoolParam({
-              'key': 'start_on_demand',
-              'label': t.engines.onDemand,
-              'comment': t.engines.onDemandHint,
-            }),
-            value: config.startOnDemand,
-            onChanged: (v) => onEdit(config.copyWith(startOnDemand: v == true)),
-          ),
+          if (settings case final settings?) ...[
+            const SizedBox(height: FrostGap.group),
+            settings,
+          ],
         ],
       ),
     );
   }
+}
+
+/// When the engine starts by itself.
+class _StartFields extends StatelessWidget {
+  const _StartFields({required this.config, required this.onEdit});
+
+  final EngineConfig config;
+  final ValueChanged<EngineConfig> onEdit;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ParamField(
+        spec: BoolParam({
+          'key': 'auto_start',
+          'label': t.engines.autoStart,
+          'comment': t.engines.autoStartHint,
+        }),
+        value: config.autoStart,
+        onChanged: (v) => onEdit(config.copyWith(autoStart: v == true)),
+      ),
+      const SizedBox(height: FrostGap.group),
+      ParamField(
+        spec: BoolParam({
+          'key': 'start_on_demand',
+          'label': t.engines.onDemand,
+          'comment': t.engines.onDemandHint,
+        }),
+        value: config.startOnDemand,
+        onChanged: (v) => onEdit(config.copyWith(startOnDemand: v == true)),
+      ),
+    ],
+  );
 }
 
 /// This engine's lines of the log journal.

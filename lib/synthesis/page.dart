@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart';
 
 import 'package:tts_studio/app/frost_config.dart';
+import 'package:tts_studio/app/navigation.dart';
+import 'package:tts_studio/engines/loading.dart';
 import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/engines/problem.dart';
@@ -19,10 +21,14 @@ import 'package:tts_studio/guide/view.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/history/result_card.dart';
 import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/library/drop.dart';
 import 'package:tts_studio/library/logic.dart';
+import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/params/param_form.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
+import 'package:tts_studio/shared/problem.dart';
+import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
 import 'package:tts_studio/synthesis/logic.dart';
@@ -75,10 +81,13 @@ class SynthesisPage extends ConsumerWidget {
       );
     }
     if (ref.watch(guideProvider).active) return const GuideView();
-    final engineId = engines.any((e) => e.id == draft.engineId)
-        ? draft.engineId!
-        : engines.first.id;
-    if (engineId != draft.engineId) {
+    final chosen = engines.any((e) => e.id == draft.engineId);
+    // Null until the models are known: the first engine may not have one.
+    final better = chosen
+        ? null
+        : ref.watch(betterEngineProvider(draft.engineId));
+    final engineId = chosen ? draft.engineId! : better ?? engines.first.id;
+    if (better != null) {
       Future.microtask(
         () => ref.read(draftProvider.notifier).selectEngine(engineId),
       );
@@ -88,42 +97,67 @@ class SynthesisPage extends ConsumerWidget {
       onOpenEngines();
     }
 
-    return FrostPinnedChrome(
-      chrome: _header(context, ref, engines, engineId, openSettings),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < _paramsBesideMinWidth) {
-            return _MainColumn(engineId: engineId, includeParams: true);
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _MainColumn(engineId: engineId, includeParams: false),
-              ),
-              const FrostDivider.pane(),
-              SizedBox(
-                width: _paramsColumnWidth,
-                child: CustomScrollView(
-                  slivers: [
-                    const FrostChromeSpacer(),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(
-                        FrostGap.panelInset,
-                        0,
-                        FrostGap.panelInset,
-                        FrostGap.section,
-                      ),
-                      sliver: SliverToBoxAdapter(
-                        child: _ParamsSection(engineId: engineId),
-                      ),
-                    ),
-                  ],
+    // A dropped recording is used where the form takes one, and is in the
+    // library either way.
+    void imported(AssetEntry entry) {
+      final specs = ref.read(engineFormProvider(engineId))?.params ?? const [];
+      final values = withDefaults(
+        specs,
+        ref.read(draftProvider).paramsFor(engineId),
+      );
+      final spec = specs
+          .whereType<AssetParam>()
+          .where((spec) => spec.acceptsWav && spec.isVisible(values))
+          .firstOrNull;
+      if (spec == null) {
+        FrostToast.success(t.library.imported(name: entry.name));
+        return;
+      }
+      ref
+          .read(draftProvider.notifier)
+          .setParam(engineId, spec.key, entry.directory);
+    }
+
+    return RecordingDrop(
+      destination: Destination.synthesis,
+      onImported: imported,
+      child: FrostPinnedChrome(
+        chrome: _header(context, ref, engines, engineId, openSettings),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < _paramsBesideMinWidth) {
+              return _MainColumn(engineId: engineId, includeParams: true);
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _MainColumn(engineId: engineId, includeParams: false),
                 ),
-              ),
-            ],
-          );
-        },
+                const FrostDivider.pane(),
+                SizedBox(
+                  width: _paramsColumnWidth,
+                  child: CustomScrollView(
+                    slivers: [
+                      const FrostChromeSpacer(),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(
+                          FrostGap.panelInset,
+                          0,
+                          FrostGap.panelInset,
+                          FrostGap.section,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: _ParamsSection(engineId: engineId),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -167,12 +201,12 @@ class SynthesisPage extends ConsumerWidget {
             )
           : null,
       actions: [
-        if (!isRunning(snapshot))
+        if (!isRunning(snapshot) &&
+            ref.watch(generationProvider) is! GenerationRunning)
           FrostToolbarItem.action(
-            icon: FrostIconSet.of(context).play,
+            icon: AppIcons.start,
             label: t.common.startEngine,
             showsLabel: true,
-            priority: FrostToolbarPriority.high,
             onPressed: () => requestEngineStart(context, ref, engineId),
           ),
         FrostToolbarItem.action(
@@ -186,18 +220,22 @@ class SynthesisPage extends ConsumerWidget {
   }
 }
 
-/// The editor, its state and the recent results; the parameters too when the
-/// page is too narrow to show them beside it.
+/// The editor, its state and the recent results; in a page too narrow to show
+/// the parameters beside them, fewer results with the parameters folded below.
 class _MainColumn extends ConsumerWidget {
   const _MainColumn({required this.engineId, required this.includeParams});
 
   final String engineId;
   final bool includeParams;
 
+  static const _limit = 30;
+  static const _narrowLimit = 3;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyProvider).value ?? const <HistoryEntry>[];
-    final recent = history.where((e) => e.source == 'studio').take(30).toList();
+    final own = history.where((e) => e.source == 'studio');
+    final recent = own.take(includeParams ? _narrowLimit : _limit).toList();
     return CustomScrollView(
       slivers: [
         const FrostChromeSpacer(),
@@ -205,20 +243,18 @@ class _MainColumn extends ConsumerWidget {
           sliver: SliverList.list(
             children: [
               _Editor(engineId: engineId),
-              if (includeParams) ...[
-                const SizedBox(height: FrostGap.section),
-                _ParamsSection(engineId: engineId),
-              ],
               const SizedBox(height: FrostGap.section),
               FrostSectionHeader(
                 title: t.synthesis.recent,
                 trailing: [
-                  FrostText(
-                    '${recent.length}',
-                    role: FrostTextRole.footnote,
-                    tone: FrostTextTone.tertiary,
-                    tabular: true,
-                  ),
+                  if (own.length > recent.length)
+                    FrostButton.plain(
+                      label: t.synthesis.allResults,
+                      size: FrostControlSize.compact,
+                      onPressed: () => ref
+                          .read(destinationProvider.notifier)
+                          .go(Destination.history),
+                    ),
                 ],
               ),
               const SizedBox(height: FrostGap.related),
@@ -231,7 +267,7 @@ class _MainColumn extends ConsumerWidget {
             sliver: recent.isEmpty
                 ? SliverToBoxAdapter(
                     child: FrostEmptyState(
-                      icon: AppIcons.synthesis,
+                      icon: AppIcons.generate,
                       title: t.synthesis.recentEmpty,
                     ),
                   )
@@ -250,6 +286,22 @@ class _MainColumn extends ConsumerWidget {
                   ),
           ),
         ),
+        if (includeParams)
+          FrostSliverContentColumn(
+            sliver: SliverPadding(
+              padding: const EdgeInsets.only(bottom: FrostGap.section),
+              sliver: SliverToBoxAdapter(
+                child: FrostDisclosure(
+                  key: ValueKey(engineId),
+                  title: t.params.title,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: FrostGap.group),
+                    child: _ParamsSection(engineId: engineId, titled: false),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -281,54 +333,41 @@ class _EditorState extends ConsumerState<_Editor> {
     super.dispose();
   }
 
+  Future<void> _generate() async {
+    if (ref.read(generationProvider) is GenerationRunning) return;
+    try {
+      final running = isRunning(
+        ref.read(engineStatesProvider)[widget.engineId],
+      );
+      if (!running && !await confirmEngineStart(context, widget.engineId)) {
+        return;
+      }
+      if (mounted) await ref.read(generationProvider.notifier).run();
+    } catch (error) {
+      FrostToast.error(errorText(error));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(draftProvider.select((d) => d.text), (_, text) {
       if (text != _controller.text) _controller.text = text;
     });
+    final engineId = widget.engineId;
     final text = ref.watch(draftProvider.select((d) => d.text));
-    final snapshot = ref.watch(engineStateProvider(widget.engineId));
-    final description = ref.watch(engineDescriptionProvider(widget.engineId));
+    final snapshot = ref.watch(engineStateProvider(engineId));
+    final description = ref.watch(engineFormProvider(engineId));
     final generation = ref.watch(generationProvider);
     final params = ref.watch(
-      draftProvider.select((d) => d.paramsFor(widget.engineId)),
+      draftProvider.select((d) => d.paramsFor(engineId)),
     );
     final limit = description?.maxTextChars;
     final count = text.characters.length;
-    final values = description == null
-        ? const <String, Object?>{}
-        : withDefaults(description.params, params);
-    final invalid =
-        description?.params
-            .where((s) => validateValue(s, values[s.key], values) != null)
-            .toList() ??
-        const [];
-    final ready = snapshot?.phase == EnginePhase.ready && description != null;
     final running = generation is GenerationRunning;
-    final unsupported =
-        widget.engineId == 'qwen3tts' &&
-        params['semantic_reference'] == true &&
-        !values.containsKey('semantic_reference');
-    final blocker = !ready
-        ? t.synthesis.engineNotReady
-        : unsupported
-        ? t.params.unsupportedReference
-        : text.trim().isEmpty
-        ? t.synthesis.enterText
-        : limit != null && count > limit
-        ? t.synthesis.overLimit(n: limit)
-        : invalid.isNotEmpty
-        ? t.synthesis.completeParams(
-            names: invalid.map((s) => s.title).join(t.common.listSeparator),
-          )
-        : null;
-
-    final shownBlocker = running ? null : blocker;
+    final blocker = draftBlocker(engineId, text, params, description);
 
     void generate() {
-      if (blocker == null && !running) {
-        ref.read(generationProvider.notifier).run();
-      }
+      if (blocker == null) unawaited(_generate());
     }
 
     // The shortcut says why nothing happens, since the button is not in view
@@ -345,51 +384,48 @@ class _EditorState extends ConsumerState<_Editor> {
     final generator = ref.read(generationProvider.notifier);
     // Engine and generation state sit under the generate row, so the text
     // field never moves while it is being edited.
-    final banners = [
-      if (snapshot?.phase case EnginePhase.starting)
-        FrostInlineBanner(
-          tone: FrostBannerTone.info,
-          message: t.synthesis.engineStarting(
-            message: snapshot!.message ?? t.synthesis.loading,
-          ),
-        ),
-      if (snapshot?.problem case final problem?)
-        EngineProblemBanner(
-          engineId: widget.engineId,
-          problem: problem,
-          title: snapshot!.phase == EnginePhase.failed
-              ? t.engines.problem.title
-              : null,
-          tone: snapshot.phase == EnginePhase.failed
-              ? FrostBannerTone.negative
-              : FrostBannerTone.caution,
-        )
-      else if (snapshot?.phase case EnginePhase.failed)
-        FrostInlineBanner(
-          tone: FrostBannerTone.negative,
-          message: t.synthesis.engineFailed(
-            message: snapshot!.message ?? t.synthesis.unknownError,
-          ),
-        ),
-      if (generation case GenerationFailed(:final engineId, :final problem?)
-          when snapshot?.phase != EnginePhase.failed)
+    final banner = switch ((generation, snapshot?.phase)) {
+      (GenerationRunning(loading: != null, :final startedAt), _) =>
+        LoadingBanner(startedAt: startedAt),
+      (GenerationFailed(:final engineId, :final problem?), _) =>
         EngineProblemBanner(
           engineId: engineId,
           problem: problem,
           title: t.synthesis.generationFailed,
           onRetry: blocker == null ? generate : null,
           onDismiss: generator.dismiss,
-        )
-      else if (generation case GenerationFailed(:final message, problem: null))
-        FrostInlineBanner(
-          tone: FrostBannerTone.negative,
-          title: t.synthesis.generationFailed,
-          message: message,
-          actionLabel: blocker == null ? t.frost.retry : null,
-          onAction: blocker == null ? generate : null,
-          onDismiss: generator.dismiss,
         ),
-    ];
+      (GenerationFailed(:final message), _) => FrostInlineBanner(
+        tone: FrostBannerTone.negative,
+        title: t.synthesis.generationFailed,
+        message: message,
+        actionLabel: blocker == null ? t.frost.retry : null,
+        onAction: blocker == null ? generate : null,
+        onDismiss: generator.dismiss,
+      ),
+      (_, EnginePhase.starting) => LoadingBanner(
+        onCancel: () => unawaited(
+          ref
+              .read(engineStatesProvider.notifier)
+              .stop(engineId)
+              .catchError((_) {}),
+        ),
+      ),
+      (_, final phase) when snapshot?.problem != null => EngineProblemBanner(
+        engineId: engineId,
+        problem: snapshot!.problem!,
+        title: phase == EnginePhase.failed ? t.engines.problem.title : null,
+        tone: phase == EnginePhase.failed
+            ? FrostBannerTone.negative
+            : FrostBannerTone.caution,
+      ),
+      (_, EnginePhase.failed) => FrostInlineBanner(
+        tone: FrostBannerTone.negative,
+        title: t.engines.problem.title,
+        message: errorText(snapshot?.message ?? ''),
+      ),
+      _ => null,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -434,16 +470,31 @@ class _EditorState extends ConsumerState<_Editor> {
             // The elapsed time while generating, else what keeps Generate
             // off, else the shortcut; the button beside it keeps its width.
             Expanded(
-              child: generation is GenerationRunning
-                  ? _Elapsed(startedAt: generation.startedAt)
-                  : FrostText(
-                      shownBlocker ?? 'Ctrl + Enter',
+              child: switch (generation) {
+                GenerationRunning(loading: null, :final startedAt) =>
+                  ElapsedBuilder(
+                    startedAt: startedAt,
+                    builder: (_, seconds) => FrostText(
+                      t.synthesis.elapsed(seconds: seconds),
                       role: FrostTextRole.footnote,
-                      tone: FrostTextTone.tertiary,
+                      tone: FrostTextTone.secondary,
                       textAlign: TextAlign.end,
+                      tabular: true,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
+                  ),
+                GenerationRunning() => const SizedBox.shrink(),
+                _ => FrostText(
+                  blocker ?? 'Ctrl + Enter',
+                  role: FrostTextRole.footnote,
+                  tone: blocker == null
+                      ? FrostTextTone.tertiary
+                      : FrostTextTone.secondary,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              },
             ),
             const SizedBox(width: FrostGap.related),
             if (generation case GenerationRunning(:final cancelling)) ...[
@@ -458,7 +509,7 @@ class _EditorState extends ConsumerState<_Editor> {
             FrostButton.prominent(
               key: const ValueKey('generate'),
               label: t.synthesis.generate,
-              icon: AppIcons.synthesis,
+              icon: AppIcons.generate,
               tooltip: running ? null : blocker ?? 'Ctrl + Enter',
               state: running
                   ? const FrostActionState.running()
@@ -467,63 +518,20 @@ class _EditorState extends ConsumerState<_Editor> {
             ),
           ],
         ),
-        for (final banner in banners) ...[
-          const SizedBox(height: FrostGap.group),
-          banner,
-        ],
+        if (banner != null) ...[const SizedBox(height: FrostGap.group), banner],
       ],
-    );
-  }
-}
-
-/// Seconds since [startedAt], ticking while shown.
-class _Elapsed extends StatefulWidget {
-  const _Elapsed({required this.startedAt});
-
-  final DateTime startedAt;
-
-  @override
-  State<_Elapsed> createState() => _ElapsedState();
-}
-
-class _ElapsedState extends State<_Elapsed> {
-  late final Timer _ticker;
-
-  @override
-  void initState() {
-    super.initState();
-    _ticker = Timer.periodic(
-      const Duration(milliseconds: 100),
-      (_) => setState(() {}),
-    );
-  }
-
-  @override
-  void dispose() {
-    _ticker.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final elapsed =
-        DateTime.now().difference(widget.startedAt).inMilliseconds / 1000;
-    return FrostText(
-      t.synthesis.elapsed(seconds: elapsed.toStringAsFixed(1)),
-      role: FrostTextRole.footnote,
-      tone: FrostTextTone.secondary,
-      textAlign: TextAlign.end,
-      tabular: true,
-      maxLines: 1,
     );
   }
 }
 
 /// The selected engine's parameters with refresh, presets and reset.
 class _ParamsSection extends ConsumerStatefulWidget {
-  const _ParamsSection({required this.engineId});
+  const _ParamsSection({required this.engineId, this.titled = true});
 
   final String engineId;
+
+  /// Whether it names itself; a disclosure around it already does.
+  final bool titled;
 
   @override
   ConsumerState<_ParamsSection> createState() => _ParamsSectionState();
@@ -532,7 +540,9 @@ class _ParamsSection extends ConsumerStatefulWidget {
 class _ParamsSectionState extends ConsumerState<_ParamsSection> {
   Future<void> _refresh() async {
     try {
-      await refreshEngine(id: widget.engineId);
+      if (ref.read(engineDescriptionProvider(widget.engineId)) != null) {
+        await refreshEngine(id: widget.engineId);
+      }
       await ref.read(assetLibraryContentProvider.notifier).reload();
       FrostToast.success(t.params.refreshed);
     } catch (error) {
@@ -542,15 +552,17 @@ class _ParamsSectionState extends ConsumerState<_ParamsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final description = ref.watch(engineDescriptionProvider(widget.engineId));
+    final description = ref.watch(engineFormProvider(widget.engineId));
     final params = ref.watch(
       draftProvider.select((d) => d.paramsFor(widget.engineId)),
     );
+    final live = ref.watch(engineDescriptionProvider(widget.engineId)) != null;
     final issues = <String>[];
     if (description != null) {
       final assets = ref.watch(assetLibraryContentProvider).value?.assets;
       final values = withDefaults(description.params, params);
-      for (final key in engineValues(params).keys) {
+      // Only a running engine tells which parameters its model takes.
+      for (final key in live ? engineValues(params).keys : <String>[]) {
         if (!description.params.any((s) => s.key == key)) issues.add(key);
       }
       if (widget.engineId == 'qwen3tts' &&
@@ -581,31 +593,39 @@ class _ParamsSectionState extends ConsumerState<_ParamsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        // The buttons move below the title where both do not fit.
+        Wrap(
+          alignment: widget.titled
+              ? WrapAlignment.spaceBetween
+              : WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: FrostText(t.params.title, role: FrostTextRole.headline),
-            ),
-            if (description != null) ...[
-              FrostButton.icon(
-                icon: FrostIconSet.of(context).refresh,
-                label: t.params.refresh,
-                size: FrostControlSize.compact,
-                onPressed: _refresh,
+            if (widget.titled)
+              FrostText(t.params.title, role: FrostTextRole.headline),
+            if (description != null)
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FrostButton.icon(
+                    icon: FrostIconSet.of(context).refresh,
+                    label: t.params.refresh,
+                    size: FrostControlSize.compact,
+                    onPressed: _refresh,
+                  ),
+                  _PresetMenu(engineId: widget.engineId, params: params),
+                  FrostButton.plain(
+                    label: t.params.resetAll,
+                    size: FrostControlSize.compact,
+                    onPressed: () => replaceParamsWithUndo(
+                      ref,
+                      widget.engineId,
+                      const {},
+                      t.params.allReset,
+                    ),
+                  ),
+                ],
               ),
-              _PresetMenu(engineId: widget.engineId, params: params),
-              FrostButton.icon(
-                icon: AppIcons.reset,
-                label: t.params.resetAll,
-                size: FrostControlSize.compact,
-                onPressed: () => replaceParamsWithUndo(
-                  ref,
-                  widget.engineId,
-                  const {},
-                  t.params.allReset,
-                ),
-              ),
-            ],
           ],
         ),
         const SizedBox(height: FrostGap.group),

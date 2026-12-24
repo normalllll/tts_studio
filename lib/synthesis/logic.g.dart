@@ -43,7 +43,7 @@ final class DraftProvider extends $NotifierProvider<Draft, SynthesisDraft> {
   }
 }
 
-String _$draftHash() => r'a4cbb1012134f2abfe1dbfa365ab9de4e54ad68f';
+String _$draftHash() => r'161810397eb15d452667ae086b9798fb3e63797e';
 
 /// The manual synthesis form, persisted across launches.
 
@@ -97,7 +97,7 @@ final class GenerationProvider
   }
 }
 
-String _$generationHash() => r'429057a0f1e83118cf30d9f0c076ecb94583a3e0';
+String _$generationHash() => r'0c74c950946cd1f039790c3b4e45c5b1be0a7589';
 
 abstract class _$Generation extends $Notifier<GenerationState> {
   GenerationState build();

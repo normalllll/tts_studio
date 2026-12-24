@@ -6,13 +6,15 @@ import 'package:frost_ui/frost_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_studio/app/explorer.dart';
 import 'package:tts_studio/app/frost_config.dart';
+import 'package:tts_studio/app/navigation.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/library/drop.dart';
 import 'package:tts_studio/library/import_dialog.dart';
 import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/params/param_form.dart' show AudioPreviewButton;
+import 'package:tts_studio/shared/problem.dart' show errorText;
 import 'package:tts_studio/src/rust/api/assets.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 import 'package:tts_studio/training/import_dialog.dart';
 
 /// The family filter's value for assets every engine accepts.
@@ -40,14 +42,14 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   Future<void> _import(Future<bool> Function() choose) async {
-    // The new asset must not be hidden by the filters.
-    if (await choose() && mounted) {
-      setState(() {
-        _kind = null;
-        _family = null;
-      });
-    }
+    if (await choose() && mounted) _showAll();
   }
+
+  /// A new asset must not be hidden by the filters.
+  void _showAll() => setState(() {
+    _kind = null;
+    _family = null;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -165,7 +167,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                       FrostInlineBanner(
                         tone: FrostBannerTone.caution,
                         title: t.library.unreadable(n: content.problems.length),
-                        message: content.problems.join('\n'),
+                        message: t.library.unreadableHint,
                       ),
                       const SizedBox(height: FrostGap.group),
                     ],
@@ -208,14 +210,18 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
     return FrostPinnedChrome(
       chrome: header,
-      body: body.frostContextMenu([
-        FrostMenuAction(
-          t.common.refresh,
-          leading: FrostGlyph.icon(FrostIconSet.of(context).refresh),
-          shortcut: const FrostShortcut(LogicalKeyboardKey.f5),
-          onSelected: _reload,
-        ),
-      ]),
+      body: RecordingDrop(
+        destination: Destination.library,
+        onImported: (_) => _showAll(),
+        child: body.frostContextMenu([
+          FrostMenuAction(
+            t.common.refresh,
+            leading: FrostGlyph.icon(FrostIconSet.of(context).refresh),
+            shortcut: const FrostShortcut(LogicalKeyboardKey.f5),
+            onSelected: _reload,
+          ),
+        ]),
+      ),
     );
   }
 }
@@ -225,11 +231,17 @@ class _AssetRow extends ConsumerWidget {
 
   final AssetEntry asset;
 
+  String get _deleteLabel => asset.kind == 'reference'
+      ? t.library.deleteRecording
+      : t.library.deleteVoice;
+
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final confirmed = await showFrostConfirm(
       context: context,
-      title: t.library.deleteTitle,
-      message: t.library.deleteMessage(name: asset.name),
+      title: _deleteLabel,
+      message: asset.kind == 'reference'
+          ? t.library.deleteRecordingMessage(name: asset.name)
+          : t.library.deleteVoiceMessage(name: asset.name),
       confirmLabel: t.common.delete,
     );
     if (!confirmed) return;
@@ -265,7 +277,7 @@ class _AssetRow extends ConsumerWidget {
           ),
           FrostButton.icon(
             icon: icons.delete,
-            label: t.library.deleteAsset,
+            label: _deleteLabel,
             role: FrostButtonRole.destructive,
             onPressed: () => _delete(context, ref),
           ),

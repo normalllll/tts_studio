@@ -11,7 +11,6 @@ import 'package:tts_studio/models/tile.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/models.dart' as core;
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 
 /// Sets the model of an engine and says when the change takes effect. Returns
 /// whether it was set.
@@ -26,9 +25,9 @@ Future<bool> useModel(
     await ref
         .read(engineModelsProvider.notifier)
         .use(engine.engineId, engine.setting, path);
-    FrostToast.success(
-      running ? t.models.usedRestart(name: name) : t.models.used(name: name),
-    );
+    // The page shows which file is used, but not that a running engine still
+    // holds the old one.
+    if (running) FrostToast.success(t.models.usedRestart(name: name));
     return true;
   } catch (error) {
     FrostToast.error(errorText(error));
@@ -176,26 +175,42 @@ class _EngineSection extends ConsumerWidget {
                 current != null &&
                 current.problem == null &&
                 p.equals(current.path, model.path),
+            // The user's own file takes the place of these downloads.
+            replaced: other && current.problem == null,
             onUse: current == null
                 ? null
                 : () => useModel(ref, current, model.path, model.name),
           ),
         if (current != null)
           FrostListRow(
-            title: t.models.existing,
+            title: other && current.problem == null
+                ? t.models.yourFile
+                : t.models.existing,
             subtitle: FrostRowSubtitle(
               !other
                   ? t.models.existingHint
                   : current.problem == null
-                  ? t.models.current(path: current.path)
+                  ? currentModelName(current, const [])
                   : problemText(current.problem!),
               tone: other && current.problem != null
                   ? FrostTextTone.negative
                   : FrostTextTone.secondary,
             ),
-            trailing: FrostButton.outlined(
-              label: t.models.chooseFile,
-              onPressed: () => chooseModelFile(ref, current),
+            trailing: FrostWrap(
+              children: [
+                if (other && current.problem == null)
+                  FrostTooltip(
+                    message: current.path,
+                    child: FrostBadge(
+                      label: t.models.inUse,
+                      tone: FrostBadgeTone.positive,
+                    ),
+                  ),
+                FrostButton.outlined(
+                  label: t.models.chooseFile,
+                  onPressed: () => chooseModelFile(ref, current),
+                ),
+              ],
             ),
           ),
       ],

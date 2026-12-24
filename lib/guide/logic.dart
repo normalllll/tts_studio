@@ -167,7 +167,11 @@ final guideProvider = NotifierProvider<GuideController, GuideState>(
 const indexTtsBase = 'index-tts-2.5';
 
 /// Models offered for a recording, the recommended one first.
-const recordingBases = ['qwen3-tts-12hz-1.7b-base', indexTtsBase];
+const recordingBases = [
+  'qwen3-tts-12hz-1.7b-base',
+  'qwen3-tts-12hz-0.6b-base',
+  indexTtsBase,
+];
 
 /// The engine setting that holds a usable [base] model now or after switching
 /// to [path], which is null when it is already set.

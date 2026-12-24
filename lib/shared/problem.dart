@@ -1,5 +1,43 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
+import 'package:tts_studio/src/rust/api/studio.dart' show logError;
+
+/// A failure already described for the user.
+class UserMessage implements Exception {
+  const UserMessage(this.text);
+
+  final String text;
+
+  @override
+  String toString() => text;
+}
+
+/// What the user reads about [error]. Failures without a description of their
+/// own are only ever raw program output: that goes to the log, and the user is
+/// told where to find it.
+String errorText(Object error) {
+  switch (error) {
+    case Problem(:final code) when code != ProblemCode.other:
+      return problemText(error);
+    case UserMessage(:final text):
+      return text;
+  }
+  logFailure(error is Problem ? error.detail : error.toString());
+  return t.problem.other;
+}
+
+final _logged = <String>{};
+
+/// Lets every failure be logged again.
+@visibleForTesting
+void forgetFailures() => _logged.clear();
+
+/// Keeps raw program output for the log page. Widgets describe the same failure
+/// on every rebuild; it is logged once.
+void logFailure(String text) {
+  if (_logged.add(text)) logError(text: text);
+}
 
 /// Bytes in the units Explorer shows.
 String sizeText(BigInt bytes) {
@@ -16,7 +54,7 @@ String problemText(Problem problem) {
   final l = t.problem;
   final detail = problem.detail;
   return switch (problem.code) {
-    ProblemCode.other => detail,
+    ProblemCode.other => l.other,
     ProblemCode.cancelled => l.cancelled,
     ProblemCode.notFound => l.notFound(detail: detail),
     ProblemCode.permissionDenied => l.permissionDenied(detail: detail),
@@ -69,6 +107,12 @@ String problemText(Problem problem) {
     ProblemCode.voiceMismatch =>
       detail.isEmpty ? l.voiceMismatchPlain : l.voiceMismatch(detail: detail),
     ProblemCode.portInUse => l.portInUse(detail: detail),
-    _ => detail,
+    ProblemCode.engineMissing => l.engineMissing,
+    ProblemCode.engineExited => l.engineExited,
+    ProblemCode.engineTimeout => l.engineTimeout,
+    ProblemCode.engineUnreachable => l.engineUnreachable,
+    ProblemCode.audioUnsupported => l.audioUnsupported,
+    ProblemCode.audioUnreadable => l.audioUnreadable,
+    ProblemCode.invalidAudioRange => t.production.badRange,
   };
 }

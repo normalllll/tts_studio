@@ -5,8 +5,8 @@ import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/history/result_card.dart';
 import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/shared/problem.dart' show errorText;
 import 'package:tts_studio/src/rust/api/studio.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 import 'package:tts_studio/synthesis/page.dart' show reuse;
 
 /// Past audio of every source, newest first, searchable by text or engine.

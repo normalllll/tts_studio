@@ -22,15 +22,22 @@ String stageText(TrainingItem item) {
 }
 
 /// The rows of a scan. Results of one run get their stage in the name, so
-/// they stay apart in the library; the recommended one of each is ticked.
+/// they stay apart in the library. The recommended one is ticked when there is
+/// one run only; among several, only the user knows which one is wanted.
 List<Voice> voicesOf(List<TrainingItem> items) {
   final counts = <String, int>{};
   for (final item in items) {
     counts[item.group] = (counts[item.group] ?? 0) + 1;
   }
-  return [
+  final voices = [
     for (final item in items) Voice(item, several: counts[item.group]! > 1),
   ];
+  if (counts.length > 1) {
+    for (final voice in voices) {
+      voice.checked = false;
+    }
+  }
+  return voices;
 }
 
 /// A training result with the user's choices for its import.

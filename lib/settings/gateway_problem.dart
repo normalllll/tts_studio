@@ -9,11 +9,13 @@ import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
-import 'package:tts_studio/synthesis/logic.dart' show errorText;
 
 /// What keeps the gateway from running, in words the user can act on.
 String? gatewayError(GatewayStatus status) =>
-    status.problem == null ? status.error : problemText(status.problem!);
+    switch (status.problem ?? status.error) {
+      final cause? => errorText(cause),
+      null => null,
+    };
 
 /// The next port after [taken] that nothing uses on [host].
 Future<int> freePortAfter(String host, int taken) async {
@@ -52,7 +54,7 @@ class GatewayProblemBanner extends ConsumerWidget {
       children: [
         FrostInlineBanner(
           tone: FrostBannerTone.negative,
-          message: gatewayError(status) ?? t.synthesis.unknownError,
+          message: gatewayError(status) ?? t.problem.other,
         ),
         const SizedBox(height: FrostGap.related),
         FrostWrap(

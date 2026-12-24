@@ -37,7 +37,7 @@ final class AssetLibraryContentProvider
 }
 
 String _$assetLibraryContentHash() =>
-    r'f3d369d0466bd22f3d6bf781d974cfb8bd67ae48';
+    r'c6c807cc61f2997cbec39b921fd05080101ff26f';
 
 /// The asset library on disk. Reload after the folder changes outside Studio.
 
