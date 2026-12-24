@@ -112,8 +112,7 @@ List<Json> reviewRows(Script? script) {
       'issues': [...issues, ...extra],
       'heard': meta['heard'],
       'similarity': meta['similarity'],
-      if (line.cuts.isEmpty &&
-          !line.stale &&
+      if (!line.stale &&
           plan.isNotEmpty &&
           jsonEncode(plan['captions']) == jsonEncode(line.captions))
         'alignment': plan,
@@ -171,6 +170,12 @@ List<Json> findings(Json row) {
   ];
 }
 
+/// What a message an engine left with its audio asks for; its own words are
+/// in the history details.
+String engineNote(String message) => message.contains('length limit')
+    ? t.production.cutOff
+    : t.history.warningShort;
+
 String reason(Json finding) {
   final l = t.production;
   final kind = finding['kind'];
@@ -197,7 +202,7 @@ String reason(Json finding) {
     'pitch' => l.register,
     'shout?' => l.loud,
     'narrow pitch range' => l.narrow,
-    _ => kind.toString(),
+    _ => engineNote('$kind'),
   };
   final detail = finding['detail'];
   if (detail == null) return name;

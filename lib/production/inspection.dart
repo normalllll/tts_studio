@@ -56,14 +56,29 @@ class Inspection extends ChangeNotifier {
 
   List<Json> get rows => folderRows ?? reviewRows(dubbing.project);
 
+  /// The rows in view. A row marked as fine stays among the doubtful ones
+  /// until they are shown anew, so the list does not move under the user.
+  List<Json> get shown => onlyDoubtful
+      ? [
+          for (final row in rows)
+            if (_held.contains(row['path'])) row,
+        ]
+      : rows;
+  var _held = <Object?>{};
+
+  void settle() => _held = {
+    for (final row in rows)
+      if (suspect(row)) row['path'],
+  };
+
   void showProject() {
     folderRows = null;
-    onlyDoubtful = true;
-    notifyListeners();
+    show(doubtful: true);
   }
 
   void show({required bool doubtful}) {
     onlyDoubtful = doubtful;
+    settle();
     notifyListeners();
   }
 
@@ -125,6 +140,7 @@ class Inspection extends ChangeNotifier {
     }
     folderRows = null;
     onlyDoubtful = rows.any(suspect);
+    settle();
     dubbing.marked();
     return true;
   });
@@ -147,6 +163,7 @@ class Inspection extends ChangeNotifier {
     list.sort((a, b) => (a['path'] as String).compareTo(b['path'] as String));
     folderRows = await _analyze(list);
     onlyDoubtful = folderRows!.any(suspect);
+    settle();
     return true;
   });
 

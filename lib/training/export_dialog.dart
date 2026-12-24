@@ -7,6 +7,7 @@ import 'package:frost_ui/frost_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/shared/problem.dart' show errorText;
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/training.dart';
 import 'package:tts_studio/training/voice.dart';
@@ -182,25 +183,24 @@ class _TrainingExportDialogState extends State<TrainingExportDialog> {
           return false;
         },
       ),
-      if (!_exporting)
-        FrostDialogAction(
-          label: t.training.startExport,
-          isDefault: true,
-          enabled: _ready,
-          onPressed: () {
-            unawaited(_export());
-            return false;
-          },
-        ),
+      FrostDialogAction(
+        label: t.training.startExport,
+        isDefault: true,
+        enabled: _ready && !_exporting,
+        onPressed: () {
+          unawaited(_export());
+          return false;
+        },
+      ),
     ],
-    content: _exporting ? _progress() : _form(),
+    content: FrostControlScope(enabled: !_exporting, child: _form()),
   );
 
   Widget _progress() => Row(
     children: [
       FrostActivityIndicator(semanticLabel: t.training.exporting),
       const SizedBox(width: FrostGap.group),
-      Expanded(child: FrostText(t.training.exporting)),
+      Expanded(child: FigureText(t.training.exporting)),
     ],
   );
 
@@ -221,7 +221,6 @@ class _TrainingExportDialogState extends State<TrainingExportDialog> {
         FrostPicker<String>.menu(
           label: t.training.python,
           value: _python,
-          error: _pythonError,
           options: [
             for (final python in _pythons)
               FrostPickerOption(value: python, label: _label(python)),
@@ -235,12 +234,18 @@ class _TrainingExportDialogState extends State<TrainingExportDialog> {
       Row(
         children: [
           Expanded(
-            child: FrostText(
-              _checking ? t.training.pythonChecking : _version ?? '',
-              role: FrostTextRole.footnote,
-              tone: _checking
-                  ? FrostTextTone.secondary
-                  : FrostTextTone.positive,
+            child: FrostTooltip(
+              message: _pythonError ?? '',
+              child: FigureText(
+                _checking
+                    ? t.training.pythonChecking
+                    : _pythonError ?? _version ?? ' ',
+                tone: _checking
+                    ? FrostTextTone.secondary
+                    : _pythonError != null
+                    ? FrostTextTone.negative
+                    : FrostTextTone.positive,
+              ),
             ),
           ),
           FrostButton.plain(
@@ -279,10 +284,24 @@ class _TrainingExportDialogState extends State<TrainingExportDialog> {
           ),
         ),
       ],
-      if (_error case final error?) ...[
-        const SizedBox(height: FrostGap.group),
-        FrostInlineBanner(tone: FrostBannerTone.negative, message: error),
-      ],
+      const SizedBox(height: FrostGap.group),
+      // Progress and failure in one place at the end of the form.
+      Steady(
+        reserve: const [FigureText('\n', maxLines: 2)],
+        child: _exporting
+            ? _progress()
+            : switch (_error) {
+                final error? => FrostTooltip(
+                  message: error,
+                  child: FigureText(
+                    error,
+                    tone: FrostTextTone.negative,
+                    maxLines: 2,
+                  ),
+                ),
+                null => null,
+              },
+      ),
     ],
   );
 }

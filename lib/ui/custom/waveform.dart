@@ -16,16 +16,19 @@ class Waveform extends ConsumerWidget {
     super.key,
   });
 
-  final String path;
+  /// Null keeps an empty space for a recording to come.
+  final String? path;
 
   /// Playback position in 0..1 while [active].
   final double progress;
   final bool active;
 
-  static const _height = 36.0;
+  static const height = 36.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final path = this.path;
+    if (path == null) return const SizedBox(height: height);
     final peaks = ref.watch(waveformProvider(path)).value;
     final tokens = FrostThemeTokens.of(context);
     return LayoutBuilder(
@@ -42,7 +45,7 @@ class Waveform extends ConsumerWidget {
           child: Semantics(
             label: t.history.waveform,
             child: CustomPaint(
-              size: Size(constraints.maxWidth, _height),
+              size: Size(constraints.maxWidth, height),
               painter: _WavePainter(
                 peaks: peaks ?? const [],
                 progress: active ? progress : 0,

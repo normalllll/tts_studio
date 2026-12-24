@@ -446,12 +446,15 @@ class _Translations$synthesis$zh_CN extends Translations$synthesis$en {
   @override
   String get generate => '生成';
   @override
-  String elapsed({required Object seconds}) => '正在生成，已用 ${seconds} 秒';
+  String elapsed({required Object time}) => '正在生成 ${time}';
   @override
-  String loadingModel({required Object seconds}) =>
-      '正在加载模型，已用 ${seconds} 秒。第一次可能要几分钟。';
+  String loadingModel({required Object time}) => '正在加载模型 ${time}';
   @override
   String get allResults => '查看全部';
+  @override
+  String get firstLoad => '第一次可能要几分钟';
+  @override
+  String get generating => '正在生成';
 }
 
 // Path: params
@@ -805,23 +808,13 @@ class _Translations$models$zh_CN extends Translations$models$en {
   @override
   String get queued => '排队中，等前一个模型装好';
   @override
-  String downloading({
-    required Object done,
-    required Object total,
-    required Object source,
-  }) => '正在下载 ${done} / ${total}（${source}）';
+  String downloading({required Object source}) => '正在下载（${source}）';
   @override
   String get connecting => '正在连接下载源';
   @override
   String speed({required Object speed}) => '${speed}/s';
   @override
-  String minutesLeft({required num n}) =>
-      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
-        n,
-        other: '约 ${n} 分钟',
-      );
-  @override
-  String get underMinute => '不到 1 分钟';
+  String timeLeft({required Object n}) => '剩余 ${n} 分钟';
   @override
   String get verifying => '正在校验下载的文件';
   @override
@@ -829,8 +822,7 @@ class _Translations$models$zh_CN extends Translations$models$en {
   @override
   String get checking => '正在检查成品';
   @override
-  String paused({required Object done, required Object total}) =>
-      '已暂停，已下载 ${done} / ${total}';
+  String get paused => '已暂停';
   @override
   String get damaged => '文件不完整或已损坏';
   @override
@@ -1049,7 +1041,7 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String get hint => '可以多选，导入后试听比较。';
   @override
-  String importSelected({required Object n}) => '导入 ${n} 个';
+  String selected({required Object n}) => '已选 ${n} 个';
   @override
   String get finalStage => '最终版';
   @override
@@ -1205,8 +1197,6 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get listenHint => '第一次要加载模型，可能要几分钟。';
   @override
-  String get generating => '正在生成';
-  @override
   String get success => '生成成功。以后在「合成」页输入文字即可生成。';
   @override
   String get finish => '完成';
@@ -1224,8 +1214,6 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   String get sampleEn =>
       'Hello, nice to meet you. The weather is lovely today, so let\'s go for a walk.';
   @override
-  String get change => '更改';
-  @override
   String get next => '下一步';
   @override
   String usingVoice({required Object name}) => '正在使用「${name}」';
@@ -1234,17 +1222,15 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get lighter => '显存占用更少';
   @override
-  String stepDone({required Object step, required Object value}) =>
-      '${step}：${value}';
-  @override
-  String voiceAndRecording({
-    required Object voice,
-    required Object recording,
-  }) => '${voice} + ${recording}';
-  @override
   String get trainedOrCondition => 'LoRA 模型 / 条件向量';
   @override
   String languages({required Object n}) => '${n} 种语言';
+  @override
+  String get chooseModel => '先选择底模';
+  @override
+  String get installModel => '先安装所选的底模';
+  @override
+  String get chooseVoice => '先选择 LoRA 模型或参考音频';
 }
 
 // Path: history
@@ -1323,6 +1309,10 @@ class _Translations$history$zh_CN extends Translations$history$en {
   @override
   late final _Translations$history$fields$zh_CN fields =
       _Translations$history$fields$zh_CN._(_root);
+  @override
+  String newResults({required Object n}) => '显示 ${n} 条新结果';
+  @override
+  String get warningShort => '请听一遍确认';
 }
 
 // Path: jianying
@@ -1616,7 +1606,7 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get resume => '继续以前的项目';
   @override
-  String get openOther => '打开别的项目';
+  String get noRecent => '还没有打开过项目';
   @override
   String lastOpened({required Object n, required Object done}) =>
       '上次打开 · ${n} 段，完成 ${done} 段';
@@ -1792,6 +1782,14 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String assetGone({required Object name, required Object path}) =>
       '找不到「${name}」：${path}。它可能已被移动或删除，请重新选择后重试。';
+  @override
+  String rest({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '${n} 段还没有生成',
+      );
+  @override
+  String get restNote => '生成可随时暂停，已完成的段落会保留';
   @override
   String get finished => '全部生成完了';
   @override
@@ -2110,6 +2108,8 @@ class _Translations$production$zh_CN extends Translations$production$en {
   String get acceleratingShort => '越说越快';
   @override
   String get seamShort => '衔接要听';
+  @override
+  String get cutOff => '可能没说完';
   @override
   String overLimit({required Object chars, required Object limit}) =>
       '这一段有 ${chars} 字，超过引擎一次能说的 ${limit} 字，请重新分段';
@@ -2532,13 +2532,13 @@ extension on TranslationsZhCn {
           'synthesis.clearText' => '清空',
           'synthesis.cancelling' => '正在取消',
           'synthesis.generate' => '生成',
-          'synthesis.elapsed' => ({
-            required Object seconds,
-          }) => '正在生成，已用 ${seconds} 秒',
+          'synthesis.elapsed' => ({required Object time}) => '正在生成 ${time}',
           'synthesis.loadingModel' => ({
-            required Object seconds,
-          }) => '正在加载模型，已用 ${seconds} 秒。第一次可能要几分钟。',
+            required Object time,
+          }) => '正在加载模型 ${time}',
           'synthesis.allResults' => '查看全部',
+          'synthesis.firstLoad' => '第一次可能要几分钟',
+          'synthesis.generating' => '正在生成',
           'params.unsupportedReference' => '当前引擎版本不支持同时使用 LoRA 和参考音频',
           'params.incompatible' => ({
             required Object fields,
@@ -2736,24 +2736,15 @@ extension on TranslationsZhCn {
           'models.installed' => ({required Object name}) => '${name} 已安装',
           'models.queued' => '排队中，等前一个模型装好',
           'models.downloading' => ({
-            required Object done,
-            required Object total,
             required Object source,
-          }) => '正在下载 ${done} / ${total}（${source}）',
+          }) => '正在下载（${source}）',
           'models.connecting' => '正在连接下载源',
           'models.speed' => ({required Object speed}) => '${speed}/s',
-          'models.minutesLeft' =>
-            ({required num n}) =>
-                (_root.$meta.cardinalResolver ??
-                PluralResolvers.cardinal('zh'))(n, other: '约 ${n} 分钟'),
-          'models.underMinute' => '不到 1 分钟',
+          'models.timeLeft' => ({required Object n}) => '剩余 ${n} 分钟',
           'models.verifying' => '正在校验下载的文件',
           'models.converting' => '正在转换成可用的模型',
           'models.checking' => '正在检查成品',
-          'models.paused' => ({
-            required Object done,
-            required Object total,
-          }) => '已暂停，已下载 ${done} / ${total}',
+          'models.paused' => '已暂停',
           'models.damaged' => '文件不完整或已损坏',
           'models.damagedHint' => '请在文件夹中删除或移走它，再重新安装。',
           'models.showFile' => '打开所在文件夹',
@@ -2913,7 +2904,7 @@ extension on TranslationsZhCn {
                   other: '有 ${n} 个文件夹没有读取权限，已跳过',
                 ),
           'training.hint' => '可以多选，导入后试听比较。',
-          'training.importSelected' => ({required Object n}) => '导入 ${n} 个',
+          'training.selected' => ({required Object n}) => '已选 ${n} 个',
           'training.finalStage' => '最终版',
           'training.saved' => '已保存的版本',
           'training.best' => '最佳',
@@ -2990,7 +2981,6 @@ extension on TranslationsZhCn {
           'guide.text' => '要说的话',
           'guide.listen' => '生成并试听',
           'guide.listenHint' => '第一次要加载模型，可能要几分钟。',
-          'guide.generating' => '正在生成',
           'guide.success' => '生成成功。以后在「合成」页输入文字即可生成。',
           'guide.finish' => '完成',
           'guide.needModel' => '先完成第 1 步',
@@ -2999,21 +2989,15 @@ extension on TranslationsZhCn {
           'guide.sampleZh' => '你好，很高兴认识你。今天天气不错，我们一起出去走走吧。',
           'guide.sampleJa' => 'こんにちは。今日はとてもいい天気ですね。一緒に散歩に行きましょう。',
           'guide.sampleEn' => 'Hello, nice to meet you. The weather is lovely today, so let\'s go for a walk.',
-          'guide.change' => '更改',
           'guide.next' => '下一步',
           'guide.usingVoice' => ({required Object name}) => '正在使用「${name}」',
           'guide.regenerate' => '再生成一次',
           'guide.lighter' => '显存占用更少',
-          'guide.stepDone' => ({
-            required Object step,
-            required Object value,
-          }) => '${step}：${value}',
-          'guide.voiceAndRecording' => ({
-            required Object voice,
-            required Object recording,
-          }) => '${voice} + ${recording}',
           'guide.trainedOrCondition' => 'LoRA 模型 / 条件向量',
           'guide.languages' => ({required Object n}) => '${n} 种语言',
+          'guide.chooseModel' => '先选择底模',
+          'guide.installModel' => '先安装所选的底模',
+          'guide.chooseVoice' => '先选择 LoRA 模型或参考音频',
           'history.searchPlaceholder' => '搜索文本或引擎',
           'history.source' => '来源',
           'history.all' => '全部',
@@ -3060,6 +3044,8 @@ extension on TranslationsZhCn {
           'history.fields.language' => '语言',
           'history.fields.warning' => '引擎提示',
           'history.fields.chunks' => '分段数',
+          'history.newResults' => ({required Object n}) => '显示 ${n} 条新结果',
+          'history.warningShort' => '请听一遍确认',
           'jianying.title' => '剪映配音',
           'jianying.intro' => '剪映「文本朗读」改用本地引擎生成，使用下方的设置；在剪映里选哪个朗读音色都一样。',
           'jianying.stepGateway' => '网关运行中',
@@ -3075,11 +3061,11 @@ extension on TranslationsZhCn {
           'jianying.injection' => '剪映注入',
           'jianying.process' => '剪映进程',
           'jianying.port' => '网关端口',
-          'jianying.reinject' => '重新注入',
-          'jianying.inject' => '注入剪映',
           _ => null,
         } ??
         switch (path) {
+          'jianying.reinject' => '重新注入',
+          'jianying.inject' => '注入剪映',
           'jianying.voiceEngine' => '引擎',
           'jianying.saveHistory' => '保存到历史',
           'jianying.chooseEngine' => '先选择一个引擎。',
@@ -3202,7 +3188,7 @@ extension on TranslationsZhCn {
           'production.noSynthesisText' => '合成页还没有台词',
           'production.toPreview' => '下一步：预览分段',
           'production.resume' => '继续以前的项目',
-          'production.openOther' => '打开别的项目',
+          'production.noRecent' => '还没有打开过项目',
           'production.lastOpened' => ({
             required Object n,
             required Object done,
@@ -3323,6 +3309,11 @@ extension on TranslationsZhCn {
             required Object name,
             required Object path,
           }) => '找不到「${name}」：${path}。它可能已被移动或删除，请重新选择后重试。',
+          'production.rest' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '${n} 段还没有生成'),
+          'production.restNote' => '生成可随时暂停，已完成的段落会保留',
           'production.finished' => '全部生成完了',
           'production.finishedReview' =>
             ({required num n}) =>
@@ -3525,6 +3516,7 @@ extension on TranslationsZhCn {
           'production.accelerating' => '连续几段越说越快，后面不再接着生成，请听一下',
           'production.acceleratingShort' => '越说越快',
           'production.seamShort' => '衔接要听',
+          'production.cutOff' => '可能没说完',
           'production.overLimit' => ({
             required Object chars,
             required Object limit,

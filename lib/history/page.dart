@@ -2,10 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:tts_studio/app/frost_config.dart';
+import 'package:tts_studio/app/navigation.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/history/result_card.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/shared/problem.dart' show errorText;
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
 import 'package:tts_studio/synthesis/page.dart' show reuse;
 
@@ -25,6 +27,12 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   final _searchFocus = FocusNode();
   String? _source;
 
+  /// The newest result in the list. Later ones wait for the user while the
+  /// page shows, so that what is being read stays in place.
+  int? _newest;
+
+  void _showNew() => setState(() => _newest = null);
+
   @override
   void initState() {
     super.initState();
@@ -41,6 +49,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   Future<void> _reload() async {
     try {
       await ref.read(historyProvider.notifier).reload();
+      _showNew();
     } catch (error) {
       FrostToast.error(t.common.refreshFailed(error: errorText(error)));
     }
@@ -49,7 +58,16 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   @override
   Widget build(BuildContext context) {
     final history = ref.watch(historyProvider);
-    final all = history.value ?? const <HistoryEntry>[];
+    ref.listen(destinationProvider, (_, to) {
+      if (to == Destination.history) _showNew();
+    });
+    final known = history.value ?? const <HistoryEntry>[];
+    if (known.isNotEmpty) _newest ??= known.first.createdMs;
+    final all = [
+      for (final entry in known)
+        if (entry.createdMs <= _newest!) entry,
+    ];
+    final fresh = known.length - all.length;
     final query = _search.text.trim().toLowerCase();
     final entries = all
         .where((e) => _source == null || e.source == _source)
@@ -132,14 +150,27 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                     const SizedBox(height: FrostGap.group),
                 itemBuilder: (context, index) {
                   if (index == 0) {
-                    return FrostText(
-                      t.history.summary(
-                        n: entries.length,
-                        duration: formatDuration(totalSeconds),
-                      ),
-                      role: FrostTextRole.footnote,
-                      tone: FrostTextTone.secondary,
-                      tabular: true,
+                    FrostButton button(int count) => FrostButton.tinted(
+                      label: t.history.newResults(n: count),
+                      size: FrostControlSize.compact,
+                      onPressed: _showNew,
+                    );
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: FigureText(
+                            t.history.summary(
+                              n: entries.length,
+                              duration: formatDuration(totalSeconds),
+                            ),
+                          ),
+                        ),
+                        Steady(
+                          alignment: AlignmentDirectional.centerEnd,
+                          reserve: [button(1)],
+                          child: fresh == 0 ? null : button(fresh),
+                        ),
+                      ],
                     );
                   }
                   final entry = entries[index - 1];

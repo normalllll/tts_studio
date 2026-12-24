@@ -1,9 +1,31 @@
 // app-owned: setup progress, a row of numbered steps joined by lines
 import 'package:flutter/widgets.dart';
 import 'package:frost_ui/frost_ui.dart';
+import 'package:tts_studio/shared/steady.dart';
 
-/// Ordered setup steps; a done step shows a positive check, a pending one its
-/// number. The line into a step turns positive when both ends are done.
+/// A step, whether it is done, and what was chosen in it.
+class SetupStep {
+  const SetupStep({
+    required this.label,
+    required this.done,
+    this.value,
+    this.values = const [],
+  });
+
+  final String label;
+  final bool done;
+
+  /// Null in a row of steps where nothing is chosen.
+  final String? value;
+
+  /// Every [value] there can be, which then shows in full and always has room.
+  /// Without them it has one line.
+  final List<String> values;
+}
+
+/// Ordered setup steps in columns of the same size; a done step shows a
+/// positive check, a pending one its number. What was chosen has a line of its
+/// own under the label, so nothing moves when it appears.
 class SetupSteps extends StatelessWidget {
   const SetupSteps({
     required this.steps,
@@ -12,8 +34,7 @@ class SetupSteps extends StatelessWidget {
     super.key,
   });
 
-  /// Each step's label and whether it is done.
-  final List<(String, bool)> steps;
+  final List<SetupStep> steps;
 
   /// The step on screen, drawn in the accent color while it is not done.
   final int? current;
@@ -22,83 +43,113 @@ class SetupSteps extends StatelessWidget {
   final VoidCallback? Function(int index)? onSelected;
 
   static const _markSize = 22.0;
-  static const _lineWidth = 2.0;
-  static const _minLine = 12.0;
 
   @override
   Widget build(BuildContext context) {
     final tokens = FrostThemeTokens.of(context);
     final mark = FrostTypography.of(context)
         .style(FrostTextRole.footnote, tabular: true);
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      runSpacing: FrostGap.related,
-      children: [
-        for (final (index, (label, done)) in steps.indexed) ...[
-          if (index > 0)
-            Container(
-              width: FrostGap.section + _minLine,
-              height: _lineWidth,
-              margin: const EdgeInsets.symmetric(horizontal: FrostGap.related),
-              color: done && steps[index - 1].$2
-                  ? tokens.positiveInk
-                  : tokens.separator,
-            ),
-          _step(
-            index,
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: _markSize,
-                  height: _markSize,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: done
-                        ? tokens.positiveTint
-                        : index == current
-                        ? tokens.selectionFill
-                        : tokens.fill,
-                  ),
-                  child: done
-                      ? FrostIcon(
-                          FrostIconSet.of(context).check,
-                          size: FrostControlSize.small.iconSize,
-                          color: tokens.positiveInk,
-                        )
-                      : Text(
-                          '${index + 1}',
-                          style: mark.copyWith(
-                            color: index == current
-                                ? tokens.selectionInk
-                                : tokens.textSecondary,
-                          ),
-                        ),
-                ),
-                const SizedBox(width: FrostGap.related),
-                Text(
-                  label,
-                  style: FrostTypography.of(context)
-                      .style(FrostTextRole.callout)
-                      .copyWith(
-                        color: done || index == current
-                            ? tokens.textPrimary
-                            : tokens.textSecondary,
-                      ),
-                ),
-              ],
-            ),
-          ),
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, step) in steps.indexed) ...[
+            if (index > 0) const SizedBox(width: FrostGap.group),
+            Expanded(child: _step(context, tokens, mark, index, step)),
+          ],
         ],
-      ],
+      ),
     );
   }
 
-  Widget _step(int index, Widget child) {
+  Widget _step(
+    BuildContext context,
+    FrostThemeTokens tokens,
+    TextStyle mark,
+    int index,
+    SetupStep step,
+  ) {
+    final shown = index == current;
+    final value = step.value ?? '';
     final onPressed = onSelected?.call(index);
-    return onPressed == null
-        ? child
-        : FrostClickSurface(onPressed: onPressed, child: child);
+    final lines = step.values.isEmpty ? 1 : null;
+    Widget chosen(String value) => FrostText(
+      value,
+      role: FrostTextRole.footnote,
+      tone: FrostTextTone.secondary,
+      maxLines: lines,
+      overflow: lines == null ? null : TextOverflow.ellipsis,
+    );
+    final cell = Row(
+      // The value below the name comes later.
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: _markSize,
+          height: _markSize,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: step.done
+                ? tokens.positiveTint
+                : shown
+                ? tokens.selectionFill
+                : tokens.fill,
+          ),
+          child: step.done
+              ? FrostIcon(
+                  FrostIconSet.of(context).check,
+                  size: FrostControlSize.small.iconSize,
+                  color: tokens.positiveInk,
+                )
+              : Text(
+                  '${index + 1}',
+                  textScaler: TextScaler.noScaling,
+                  style: mark.copyWith(
+                    color: shown ? tokens.selectionInk : tokens.textSecondary,
+                  ),
+                ),
+        ),
+        const SizedBox(width: FrostGap.related),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FrostText(
+                step.label,
+                role: FrostTextRole.callout,
+                tone: step.done || shown
+                    ? FrostTextTone.primary
+                    : FrostTextTone.secondary,
+              ),
+              if (steps.any((step) => step.value != null))
+                Steady(
+                  alignment: AlignmentDirectional.topStart,
+                  reserve: [for (final value in step.values) chosen(value)],
+                  child: chosen(value.isEmpty ? ' ' : value),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    return Semantics(
+      selected: shown,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: shown ? tokens.selectionFill : tokens.fill,
+          borderRadius: FrostRadius.borderRadius(FrostRadius.lg),
+        ),
+        child: FrostClickSurface(
+          onPressed: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.all(FrostGap.related),
+            child: value.isEmpty
+                ? cell
+                : FrostTooltip(message: '${step.label}: $value', child: cell),
+          ),
+        ),
+      ),
+    );
   }
 }

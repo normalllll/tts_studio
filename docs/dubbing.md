@@ -22,7 +22,7 @@ Segments are listed on the left, and the details of the current one are on the r
 - **Edit:** change the text, boundaries, duration and pauses in the details. "Apply changes" puts them into effect; leaving a segment with unapplied changes asks once. Each line is a caption, and Enter adds one.
 - **Versions:** redoing adds a version and never overwrites one; switch back at any time. Locked segments are skipped when redoing several.
 - **Split and merge:** under "More" in the details. Check the caption boundaries before splitting a segment that has audio.
-- **Filter:** "Unfinished" shows segments without audio or with changed text. "To review" shows failed segments, doubts found by the review and joins worth hearing. Estimated caption boundaries do not count; the export mentions them.
+- **Filter:** "Unfinished" shows segments without audio or with changed text. "To review" shows failed segments, doubts found by the review and joins worth hearing. Estimated caption boundaries do not count; the export mentions them. Segments that were finished or reviewed meanwhile stay in the list until another filter is chosen.
 
 Keyboard: in the list, Up and Down change the segment, Space listens and Enter edits. Anywhere, Alt+Up and Alt+Down change the segment, Ctrl+P listens, Ctrl+Enter applies the changes, Ctrl+Shift+Enter redoes the segment, and Esc leaves the editor or closes the details.
 

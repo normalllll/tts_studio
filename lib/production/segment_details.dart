@@ -19,6 +19,7 @@ import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/production/segment_list.dart';
 import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/ui/custom/waveform.dart';
 
 /// The segment in view: listen, edit, compare versions and redo it.
@@ -40,15 +41,11 @@ class SegmentDetails extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final line = dubbing.active, draft = dubbing.draft;
     if (line == null || draft == null) {
-      return Panel(
-        padding: const EdgeInsets.all(FrostGap.section),
-        child: Center(heightFactor: 1, child: Note(t.production.emptyDetails)),
-      );
+      return Panel(child: Center(child: Note(t.production.emptyDetails)));
     }
     final library = ref.watch(voiceLibraryProvider);
     const inset = EdgeInsets.symmetric(horizontal: FrostGap.panelInset);
     final content = Column(
-      mainAxisSize: onBack == null ? MainAxisSize.min : MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -67,8 +64,7 @@ class SegmentDetails extends ConsumerWidget {
           ),
         ),
         const FrostDivider(),
-        Flexible(
-          fit: onBack == null ? FlexFit.loose : FlexFit.tight,
+        Expanded(
           child: SingleChildScrollView(
             // Another segment starts from its top.
             key: ObjectKey(line),
@@ -76,11 +72,10 @@ class SegmentDetails extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (line.take != null)
-                  Padding(
-                    padding: inset,
-                    child: _Player(dubbing: dubbing, line: line),
-                  ),
+                Padding(
+                  padding: inset,
+                  child: _Player(dubbing: dubbing, line: line),
+                ),
                 Padding(
                   padding: inset,
                   child: _Facts(dubbing: dubbing, line: line),
@@ -93,13 +88,6 @@ class SegmentDetails extends ConsumerWidget {
                         _Captions(dubbing: dubbing, line: line, draft: draft),
                   ),
                 ),
-                if (line.takes.isNotEmpty) ...[
-                  const SizedBox(height: FrostGap.section),
-                  Padding(
-                    padding: inset,
-                    child: _Versions(dubbing: dubbing, line: line),
-                  ),
-                ],
                 const SizedBox(height: FrostGap.section),
                 Padding(
                   padding: inset,
@@ -112,6 +100,11 @@ class SegmentDetails extends ConsumerWidget {
                       form: library.forms[line.engine],
                     ),
                   ),
+                ),
+                const SizedBox(height: FrostGap.section),
+                Padding(
+                  padding: inset,
+                  child: _Versions(dubbing: dubbing, line: line),
                 ),
               ],
             ),
@@ -397,7 +390,8 @@ class _Player extends ConsumerWidget {
     final icons = FrostIconSet.of(context);
     final index = dubbing.activeIndex;
     final ready = dubbing.readyClip(index);
-    final shown = ready ?? line.take!.path;
+    final take = line.take;
+    final shown = ready ?? take?.path;
     final playback = ref.watch(playbackProvider);
     final active = ready != null && playback.path == ready;
     final playing = active && playback.playing;
@@ -412,7 +406,9 @@ class _Player extends ConsumerWidget {
               label: label,
               tooltip: _hint(context, label, listenKey),
               selected: playing,
-              onPressed: () => playSegment(ref, dubbing, index),
+              onPressed: take == null
+                  ? null
+                  : () => playSegment(ref, dubbing, index),
             ),
             const SizedBox(width: FrostGap.group),
             Expanded(
@@ -422,16 +418,23 @@ class _Player extends ConsumerWidget {
                 active: active,
               ),
             ),
-            const SizedBox(width: FrostGap.group),
-            FrostText(
-              seconds(
-                active && playback.duration > Duration.zero
-                    ? playback.duration.inMilliseconds / 1000
-                    : line.take!.duration,
-              ),
-              role: FrostTextRole.footnote,
-              tone: FrostTextTone.secondary,
-              tabular: true,
+            const SizedBox(width: FrostGap.related),
+            SizedBox(
+              width: 52 * textScale(context),
+              child: take == null
+                  ? null
+                  : FrostText(
+                      seconds(
+                        active && playback.duration > Duration.zero
+                            ? playback.duration.inMilliseconds / 1000
+                            : take.duration,
+                      ),
+                      role: FrostTextRole.footnote,
+                      tone: FrostTextTone.secondary,
+                      tabular: true,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                    ),
             ),
           ],
         ),
@@ -464,7 +467,8 @@ class _Player extends ConsumerWidget {
   }
 }
 
-/// Lines that only appear when there is something to say.
+/// What to know about the segment: its place on the track, then anything that
+/// needs attention. Both keep their room when there is nothing to say.
 class _Facts extends StatelessWidget {
   const _Facts({required this.dubbing, required this.line});
 
@@ -482,6 +486,21 @@ class _Facts extends StatelessWidget {
     final seams = script.seams(i);
     final used = meta?['context_used'];
     final doubt = line.done && script.review(i) ? doubts(dubbing, i) : null;
+    final place = [
+      if (offsets.length == i + 2)
+        l.onTrack(
+          from: clock(offsets[i] / rate),
+          to: clock(offsets[i + 1] / rate),
+        ),
+      if (used != null)
+        switch (used) {
+          'codes' => l.codesUsed,
+          'audio' => l.audioUsed,
+          'reset' => l.scopeReset,
+          _ => l.noPrior,
+        },
+      if (used != null && meta?['_codec'] == null) l.noCarry,
+    ].join(' · ');
     final facts = <(String, FrostTextTone)>[
       if (line.locked) (l.lockedNote, FrostTextTone.secondary),
       if (line.failure case final failure?) (failure, FrostTextTone.negative),
@@ -502,34 +521,30 @@ class _Facts extends StatelessWidget {
           l.checkSeam(places: seams.join(t.common.listSeparator)),
           FrostTextTone.caution,
         ),
-      if (offsets.length == i + 2)
-        (
-          l.onTrack(
-            from: clock(offsets[i] / rate),
-            to: clock(offsets[i + 1] / rate),
-          ),
-          FrostTextTone.secondary,
-        ),
-      if (used != null)
-        (
-          [
-            switch (used) {
-              'codes' => l.codesUsed,
-              'audio' => l.audioUsed,
-              'reset' => l.scopeReset,
-              _ => l.noPrior,
-            },
-            if (meta?['_codec'] == null) l.noCarry,
-          ].join(' · '),
-          FrostTextTone.secondary,
-        ),
     ];
-    if (facts.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(bottom: FrostGap.panelInset),
+      padding: const EdgeInsets.only(bottom: FrostGap.group),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (final (text, tone) in facts) Note(text, tone: tone)],
+        children: [
+          FixedLines(
+            1,
+            child: place.isEmpty
+                ? null
+                : FrostTooltip(message: place, child: FigureText(place)),
+          ),
+          FixedLines(
+            2,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (text, tone) in facts) Note(text, tone: tone),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -551,7 +566,8 @@ class _Captions extends StatelessWidget {
     final l = t.production;
     final tokens = FrostThemeTokens.of(context);
     final enabled = !line.locked && !dubbing.busy;
-    final cuts = draft.fields.length > 1 && draft.matchesRecording;
+    final several = draft.fields.length > 1;
+    final cuts = several && draft.matchesRecording;
     final unset = draft.fields
         .take(draft.fields.length - 1)
         .every((field) => field.cut == null);
@@ -559,7 +575,24 @@ class _Captions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PartTitle(l.script, note: cuts ? l.captionsCutHint : l.captionsHint),
+        PartTitle(
+          l.script,
+          note: several ? l.captionsCutHint : l.captionsHint,
+          trailing: several
+              ? FrostButton(
+                  icon: FrostIconSet.of(context).check,
+                  label: l.useCuts,
+                  size: FrostControlSize.small,
+                  onPressed: !enabled || !cuts || !unset || suggested.isEmpty
+                      ? null
+                      : () {
+                          for (final (i, cut) in suggested.indexed) {
+                            draft.setCut(draft.fields[i], cut);
+                          }
+                        },
+                )
+              : null,
+        ),
         const SizedBox(height: FrostGap.related),
         DecoratedBox(
           decoration: BoxDecoration(
@@ -583,13 +616,14 @@ class _Captions extends StatelessWidget {
                       enabled: enabled,
                       maxLines: 12,
                     ),
-                    if (cuts && i < draft.fields.length - 1)
+                    if (i < draft.fields.length - 1)
                       _Cut(
                         line: line,
                         draft: draft,
                         field: field,
                         index: i,
-                        enabled: enabled,
+                        available: cuts,
+                        enabled: enabled && cuts,
                       ),
                   ],
                 ],
@@ -597,38 +631,25 @@ class _Captions extends StatelessWidget {
             ),
           ),
         ),
-        if (cuts && unset) ...[
-          const SizedBox(height: FrostGap.related),
-          if (suggested.isEmpty)
-            Note(l.estimatedCuts)
-          else
-            Row(
-              children: [
-                Expanded(
-                  child: Note(
-                    (jsonObject(line.take!.meta['alignment'])['safe'] == true
-                        ? l.suggestedCuts
-                        : l.suggestedCutsUnsure)(
-                      times: suggested
-                          .map((cut) => seconds(cut, 2))
-                          .join(t.common.listSeparator),
-                    ),
+        if (several) ...[
+          const SizedBox(height: FrostGap.inline),
+          FixedLines(
+            2,
+            child: !cuts || !unset
+                ? null
+                : Note(
+                    suggested.isEmpty
+                        ? l.estimatedCuts
+                        : (jsonObject(line.take!.meta['alignment'])['safe'] ==
+                                  true
+                              ? l.suggestedCuts
+                              : l.suggestedCutsUnsure)(
+                            times: suggested
+                                .map((cut) => seconds(cut, 2))
+                                .join(t.common.listSeparator),
+                          ),
                   ),
-                ),
-                FrostButton(
-                  icon: FrostIconSet.of(context).check,
-                  label: l.useCuts,
-                  size: FrostControlSize.small,
-                  onPressed: !enabled
-                      ? null
-                      : () {
-                          for (final (i, cut) in suggested.indexed) {
-                            draft.setCut(draft.fields[i], cut);
-                          }
-                        },
-                ),
-              ],
-            ),
+          ),
         ],
       ],
     );
@@ -642,6 +663,7 @@ class _Cut extends StatelessWidget {
     required this.draft,
     required this.field,
     required this.index,
+    required this.available,
     required this.enabled,
   });
 
@@ -649,6 +671,9 @@ class _Cut extends StatelessWidget {
   final SegmentDraft draft;
   final CaptionField field;
   final int index;
+
+  /// Whether times of the recording belong to the text as it is now.
+  final bool available;
   final bool enabled;
 
   static const _step = .05;
@@ -677,12 +702,52 @@ class _Cut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = t.production;
-    final cut = field.cut;
+    final cut = available ? field.cut : null;
     final rule = FrostThemeTokens.of(context).line;
-    Widget set(Widget Function(VoidCallback toggle) trigger) => FrostPopover(
+    Widget unset(VoidCallback? onPressed) => FrostButton.plain(
+      label: l.setCut,
+      size: FrostControlSize.small,
+      onPressed: onPressed,
+    );
+    Widget at(double? cut, VoidCallback? toggle) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (cut == null)
+          FrostButton(
+            icon: FrostIconSet.of(context).play,
+            label: seconds(0, 2),
+            size: FrostControlSize.small,
+            onPressed: null,
+          )
+        else
+          MomentButton(_clip(cut), label: seconds(cut, 2)),
+        FrostButton.icon(
+          icon: FrostIconSet.of(context).edit,
+          label: l.cutAt,
+          size: FrostControlSize.small,
+          onPressed: toggle,
+        ),
+      ],
+    );
+    final trigger = FrostPopover(
       title: l.cutAt,
       maxWidth: 280 * textScale(context),
-      builder: (context, focus, toggle) => trigger(toggle),
+      builder: (context, focus, toggle) => Steady(
+        reserve: [unset(null), at(null, null)],
+        child: cut != null
+            ? at(cut, enabled ? toggle : null)
+            : unset(
+                enabled
+                    ? () {
+                        draft.setCut(
+                          field,
+                          double.parse(_guess.toStringAsFixed(2)),
+                        );
+                        toggle();
+                      }
+                    : null,
+              ),
+      ),
       contentBuilder: (context, close) => ListenableBuilder(
         listenable: draft,
         builder: (context, _) {
@@ -728,33 +793,7 @@ class _Cut extends StatelessWidget {
         const SizedBox(width: FrostGap.related),
         SizedBox(width: 16, child: _Rule(rule)),
         const SizedBox(width: FrostGap.related),
-        if (cut == null)
-          set(
-            (toggle) => FrostButton.plain(
-              label: l.setCut,
-              size: FrostControlSize.small,
-              onPressed: enabled
-                  ? () {
-                      draft.setCut(
-                        field,
-                        double.parse(_guess.toStringAsFixed(2)),
-                      );
-                      toggle();
-                    }
-                  : null,
-            ),
-          )
-        else ...[
-          MomentButton(_clip(cut), label: seconds(cut, 2)),
-          set(
-            (toggle) => FrostButton.icon(
-              icon: FrostIconSet.of(context).edit,
-              label: l.cutAt,
-              size: FrostControlSize.small,
-              onPressed: enabled ? toggle : null,
-            ),
-          ),
-        ],
+        trigger,
         const SizedBox(width: FrostGap.related),
         Expanded(child: _Rule(rule)),
         const SizedBox(width: FrostGap.related),
@@ -793,12 +832,37 @@ class _Versions extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = t.production;
     final tokens = FrostThemeTokens.of(context);
+    final inUse = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: FrostGap.related),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FrostIcon(
+            FrostIconSet.of(context).check,
+            size: 16,
+            color: tokens.accentInk,
+          ),
+          const SizedBox(width: FrostGap.inline),
+          Note(l.inUse),
+        ],
+      ),
+    );
+    Widget use(VoidCallback? onPressed) => FrostButton.plain(
+      label: l.useVersion,
+      size: FrostControlSize.compact,
+      onPressed: onPressed,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PartTitle(l.versions, note: l.versionsHint(n: line.takes.length)),
+        PartTitle(
+          l.versions,
+          note: line.takes.isEmpty
+              ? l.stateMissing
+              : l.versionsHint(n: line.takes.length),
+        ),
         const SizedBox(height: FrostGap.related),
-        for (final (i, take) in line.takes.indexed.toList().reversed)
+        for (final (i, take) in line.takes.indexed)
           DecoratedBox(
             decoration: BoxDecoration(
               color: i == line.chosen ? tokens.selectionFill : null,
@@ -823,7 +887,6 @@ class _Versions extends StatelessWidget {
                             weight: FrostTextWeight.semibold,
                           ),
                           Note(seconds(take.duration)),
-                          if (i == line.chosen) Note(l.inUse),
                           if (take.meta['context_used'] == 'codes')
                             Note(l.codesUsed),
                           if (take.meta['context_used'] == 'audio')
@@ -832,28 +895,25 @@ class _Versions extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (i == line.chosen)
-                    Padding(
-                      padding: const EdgeInsets.only(right: FrostGap.group),
-                      child: FrostIcon(
-                        FrostIconSet.of(context).check,
-                        size: 16,
-                        color: tokens.accentInk,
-                      ),
-                    )
-                  else
-                    FrostButton.plain(
-                      label: l.useVersion,
-                      size: FrostControlSize.compact,
-                      onPressed: line.locked || dubbing.busy
-                          ? null
-                          : () async {
-                              if (!await settleEdits(context, dubbing)) return;
-                              await attempt(
-                                () => dubbing.change(() => line.restore(i)),
-                              );
-                            },
-                    ),
+                  Steady(
+                    alignment: AlignmentDirectional.centerEnd,
+                    reserve: [inUse, use(null)],
+                    child: i == line.chosen
+                        ? inUse
+                        : use(
+                            line.locked || dubbing.busy
+                                ? null
+                                : () async {
+                                    if (!await settleEdits(context, dubbing)) {
+                                      return;
+                                    }
+                                    await attempt(
+                                      () =>
+                                          dubbing.change(() => line.restore(i)),
+                                    );
+                                  },
+                          ),
+                  ),
                 ],
               ),
             ),
@@ -885,31 +945,80 @@ class _Timing extends StatelessWidget {
     final last = identical(line, dubbing.lines.last);
     final enabled = !line.locked && !dubbing.busy;
     final speed = _value('speed').toStringAsFixed(2);
-    if (!dubbing.timingOpen) {
-      return FrostClickSurface(
-        onPressed: () => dubbing.update(() => dubbing.timingOpen = true),
-        shape: FrostClickShape.rounded(
-          FrostRadius.borderRadius(FrostRadius.sm),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: PartTitle(
-                l.timing,
-                note: last
-                    ? l.timingSummaryLast(speed: speed)
-                    : l.timingSummary(
-                        speed: speed,
-                        pause: _value('pause').toStringAsFixed(2),
-                      ),
+    final open = dubbing.timingOpen;
+    Widget restore() => FrostButton.quiet(
+      label: t.common.restoreDefault,
+      size: FrostControlSize.small,
+      onPressed: enabled && trimEffects(draft.effects).isNotEmpty
+          ? draft.clearEffects
+          : null,
+    );
+    // Opening it leaves the heading where it is; the settings follow below.
+    final header = LayoutBuilder(
+      builder: (context, space) => Row(
+        children: [
+          Expanded(
+            child: FrostClickSurface(
+              onPressed: () => dubbing.update(() => dubbing.timingOpen = !open),
+              shape: FrostClickShape.rounded(
+                FrostRadius.borderRadius(FrostRadius.sm),
+              ),
+              child: Row(
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: space.maxWidth * .55),
+                    child: FrostText(
+                      l.timing,
+                      role: FrostTextRole.callout,
+                      weight: FrostTextWeight.semibold,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: FrostGap.inline),
+                  FrostIcon(
+                    open
+                        ? FrostIconSet.of(context).chevronDown
+                        : FrostIconSet.of(context).chevronRight,
+                    size: 16,
+                  ),
+                  const SizedBox(width: FrostGap.related),
+                  Expanded(
+                    child: open
+                        ? const SizedBox.shrink()
+                        : FigureText(
+                            last
+                                ? l.timingSummaryLast(speed: speed)
+                                : l.timingSummary(
+                                    speed: speed,
+                                    pause: _value('pause').toStringAsFixed(2),
+                                  ),
+                          ),
+                  ),
+                ],
               ),
             ),
-            FrostIcon(FrostIconSet.of(context).chevronRight, size: 16),
-            const SizedBox(width: FrostGap.related),
-          ],
-        ),
-      );
-    }
+          ),
+          // Closed, the button keeps its height but takes no width.
+          if (open)
+            restore()
+          else
+            ClipRect(
+              child: Align(
+                widthFactor: 0,
+                child: Visibility(
+                  visible: false,
+                  maintainState: true,
+                  maintainAnimation: true,
+                  maintainSize: true,
+                  child: restore(),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (!open) return header;
     Widget number(
       String key,
       String label,
@@ -972,39 +1081,7 @@ class _Timing extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: FrostClickSurface(
-                onPressed: () =>
-                    dubbing.update(() => dubbing.timingOpen = false),
-                shape: FrostClickShape.rounded(
-                  FrostRadius.borderRadius(FrostRadius.sm),
-                ),
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: FrostText(
-                        l.timing,
-                        role: FrostTextRole.callout,
-                        weight: FrostTextWeight.semibold,
-                      ),
-                    ),
-                    const SizedBox(width: FrostGap.inline),
-                    FrostIcon(FrostIconSet.of(context).chevronDown, size: 16),
-                  ],
-                ),
-              ),
-            ),
-            FrostButton.quiet(
-              label: t.common.restoreDefault,
-              size: FrostControlSize.small,
-              onPressed: enabled && trimEffects(draft.effects).isNotEmpty
-                  ? draft.clearEffects
-                  : null,
-            ),
-          ],
-        ),
+        header,
         const SizedBox(height: FrostGap.related),
         LayoutBuilder(
           builder: (context, box) {
@@ -1023,10 +1100,11 @@ class _Timing extends StatelessWidget {
         ),
         toggle('lockGaps', l.lockGaps, l.lockGapsHint),
         toggle('normalize', l.normalize),
-        if (line.done && !draft.textChanged) ...[
-          const SizedBox(height: FrostGap.related),
-          _result(last),
-        ],
+        const SizedBox(height: FrostGap.related),
+        FixedLines(
+          2,
+          child: line.done && !draft.textChanged ? _result(last) : null,
+        ),
         if (native.isNotEmpty) ...[
           const SizedBox(height: FrostGap.related),
           Note(l.nativeTiming(values: native.join(t.common.listSeparator))),
@@ -1098,6 +1176,11 @@ class _Footer extends StatelessWidget {
           FrostButton.tinted(
             icon: AppIcons.generate,
             label: redo,
+            labelWidget: SteadyLabel(
+              redo,
+              others: [l.generateOne, l.redo],
+              alignment: AlignmentDirectional.centerStart,
+            ),
             tooltip: _hint(context, redo, redoKey),
             size: FrostControlSize.compact,
             onPressed: enabled

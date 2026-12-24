@@ -79,7 +79,16 @@ class ResultDetails extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FrostSelectionArea(child: FrostKeyValueList(entries: rows)),
+        FrostSelectionArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FrostText(entry.text, content: true),
+              const SizedBox(height: FrostGap.related),
+              FrostKeyValueList(entries: rows),
+            ],
+          ),
+        ),
         const SizedBox(height: FrostGap.related),
         Align(
           alignment: AlignmentDirectional.centerStart,

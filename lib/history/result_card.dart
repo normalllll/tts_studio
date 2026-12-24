@@ -8,6 +8,7 @@ import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/history/reference.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/shared/problem.dart' show errorText;
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
 import 'package:tts_studio/ui/custom/waveform.dart';
 
@@ -79,6 +80,131 @@ Map<String, String> get historySources => {
   'gateway': 'API',
 };
 
+/// The surface and rows of a result, the same size for every result.
+class _CardFrame extends StatelessWidget {
+  const _CardFrame({
+    required this.sound,
+    required this.text,
+    required this.about,
+    this.badges = const [],
+    this.actions = const [],
+    this.details,
+  });
+
+  final Widget sound;
+  final String text;
+  final Widget about;
+  final List<Widget> badges, actions;
+  final Widget? details;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget lines(String text) => FrostText(
+      text,
+      content: true,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
+    return FrostSurface(
+      role: FrostSurfaceRole.module,
+      edge: FrostSurfaceEdge.none,
+      elevated: false,
+      borderRadius: FrostRadius.borderRadius(FrostRadius.xl),
+      child: Padding(
+        padding: const EdgeInsets.all(FrostGap.panelInset),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            sound,
+            const SizedBox(height: FrostGap.group),
+            Steady(
+              alignment: AlignmentDirectional.topStart,
+              reserve: [lines('\n')],
+              child: lines(text),
+            ),
+            const SizedBox(height: FrostGap.related),
+            // What does not fit is in the details; the actions keep their
+            // place at the end.
+            Row(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, space) => Row(
+                      children: [
+                        for (final badge in badges) ...[
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: space.maxWidth * .75 / badges.length,
+                            ),
+                            child: badge,
+                          ),
+                          const SizedBox(width: FrostGap.related),
+                        ],
+                        Flexible(child: about),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: FrostGap.related),
+                ...actions,
+              ],
+            ),
+            ?details,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The place of a result that is being generated, or could not be.
+class PendingResultCard extends StatelessWidget {
+  const PendingResultCard({
+    required this.text,
+    required this.failed,
+    super.key,
+  });
+
+  final String text;
+  final bool failed;
+
+  @override
+  Widget build(BuildContext context) {
+    final icons = FrostIconSet.of(context);
+    return _CardFrame(
+      sound: Row(
+        children: [
+          FrostButton.iconFilled(
+            icon: icons.play,
+            label: t.common.play,
+            onPressed: null,
+          ),
+          const SizedBox(width: FrostGap.group),
+          const Expanded(child: SizedBox(height: Waveform.height)),
+        ],
+      ),
+      text: text,
+      about: FigureText(
+        failed ? t.synthesis.generationFailed : t.synthesis.generating,
+        tone: failed ? FrostTextTone.negative : FrostTextTone.tertiary,
+      ),
+      actions: [
+        for (final (icon, label) in [
+          (AppIcons.openFolder, t.history.openFolder),
+          (icons.delete, t.common.delete),
+          (icons.more, t.common.more),
+        ])
+          FrostButton.icon(
+            icon: icon,
+            label: label,
+            size: FrostControlSize.compact,
+            onPressed: null,
+          ),
+      ],
+    );
+  }
+}
+
 /// One generated clip: play and seek, its text, where it came from, and the
 /// actions on it. How it was made expands below.
 class ResultCard extends ConsumerStatefulWidget {
@@ -129,150 +255,108 @@ class _ResultCardState extends ConsumerState<ResultCard> {
         ? null
         : historySources[entry.source] ?? entry.source;
 
-    return FrostSurface(
-      role: FrostSurfaceRole.module,
-      edge: FrostSurfaceEdge.none,
-      elevated: false,
-      borderRadius: FrostRadius.borderRadius(FrostRadius.xl),
-      child: Padding(
-        padding: const EdgeInsets.all(FrostGap.panelInset),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                FrostButton.iconFilled(
-                  icon: playing ? icons.pause : icons.play,
-                  label: playing ? t.common.pause : t.common.play,
-                  selected: playing,
-                  onPressed: () => ref
-                      .read(playbackProvider.notifier)
-                      .toggle(entry.audioPath),
-                ),
-                const SizedBox(width: FrostGap.group),
-                Expanded(
-                  child: Waveform(
-                    path: entry.audioPath,
-                    progress: playback.progress,
-                    active: active,
-                  ),
-                ),
-                const SizedBox(width: FrostGap.group),
-                _PlaybackTime(
-                  position: active && playback.position > Duration.zero
-                      ? playback.position.inMilliseconds / 1000
-                      : null,
-                  total: entry.durationSecs,
-                ),
-              ],
+    return _CardFrame(
+      sound: Row(
+        children: [
+          FrostButton.iconFilled(
+            icon: playing ? icons.pause : icons.play,
+            label: playing ? t.common.pause : t.common.play,
+            selected: playing,
+            onPressed: () =>
+                ref.read(playbackProvider.notifier).toggle(entry.audioPath),
+          ),
+          const SizedBox(width: FrostGap.group),
+          Expanded(
+            child: Waveform(
+              path: entry.audioPath,
+              progress: playback.progress,
+              active: active,
             ),
-            const SizedBox(height: FrostGap.group),
-            FrostText(
-              entry.text,
-              content: true,
-              maxLines: _expanded ? null : 2,
-              overflow: _expanded ? null : TextOverflow.ellipsis,
-            ),
-            if (warning is String && warning.isNotEmpty) ...[
-              const SizedBox(height: FrostGap.inline),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FrostIcon(
-                    AppIcons.warning,
-                    size: FrostControlSize.small.iconSize,
-                    color: FrostThemeTokens.of(context).cautionInk,
-                  ),
-                  const SizedBox(width: FrostGap.inline),
-                  Expanded(
-                    child: FrostText(
-                      t.history.warning,
-                      role: FrostTextRole.footnote,
-                      tone: FrostTextTone.caution,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: FrostGap.related),
-            Row(
-              children: [
-                // Badges and metadata wrap under each other in a narrow
-                // card; the actions keep their place at the end.
-                Expanded(
-                  child: FrostWrap(
-                    children: [
-                      FrostBadge(label: entry.engineName),
-                      if (source != null)
-                        FrostBadge(label: source, tone: FrostBadgeTone.accent),
-                      FrostText(
-                        [
-                          formatTime(entry.createdMs),
-                          t.history.elapsed(
-                            seconds: entry.elapsedSecs.toStringAsFixed(1),
-                          ),
-                          if (seed != null) t.history.seed(seed: seed),
-                          if (summary is String && summary.isNotEmpty) summary,
-                        ].join(' · '),
-                        role: FrostTextRole.footnote,
-                        tone: FrostTextTone.tertiary,
-                        tabular: true,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: FrostGap.related),
-                if (widget.onReuse case final onReuse?)
-                  FrostButton.plain(
-                    icon: AppIcons.reuse,
-                    label: t.history.reuse,
-                    size: FrostControlSize.compact,
-                    onPressed: onReuse,
-                  ),
-                FrostButton.icon(
-                  icon: AppIcons.openFolder,
-                  label: t.history.openFolder,
-                  size: FrostControlSize.compact,
-                  onPressed: () => revealInExplorer(entry.audioPath),
-                ),
-                FrostButton.icon(
-                  icon: icons.delete,
-                  label: t.common.delete,
-                  role: FrostButtonRole.destructive,
-                  size: FrostControlSize.compact,
-                  onPressed: () => _delete(active),
-                ),
-                FrostMenuAnchor(
-                  entries: [
-                    FrostMenuAction(
-                      _expanded ? t.history.hideDetails : t.history.details,
-                      leading: FrostGlyph.icon(icons.info),
-                      onSelected: () => setState(() => _expanded = !_expanded),
-                    ),
-                    FrostMenuAction(
-                      t.history.saveRecording,
-                      leading: FrostGlyph.icon(AppIcons.saveRecording),
-                      onSelected: () => saveReference(context, ref, entry),
-                    ),
-                  ],
-                  builder: (context, focus, toggle) => FrostButton.icon(
-                    icon: icons.more,
-                    label: t.common.more,
-                    size: FrostControlSize.compact,
-                    onPressed: toggle,
-                  ),
-                ),
-              ],
-            ),
-            if (_expanded) ...[
-              const SizedBox(height: FrostGap.group),
-              ResultDetails(entry: entry),
-            ],
-          ],
-        ),
+          ),
+          const SizedBox(width: FrostGap.group),
+          _PlaybackTime(
+            position: active && playback.position > Duration.zero
+                ? playback.position.inMilliseconds / 1000
+                : null,
+            total: entry.durationSecs,
+          ),
+        ],
       ),
+      text: entry.text,
+      badges: [
+        FrostBadge(label: entry.engineName),
+        if (source != null)
+          FrostBadge(label: source, tone: FrostBadgeTone.accent),
+        if (warning is String && warning.isNotEmpty)
+          FrostTooltip(
+            message: t.history.warning,
+            child: FrostBadge(
+              label: t.history.warningShort,
+              tone: FrostBadgeTone.caution,
+            ),
+          ),
+      ],
+      about: FrostText(
+        [
+          formatTime(entry.createdMs),
+          t.history.elapsed(seconds: entry.elapsedSecs.toStringAsFixed(1)),
+          if (seed != null) t.history.seed(seed: seed),
+          if (summary is String && summary.isNotEmpty) summary,
+        ].join(' · '),
+        role: FrostTextRole.footnote,
+        tone: FrostTextTone.tertiary,
+        tabular: true,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: [
+        if (widget.onReuse case final onReuse?)
+          FrostButton.plain(
+            icon: AppIcons.reuse,
+            label: t.history.reuse,
+            size: FrostControlSize.compact,
+            onPressed: onReuse,
+          ),
+        FrostButton.icon(
+          icon: AppIcons.openFolder,
+          label: t.history.openFolder,
+          size: FrostControlSize.compact,
+          onPressed: () => revealInExplorer(entry.audioPath),
+        ),
+        FrostButton.icon(
+          icon: icons.delete,
+          label: t.common.delete,
+          role: FrostButtonRole.destructive,
+          size: FrostControlSize.compact,
+          onPressed: () => _delete(active),
+        ),
+        FrostMenuAnchor(
+          entries: [
+            FrostMenuAction(
+              _expanded ? t.history.hideDetails : t.history.details,
+              leading: FrostGlyph.icon(icons.info),
+              onSelected: () => setState(() => _expanded = !_expanded),
+            ),
+            FrostMenuAction(
+              t.history.saveRecording,
+              leading: FrostGlyph.icon(AppIcons.saveRecording),
+              onSelected: () => saveReference(context, ref, entry),
+            ),
+          ],
+          builder: (context, focus, toggle) => FrostButton.icon(
+            icon: icons.more,
+            label: t.common.more,
+            size: FrostControlSize.compact,
+            onPressed: toggle,
+          ),
+        ),
+      ],
+      details: _expanded
+          ? Padding(
+              padding: const EdgeInsets.only(top: FrostGap.group),
+              child: ResultDetails(entry: entry),
+            )
+          : null,
     );
   }
 }

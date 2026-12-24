@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frost_ui/frost_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:tts_studio/app/explorer.dart';
 import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/app/links.dart';
@@ -12,7 +13,9 @@ import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/problem.dart';
 import 'package:tts_studio/engines/start.dart';
 import 'package:tts_studio/engines/status.dart';
+import 'package:tts_studio/guide/cards.dart';
 import 'package:tts_studio/guide/logic.dart';
+import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/drop.dart';
 import 'package:tts_studio/library/import_dialog.dart';
@@ -20,9 +23,8 @@ import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/models/page.dart';
 import 'package:tts_studio/models/tile.dart';
-import 'package:tts_studio/params/param_form.dart' show AudioPreviewButton;
 import 'package:tts_studio/shared/problem.dart';
-import 'package:tts_studio/shared/section_card.dart';
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/models.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
@@ -31,10 +33,12 @@ import 'package:tts_studio/synthesis/logic.dart';
 import 'package:tts_studio/training/import_dialog.dart';
 import 'package:tts_studio/training/voice.dart' show baseModelName;
 import 'package:tts_studio/ui/custom/setup_steps.dart';
+import 'package:tts_studio/ui/custom/waveform.dart';
 
 /// The way to the first spoken sentence, in three steps: a base model, a LoRA
-/// model or reference audio, and listening. A step is done when what it needs is on the disk; it then
-/// folds to one line and the next one opens.
+/// model or reference audio, and listening. The steps, the title and the
+/// buttons keep their places; the current step shows between them. A step is
+/// done when what it needs is on the disk.
 class GuideView extends ConsumerStatefulWidget {
   const GuideView({super.key});
 
@@ -43,43 +47,28 @@ class GuideView extends ConsumerStatefulWidget {
 }
 
 class _GuideViewState extends ConsumerState<GuideView> {
-  final _scroll = ScrollController();
-  final _keys = [GlobalKey(), GlobalKey(), GlobalKey()];
+  /// The step on screen, null until it is known where the user left off.
+  /// Only the user changes it after that.
+  int? _step;
 
-  /// The step the user went back to; null follows the progress.
-  int? _opened;
-  var _heard = false;
+  late final _text = TextEditingController(text: _sample());
+
+  /// The sentence filled in last; an edited one is left alone.
+  late String _filled = _text.text;
+  var _working = false;
+  String? _error;
+
+  /// The failure when it is a known one, which offers ways out.
+  Problem? _problem;
+  String? _result;
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _text.dispose();
     super.dispose();
   }
 
-  void _open(int? step) => setState(() => _opened = step);
-
-  /// Brings [step] to the top once it is laid out.
-  void _show(int step) => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!mounted) return;
-    if (step == 0) {
-      _scroll.jumpTo(0);
-    } else {
-      _showEnd(step);
-    }
-  });
-
-  /// Brings the end of [step], which holds its next button, into view.
-  void _showEnd(int step) {
-    final target = _keys[step].currentContext;
-    if (target == null || !target.mounted) return;
-    Scrollable.ensureVisible(
-      target,
-      duration: const Duration(milliseconds: 200),
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-    );
-  }
-
-  static int _current(GuideProgress progress) => progress.model == null
+  static int _next(GuideProgress progress) => progress.model == null
       ? 0
       : progress.voiceDone
       ? 2
@@ -94,55 +83,148 @@ class _GuideViewState extends ConsumerState<GuideView> {
     guide.chooseReference(recording.id);
   }
 
+  String _sample() {
+    final language = speaksOnlyJapanese(ref.read(guideProvider).base ?? '')
+        ? 'ja'
+        : ref.read(guideProgressProvider).reference?.language ??
+              LocaleSettings.currentLocale.languageCode;
+    return switch (language) {
+      'zh' => t.guide.sampleZh,
+      'ja' => t.guide.sampleJa,
+      _ => t.guide.sampleEn,
+    };
+  }
+
+  Future<void> _listen() async {
+    final progress = ref.read(guideProgressProvider);
+    final model = progress.model!;
+    final id = model.engine.engineId;
+    final voices = [
+      ?progress.voice,
+      if (progress.needsReference) ?progress.reference,
+    ];
+    setState(() {
+      _working = true;
+      _error = null;
+      _problem = null;
+      _result = null;
+    });
+    try {
+      if (model.path case final path?) {
+        await ref
+            .read(engineModelsProvider.notifier)
+            .use(id, model.engine.setting, path);
+      }
+      if (!mounted) return;
+      if (!isRunning(ref.read(engineStatesProvider)[id]) &&
+          !await confirmEngineStart(context, id)) {
+        return;
+      }
+      if (!mounted) return;
+      final generation = ref.read(generationProvider.notifier);
+      final description = await generation.load(id);
+      if (!mounted) return;
+      String? result;
+      if (description != null) {
+        final draft = ref.read(draftProvider.notifier);
+        draft
+          ..selectEngine(id)
+          ..setText(_text.text)
+          ..replaceParams(
+            id,
+            voiceParams(
+              description.params,
+              ref.read(draftProvider).paramsFor(id),
+              voices,
+            ),
+          );
+        result = (await generation.run())?.audioPath;
+        if (!mounted) return;
+      }
+      setState(() {
+        _result = result;
+        if (ref.read(generationProvider) case GenerationFailed(
+          :final message,
+          :final problem,
+        )) {
+          _error = message;
+          _problem = problem;
+          generation.dismiss();
+        }
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = errorText(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final guide = ref.watch(guideProvider);
     final progress = ref.watch(guideProgressProvider);
     final tutorial = tutorialFrom(ref.watch(tutorialsProvider));
-    ref.listen(guideProgressProvider, (before, after) {
-      // Finishing a step moves on, also from one the user had opened.
-      if (before == null || _current(before) == _current(after)) return;
-      _open(null);
-      _show(_current(after));
-    });
-    ref.listen(guideProvider.select((guide) => guide.base), (_, base) {
-      if (base == null || ref.read(guideProgressProvider).model != null) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _showEnd(0);
-      });
-    });
-    final next = _current(progress);
+    // Another choice makes the result one of something else.
+    ref.listen(
+      guideProvider.select(
+        (guide) => (guide.base, guide.voice, guide.reference),
+      ),
+      (_, _) => setState(() {
+        final sample = _sample();
+        if (_text.text == _filled) _text.text = _filled = sample;
+        _error = _problem = _result = null;
+      }),
+    );
+    final known = [
+      ref.watch(modelsProvider),
+      ref.watch(engineModelsProvider),
+      ref.watch(installedEnginesProvider),
+      ref.watch(assetLibraryContentProvider),
+    ].every((value) => value.hasValue || value.hasError);
+    final next = _next(progress);
+    if (known) _step ??= next;
+    final step = _step;
     final skip = ref.read(guideProvider.notifier).close;
-    final current = _opened ?? next;
-    final voice = progress.voice?.name, recording = progress.reference?.name;
+    final recording = progress.needsReference ? progress.reference?.name : null;
     final steps = [
-      (
-        t.guide.stepModel,
-        progress.model != null,
-        guide.base == null
-            ? null
-            : t.guide.stepDone(
-                step: t.guide.stepModel,
-                value: baseModelName(guide.base!),
-              ),
+      SetupStep(
+        label: t.guide.stepModel,
+        done: progress.model != null,
+        value: guide.base == null ? null : baseModelName(guide.base!),
+        values: [for (final base in baseModels()) base.name],
       ),
-      (
-        t.guide.stepVoice,
-        progress.voiceDone,
-        voice == null
-            ? t.guide.stepDone(step: t.guide.reference, value: recording ?? '')
-            : t.guide.stepDone(
-                step: assetKindName(progress.voice!),
-                value: progress.needsReference
-                    ? t.guide.voiceAndRecording(
-                        voice: voice,
-                        recording: recording ?? '',
-                      )
-                    : voice,
-              ),
+      SetupStep(
+        label: t.guide.stepVoice,
+        done: progress.voiceDone,
+        value: [?progress.voice?.name, ?recording].join(' + '),
       ),
-      (t.guide.stepListen, _heard, null),
+      SetupStep(label: t.guide.stepListen, done: _result != null),
     ];
+    Widget title(int index) => FrostText(
+      '${index + 1}. ${steps[index].label}',
+      role: FrostTextRole.title2,
+    );
+    final (Object?, Widget?) notice = switch ((_problem, _error)) {
+      (final problem?, _) => (
+        problem,
+        EngineProblemBanner(
+          engineId: progress.model!.engine.engineId,
+          problem: problem,
+          onRetry: _working ? null : _listen,
+        ),
+      ),
+      (_, final error?) => (
+        error,
+        FrostInlineBanner(tone: FrostBannerTone.negative, message: error),
+      ),
+      _ => (null, null),
+    };
+    Widget page(List<Widget> children) => SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
     return RecordingDrop(
       destination: Destination.synthesis,
       onImported: _imported,
@@ -169,168 +251,181 @@ class _GuideViewState extends ConsumerState<GuideView> {
             ),
           ],
         ),
-        body: CustomScrollView(
-          controller: _scroll,
-          slivers: [
-            const FrostChromeSpacer(),
-            FrostSliverContentColumn(
-              maxWidth: FrostMetrics.readingMaxWidth,
-              sliver: SliverPadding(
-                padding: const EdgeInsets.only(bottom: FrostGap.section),
-                // Kept whole: a lazy list would drop the running last step when
-                // it scrolls out of view.
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SetupSteps(
-                        steps: [for (final step in steps) (step.$1, step.$2)],
-                        current: current,
-                        onSelected: (index) => index > next
-                            ? null
-                            : () {
-                                _open(index);
-                                _show(index);
-                              },
-                      ),
-                      for (final (index, (label, done, summary))
-                          in steps.indexed) ...[
-                        const SizedBox(height: FrostGap.group),
-                        KeyedSubtree(
-                          key: _keys[index],
-                          child: _Step(
-                            title: '${index + 1}. $label',
-                            summary: done ? summary : null,
-                            open: index == current,
-                            onOpen: index > next ? null : () => _open(index),
-                            // The last step keeps its result while folded.
-                            child: switch (index) {
-                              0 => _ModelStep(
-                                guide: guide,
-                                progress: progress,
-                                onNext: done ? () => _open(null) : null,
-                              ),
-                              1 => _SpeakerStep(
-                                guide: guide,
-                                progress: progress,
-                                onNext: done ? () => _open(null) : null,
-                              ),
-                              _ => _ListenStep(
-                                guide: guide,
-                                progress: progress,
-                                onHeard: (heard) =>
-                                    setState(() => _heard = heard),
-                              ),
-                            },
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One step: its content while it is open, otherwise a line that says what was
-/// chosen, with a button to change it.
-class _Step extends StatelessWidget {
-  const _Step({
-    required this.title,
-    required this.summary,
-    required this.open,
-    required this.onOpen,
-    required this.child,
-  });
-
-  final String title;
-
-  /// What a finished step came to; null while it is not finished.
-  final String? summary;
-  final bool open;
-
-  /// Null while an earlier step is missing.
-  final VoidCallback? onOpen;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (!open)
-        FrostSurface(
-          role: FrostSurfaceRole.module,
-          edge: FrostSurfaceEdge.none,
-          elevated: false,
-          borderRadius: FrostRadius.borderRadius(FrostRadius.xl),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: FrostGap.panelInset,
-              vertical: FrostGap.related,
-            ),
-            child: Row(
+        body: SafeArea(
+          child: FrostContentColumn(
+            maxWidth: FrostMetrics.readingMaxWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (summary != null) ...[
-                  FrostIcon(
-                    FrostIconSet.of(context).check,
-                    size: FrostControlSize.small.iconSize,
-                    color: FrostThemeTokens.of(context).positiveInk,
-                  ),
-                  const SizedBox(width: FrostGap.related),
-                ],
+                SetupSteps(
+                  steps: steps,
+                  current: step ?? 0,
+                  onSelected: (index) => step == null || index > next
+                      ? null
+                      : () => setState(() => _step = index),
+                ),
+                const SizedBox(height: FrostGap.group),
+                Steady(
+                  alignment: AlignmentDirectional.topStart,
+                  reserve: [for (var i = 0; i < steps.length; i++) title(i)],
+                  child: title(step ?? 0),
+                ),
+                const SizedBox(height: FrostGap.group),
+                // Problems lie over the step, never over the buttons.
                 Expanded(
-                  child: FrostText(
-                    summary ?? title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    tone: summary == null
-                        ? FrostTextTone.secondary
-                        : FrostTextTone.primary,
+                  child: NoticeHost(
+                    id: notice.$1,
+                    notice: notice.$2,
+                    child: step == null
+                        ? const SizedBox.shrink()
+                        : IndexedStack(
+                            index: step,
+                            sizing: StackFit.expand,
+                            children: [
+                              page([
+                                _ModelStep(guide: guide, progress: progress),
+                              ]),
+                              page([
+                                _SpeakerStep(guide: guide, progress: progress),
+                              ]),
+                              page([
+                                _ListenStep(
+                                  guide: guide,
+                                  progress: progress,
+                                  text: _text,
+                                  result: _working ? null : _result,
+                                  onChanged: () => setState(() {}),
+                                ),
+                              ]),
+                            ],
+                          ),
                   ),
                 ),
-                if (summary != null)
-                  FrostButton.plain(
-                    label: t.guide.change,
-                    size: FrostControlSize.compact,
-                    onPressed: onOpen,
-                  ),
+                const SizedBox(height: FrostGap.group),
+                _bar(guide, progress, step ?? 0),
+                const SizedBox(height: FrostGap.section),
               ],
             ),
           ),
         ),
-      Visibility(
-        visible: open,
-        maintainState: true,
-        child: SectionCard(title: title, child: child),
       ),
-    ],
-  );
-}
+    );
+  }
 
-/// The button that leaves a finished step the user has opened again.
-class _Next extends StatelessWidget {
-  const _Next({required this.onNext});
-
-  final VoidCallback? onNext;
-
-  @override
-  Widget build(BuildContext context) => onNext == null
-      ? const SizedBox.shrink()
-      : Padding(
-          padding: const EdgeInsets.only(top: FrostGap.group),
-          child: Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: FrostButton.prominent(
-              label: t.guide.next,
-              onPressed: onNext,
+  /// What is missing or going on, and the button that goes on with it; the
+  /// button stays in one place and keeps its size through every step.
+  Widget _bar(GuideState guide, GuideProgress progress, int step) {
+    final generation = ref.watch(generationProvider);
+    final running = _working && generation is GenerationRunning
+        ? generation
+        : null;
+    final result = _working ? null : _result;
+    final ready = progress.model != null && progress.voiceDone;
+    final listen = ready && !_working && _text.text.trim().isNotEmpty
+        ? _listen
+        : null;
+    final done = step == 0 ? progress.model != null : progress.voiceDone;
+    final (String label, VoidCallback? action) = switch (step) {
+      2 when result != null => (
+        t.guide.finish,
+        ref.read(guideProvider.notifier).close,
+      ),
+      2 => (t.guide.listen, listen),
+      _ => (t.guide.next, done ? () => setState(() => _step = step + 1) : null),
+    };
+    final Widget status;
+    if (step == 2 && running != null) {
+      status = FrostTooltip(
+        message: t.guide.listenHint,
+        child: ElapsedText(
+          key: ValueKey(running.startedAt),
+          startedAt: running.startedAt,
+          text: (time) => running.loading == null
+              ? t.synthesis.elapsed(time: time)
+              : t.synthesis.loadingModel(time: time),
+        ),
+      );
+    } else {
+      status = FigureText(switch (step) {
+        0 when guide.base == null => t.guide.chooseModel,
+        0 when !done => t.guide.installModel,
+        1 when !done => t.guide.chooseVoice,
+        2 when progress.model == null => t.guide.needModel,
+        2 when !progress.voiceDone => t.guide.needVoice,
+        2 when result != null => t.guide.success,
+        2 when !_working => t.guide.listenHint,
+        _ => '',
+      }, maxLines: 2);
+    }
+    final cancelling = running?.cancelling ?? false;
+    final again = FrostButton.outlined(
+      label: t.guide.regenerate,
+      onPressed: listen,
+    );
+    Widget cancel(String label) => FrostButton.plain(
+      label: label,
+      onPressed: cancelling || running == null
+          ? null
+          : ref.read(generationProvider.notifier).cancel,
+    );
+    final said = Steady(
+      reserve: const [FigureText('\n', maxLines: 2)],
+      child: status,
+    );
+    final buttons = [
+      Steady(
+        alignment: AlignmentDirectional.centerEnd,
+        reserve: [
+          again,
+          cancel(t.common.cancel),
+          cancel(t.synthesis.cancelling),
+        ],
+        child: step != 2
+            ? null
+            : _working
+            ? cancel(cancelling ? t.synthesis.cancelling : t.common.cancel)
+            : result != null
+            ? again
+            : null,
+      ),
+      const SizedBox(width: FrostGap.related),
+      FrostButton.prominent(
+        key: const ValueKey('guide-next'),
+        label: label,
+        labelWidget: SteadyLabel(
+          label,
+          others: [t.guide.next, t.guide.listen, t.guide.finish],
+        ),
+        state: _working && step == 2
+            ? const FrostActionState.running()
+            : FrostActionState.idle,
+        onPressed: action,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) =>
+          box.maxWidth < MediaQuery.textScalerOf(context).scale(560)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                said,
+                const SizedBox(height: FrostGap.related),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  runSpacing: FrostGap.related,
+                  children: buttons,
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: said),
+                const SizedBox(width: FrostGap.group),
+                ...buttons,
+              ],
             ),
-          ),
-        );
+    );
+  }
 }
 
 /// Lets the user pick LoRA models and continues with the first of them.
@@ -346,15 +441,10 @@ Future<void> _importVoice(
 }
 
 class _ModelStep extends ConsumerWidget {
-  const _ModelStep({
-    required this.guide,
-    required this.progress,
-    required this.onNext,
-  });
+  const _ModelStep({required this.guide, required this.progress});
 
   final GuideState guide;
   final GuideProgress progress;
-  final VoidCallback? onNext;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -363,7 +453,7 @@ class _ModelStep extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FrostPicker<String>.cards(
+        ChoiceCards<String>(
           label: t.guide.stepModel,
           value: guide.base,
           options: [
@@ -376,27 +466,25 @@ class _ModelStep extends ConsumerWidget {
           ],
           onChanged: controller.chooseBase,
         ),
-        if (guide.base == null) ...[
-          const SizedBox(height: FrostGap.group),
-          FrostText(
-            t.guide.modelUnknown,
-            role: FrostTextRole.footnote,
-            tone: FrostTextTone.secondary,
-          ),
-          const SizedBox(height: FrostGap.related),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FrostButton.outlined(
+        const SizedBox(height: FrostGap.group),
+        FrostWrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            FrostButton.outlined(
               label: t.guide.identify,
               onPressed: () => _importVoice(context, ref),
             ),
-          ),
-        ],
+            FrostText(
+              t.guide.modelUnknown,
+              role: FrostTextRole.footnote,
+              tone: FrostTextTone.secondary,
+            ),
+          ],
+        ),
         if (guide.base case final base?) ...[
           const SizedBox(height: FrostGap.group),
           _Install(base: base, model: progress.model),
         ],
-        _Next(onNext: onNext),
       ],
     );
   }
@@ -448,63 +536,159 @@ class _Install extends ConsumerWidget {
             .firstOrNull
             ?.engineId;
     final engine = engines.where((e) => e.engineId == engineId).firstOrNull;
+    final name = baseModelName(base);
+    final own = model;
+    final Widget card;
     if (engine == null) {
-      return FrostInlineBanner(
-        tone: FrostBannerTone.negative,
-        message: t.guide.engineMissing,
+      card = _ModelNote(
+        name: name,
+        text: t.guide.engineMissing,
+        tone: FrostTextTone.negative,
       );
-    }
-    final choose = Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: FrostButton.outlined(
-        label: t.models.chooseExisting,
-        onPressed: () => chooseModelFile(ref, engine),
-      ),
-    );
-    if (shown == null || shown.phase != ModelPhase.installed && model != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          FrostTooltip(
-            message: model?.engine.path ?? '',
-            child: FrostInlineBanner(
-              tone: model != null
-                  ? FrostBannerTone.positive
-                  : FrostBannerTone.info,
-              message: model != null
-                  ? t.models.current(
-                      name: currentModelName(model!.engine, models),
-                    )
-                  : t.guide.noDownload(name: baseModelName(base)),
-            ),
-          ),
-          if (model == null) choose,
-        ],
+    } else if (shown != null &&
+        (shown.phase == ModelPhase.installed || own == null)) {
+      card = ModelTile(key: ValueKey(shown.id), model: shown, others: models);
+    } else if (own != null) {
+      card = FrostTooltip(
+        message: own.engine.path,
+        child: _ModelNote(
+          name: name,
+          inUse: true,
+          text: shown == null ? null : localized(shown.descriptionJson),
+          note: t.models.userFile(name: p.basename(own.engine.path)),
+        ),
+      );
+    } else {
+      card = _ModelNote(
+        name: name,
+        text: t.guide.noDownload(name: name),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FrostGroupedSection(children: [ModelTile(model: shown)]),
-        if (shown.phase == ModelPhase.notInstalled) ...[
-          const SizedBox(height: FrostGap.related),
-          choose,
+        FrostGroupedSection(
+          children: [
+            Steady(
+              reserve: const [_TallestCard()],
+              child: Positioned.fill(child: card),
+            ),
+          ],
+        ),
+        const SizedBox(height: FrostGap.related),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FrostButton.outlined(
+            label: t.models.chooseExisting,
+            onPressed: engine == null
+                ? null
+                : () => chooseModelFile(ref, engine),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The room for the card of any base model, so another choice moves nothing.
+/// A [ModelTile] is as tall in every state of its installation, so this does
+/// not follow the progress of a download.
+class _TallestCard extends ConsumerWidget {
+  const _TallestCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(modelsProvider.select((models) => models.value?.length));
+    final models = ref.read(modelsProvider).value ?? const <ModelEntry>[];
+    return Stack(
+      children: [
+        if (models.isNotEmpty) ModelTile(model: models.first, others: models),
+        for (final model in models)
+          _ModelNote(
+            name: model.name,
+            text: localized(model.descriptionJson),
+            note: '',
+          ),
+        for (final base in baseModels()) ...[
+          _ModelNote(
+            name: base.name,
+            text: t.guide.noDownload(name: base.name),
+          ),
+          _ModelNote(name: base.name, text: t.guide.engineMissing),
         ],
       ],
     );
   }
 }
 
-class _SpeakerStep extends ConsumerWidget {
-  const _SpeakerStep({
-    required this.guide,
-    required this.progress,
-    required this.onNext,
+/// A base model without an installation to show, laid out like a [ModelTile].
+class _ModelNote extends StatelessWidget {
+  const _ModelNote({
+    required this.name,
+    this.inUse = false,
+    this.text,
+    this.tone = FrostTextTone.secondary,
+    this.note,
   });
+
+  final String name;
+  final bool inUse;
+  final String? text;
+  final FrostTextTone tone;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = FrostBadge(
+      label: t.models.inUse,
+      tone: FrostBadgeTone.positive,
+    );
+    return Padding(
+      padding: EdgeInsets.all(FrostGap.of(context).rowInset),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Flexible(
+                child: FrostText(
+                  name,
+                  role: FrostTextRole.rowTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: FrostGap.related),
+              Steady(reserve: [badge], child: inUse ? badge : null),
+            ],
+          ),
+          if (text case final text?) ...[
+            const SizedBox(height: FrostGap.inline),
+            FrostText(text, role: FrostTextRole.callout, tone: tone),
+          ],
+          if (note case final note?) ...[
+            const SizedBox(height: FrostGap.inline),
+            FrostText(
+              note,
+              role: FrostTextRole.footnote,
+              tone: FrostTextTone.tertiary,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The two purposes work like tabs: each shows only what it needs, starting
+/// in the same place. A choice that another purpose does not need is left out.
+class _SpeakerStep extends ConsumerWidget {
+  const _SpeakerStep({required this.guide, required this.progress});
 
   final GuideState guide;
   final GuideProgress progress;
-  final VoidCallback? onNext;
 
   Future<void> _addReference(BuildContext context, WidgetRef ref) async {
     final entry = await chooseReference(context, ref);
@@ -523,16 +707,17 @@ class _SpeakerStep extends ConsumerWidget {
     // Only IndexTTS has condition vectors, imported from the same places.
     final conditions = guide.base?.startsWith('index-tts') ?? false;
     final lora = conditions ? t.guide.trainedOrCondition : t.guide.trained;
-    final references = [
-      for (final asset in assets)
-        if (asset.kind == 'reference') asset,
-    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FrostPicker<GuidePurpose>.cards(
+        ChoiceCards<GuidePurpose>(
           label: t.guide.stepVoice,
           value: progress.purpose,
+          otherLabels: [
+            t.guide.trained,
+            t.guide.trainedOrCondition,
+            t.guide.recording,
+          ],
           options: [
             FrostPickerOption(value: GuidePurpose.trained, label: lora),
             if (progress.zeroShot)
@@ -581,7 +766,10 @@ class _SpeakerStep extends ConsumerWidget {
           ],
           _Choice(
             label: t.guide.reference,
-            assets: references,
+            assets: [
+              for (final asset in assets)
+                if (asset.kind == 'reference') asset,
+            ],
             value: progress.reference,
             onChanged: (asset) => controller.chooseReference(asset.id),
           ),
@@ -602,14 +790,14 @@ class _SpeakerStep extends ConsumerWidget {
             ],
           ),
         ],
-        _Next(onNext: onNext),
       ],
     );
   }
 }
 
-/// A choice among library assets, or a note that there are none yet.
-class _Choice extends StatelessWidget {
+/// A choice among library assets; it says so when there are none yet. A long
+/// name takes more lines, for which there is room before it is chosen.
+class _Choice extends ConsumerStatefulWidget {
   const _Choice({
     required this.label,
     required this.assets,
@@ -623,196 +811,95 @@ class _Choice extends StatelessWidget {
   final ValueChanged<AssetEntry> onChanged;
 
   @override
-  Widget build(BuildContext context) => assets.isEmpty
-      ? FrostText(
-          t.guide.stepDone(step: label, value: t.guide.noneYet),
-          role: FrostTextRole.footnote,
-          tone: FrostTextTone.tertiary,
-        )
-      : FrostPicker<String>.menu(
-          label: label,
-          value: value?.id ?? '',
-          options: [
-            if (value == null)
-              FrostPickerOption(
-                value: '',
-                label: t.guide.choose,
-                enabled: false,
-              ),
-            for (final asset in assets)
-              FrostPickerOption(
-                value: asset.id,
-                label: asset.name,
-                subtitle: assetSummary(asset),
-              ),
-          ],
-          onChanged: (id) =>
-              onChanged(assets.firstWhere((asset) => asset.id == id)),
-        );
+  ConsumerState<_Choice> createState() => _ChoiceState();
 }
 
-class _ListenStep extends ConsumerStatefulWidget {
+class _ChoiceState extends ConsumerState<_Choice> {
+  /// The asset with the longest name so far; its room stays when the asset is
+  /// gone, so what is below does not move up.
+  AssetEntry? _longest;
+
+  static int _length(AssetEntry asset) => asset.name.runes.fold(
+    0,
+    // Chinese and Japanese characters are about twice as wide.
+    (length, rune) => length + (rune < 0x2E80 ? 1 : 2),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final library =
+        ref.watch(assetLibraryContentProvider).value?.assets ??
+        const <AssetEntry>[];
+    for (final asset in library) {
+      final longest = _longest;
+      if (longest == null || _length(asset) > _length(longest)) {
+        _longest = asset;
+      }
+    }
+    final longest = _longest;
+    return Steady(
+      alignment: AlignmentDirectional.topStart,
+      reserve: [
+        if (longest != null) _picker([longest], longest),
+      ],
+      child: _picker(widget.assets, widget.value),
+    );
+  }
+
+  Widget _picker(List<AssetEntry> assets, AssetEntry? value) =>
+      FrostPicker<String>.menu(
+        label: widget.label,
+        value: value?.id ?? '',
+        options: [
+          if (value == null)
+            FrostPickerOption(
+              value: '',
+              label: assets.isEmpty ? t.guide.noneYet : t.guide.choose,
+              enabled: false,
+            ),
+          for (final asset in assets)
+            FrostPickerOption(
+              value: asset.id,
+              label: asset.name,
+              subtitle: assetSummary(asset),
+            ),
+        ],
+        onChanged: assets.isEmpty
+            ? null
+            : (id) => widget.onChanged(
+                assets.firstWhere((asset) => asset.id == id),
+              ),
+      );
+}
+
+class _ListenStep extends ConsumerWidget {
   const _ListenStep({
     required this.guide,
     required this.progress,
-    required this.onHeard,
+    required this.text,
+    required this.result,
+    required this.onChanged,
   });
 
   final GuideState guide;
   final GuideProgress progress;
+  final TextEditingController text;
 
-  /// Reports whether there is a result to listen to.
-  final ValueChanged<bool> onHeard;
-
-  @override
-  ConsumerState<_ListenStep> createState() => _ListenStepState();
-}
-
-class _ListenStepState extends ConsumerState<_ListenStep> {
-  late final _text = TextEditingController(text: _sample());
-
-  /// The sentence filled in last; an edited one is left alone.
-  late String _filled = _text.text;
-  var _working = false;
-  String? _error;
-
-  /// The failure when it is a known one, which offers ways out.
-  Problem? _problem;
-  String? _result;
+  /// The recording to listen to; null while there is none.
+  final String? result;
+  final VoidCallback onChanged;
 
   @override
-  void didUpdateWidget(_ListenStep old) {
-    super.didUpdateWidget(old);
-    final sample = _sample();
-    if (_text.text == _filled && sample != _filled) {
-      _text.text = _filled = sample;
-    }
-    if (old.guide.base != widget.guide.base ||
-        old.guide.voice != widget.guide.voice ||
-        old.guide.reference != widget.guide.reference) {
-      _error = null;
-      _problem = null;
-      if (_result != null) {
-        _result = null;
-        Future.microtask(() => widget.onHeard(false));
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  String _sample() {
-    final language = speaksOnlyJapanese(widget.guide.base ?? '')
-        ? 'ja'
-        : widget.progress.reference?.language ??
-              LocaleSettings.currentLocale.languageCode;
-    return switch (language) {
-      'zh' => t.guide.sampleZh,
-      'ja' => t.guide.sampleJa,
-      _ => t.guide.sampleEn,
-    };
-  }
-
-  Future<void> _listen() async {
-    final model = widget.progress.model!;
-    final id = model.engine.engineId;
-    final voices = [
-      ?widget.progress.voice,
-      if (widget.progress.needsReference) ?widget.progress.reference,
-    ];
-    setState(() {
-      _working = true;
-      _error = null;
-      _problem = null;
-      _result = null;
-    });
-    try {
-      if (model.path case final path?) {
-        await ref
-            .read(engineModelsProvider.notifier)
-            .use(id, model.engine.setting, path);
-      }
-      if (!mounted) return;
-      if (!isRunning(ref.read(engineStatesProvider)[id]) &&
-          !await confirmEngineStart(context, id)) {
-        return;
-      }
-      if (!mounted) return;
-      final generation = ref.read(generationProvider.notifier);
-      final description = await generation.load(id);
-      if (!mounted) return;
-      String? result;
-      if (description != null) {
-        final draft = ref.read(draftProvider.notifier);
-        draft
-          ..selectEngine(id)
-          ..setText(_text.text)
-          ..replaceParams(
-            id,
-            voiceParams(
-              description.params,
-              ref.read(draftProvider).paramsFor(id),
-              voices,
-            ),
-          );
-        result = (await generation.run())?.audioPath;
-        if (!mounted) return;
-      }
-      setState(() {
-        _result = result;
-        if (ref.read(generationProvider) case GenerationFailed(
-          :final message,
-          :final problem,
-        )) {
-          _error = message;
-          _problem = problem;
-          generation.dismiss();
-        }
-      });
-      widget.onHeard(result != null);
-    } catch (error) {
-      if (mounted) setState(() => _error = errorText(error));
-    } finally {
-      if (mounted) {
-        setState(() => _working = false);
-        // The outcome appears below the button, often outside the window.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          Scrollable.ensureVisible(
-            context,
-            duration: const Duration(milliseconds: 200),
-            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-          );
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = widget.progress;
-    final blocker = progress.model == null
-        ? t.guide.needModel
-        : !progress.voiceDone
-        ? t.guide.needVoice
-        : null;
-    final generation = ref.watch(generationProvider);
-    final running = _working && generation is GenerationRunning
-        ? generation
-        : null;
-    final loading = running?.loading != null;
-    final result = _result;
-    final listen = blocker == null && _text.text.trim().isNotEmpty
-        ? _listen
-        : null;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final result = this.result;
+    final playback = ref.watch(playbackProvider);
+    final active = result != null && playback.path == result;
+    final playing = active && playback.playing;
+    final icons = FrostIconSet.of(context);
     final chosen = progress.voice;
     final choices = trainedVoices(
       ref.watch(assetLibraryContentProvider).value?.assets ?? const [],
-      widget.guide.base,
+      guide.base,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -827,79 +914,35 @@ class _ListenStepState extends ConsumerState<_ListenStep> {
         ],
         FrostTextField(
           key: const ValueKey('guide-text'),
-          controller: _text,
+          controller: text,
           label: t.guide.text,
-          minLines: 2,
-          maxLines: 5,
-          onChanged: (_) => setState(() {}),
+          minLines: 4,
+          maxLines: 4,
+          onChanged: (_) => onChanged(),
         ),
         const SizedBox(height: FrostGap.group),
-        if (result == null || _working)
-          FrostWrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              FrostButton.prominent(
-                label: _working && !loading
-                    ? t.guide.generating
-                    : t.guide.listen,
-                state: _working
-                    ? const FrostActionState.running()
-                    : FrostActionState.idle,
-                onPressed: listen,
-              ),
-              if (running != null)
-                FrostButton.plain(
-                  label: running.cancelling
-                      ? t.synthesis.cancelling
-                      : t.common.cancel,
-                  onPressed: running.cancelling
-                      ? null
-                      : ref.read(generationProvider.notifier).cancel,
-                )
-              else if (!_working)
-                FrostText(
-                  blocker ?? t.guide.listenHint,
-                  role: FrostTextRole.footnote,
-                  tone: FrostTextTone.secondary,
-                ),
-            ],
-          ),
-        if (loading) ...[
-          const SizedBox(height: FrostGap.group),
-          LoadingBanner(startedAt: running!.startedAt),
-        ],
-        if (_problem case final problem?) ...[
-          const SizedBox(height: FrostGap.group),
-          EngineProblemBanner(
-            engineId: progress.model!.engine.engineId,
-            problem: problem,
-            onRetry: _working ? null : _listen,
-          ),
-        ] else if (_error case final error?) ...[
-          const SizedBox(height: FrostGap.group),
-          FrostInlineBanner(tone: FrostBannerTone.negative, message: error),
-        ],
-        if (result != null && !_working) ...[
-          FrostInlineBanner(
-            tone: FrostBannerTone.positive,
-            message: t.guide.success,
-          ),
-          const SizedBox(height: FrostGap.group),
-          FrostWrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              FrostButton.prominent(
-                label: t.guide.finish,
-                onPressed: ref.read(guideProvider.notifier).close,
-              ),
-              AudioPreviewButton(path: result),
-              FrostButton.outlined(
-                label: t.guide.regenerate,
-                onPressed: listen,
-              ),
-            ],
-          ),
-        ],
+        // The player is there before there is anything to play.
+        Row(
+          children: [
+            FrostButton.iconFilled(
+              icon: playing ? icons.pause : icons.play,
+              label: playing ? t.common.pause : t.common.play,
+              onPressed: result == null
+                  ? null
+                  : () => ref.read(playbackProvider.notifier).toggle(result),
+            ),
+            const SizedBox(width: FrostGap.group),
+            Expanded(
+              child: result == null
+                  ? const SizedBox(height: Waveform.height)
+                  : Waveform(
+                      path: result,
+                      progress: playback.progress,
+                      active: active,
+                    ),
+            ),
+          ],
+        ),
       ],
     );
   }

@@ -684,10 +684,6 @@ class _Gateway extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: FrostGap.section),
-        if (gateway.phase == GatewayPhase.failed) ...[
-          GatewayProblemBanner(status: gateway),
-          const SizedBox(height: FrostGap.section),
-        ],
         FrostGroupedSection(
           footer: t.settings.gatewayHint,
           children: [
@@ -708,21 +704,28 @@ class _Gateway extends ConsumerWidget {
             ),
             FrostListRow(
               title: t.common.address,
-              value: url ?? '${settings.gatewayHost}:${settings.gatewayPort}',
-              trailing: url == null
-                  ? null
-                  : FrostButton.icon(
-                      icon: studioIconSet.copy,
-                      label: t.settings.copyAddress,
-                      size: FrostControlSize.compact,
-                      onPressed: () async {
+              value:
+                  url ??
+                  'http://${settings.gatewayHost}:${settings.gatewayPort}',
+              trailing: FrostButton.icon(
+                icon: studioIconSet.copy,
+                label: t.settings.copyAddress,
+                size: FrostControlSize.compact,
+                onPressed: url == null
+                    ? null
+                    : () async {
                         await Clipboard.setData(ClipboardData(text: url));
                         FrostToast.copied(t.settings.addressCopied);
                       },
-                    ),
+              ),
             ),
           ],
         ),
+        // At the end, where it moves nothing.
+        if (gateway.phase == GatewayPhase.failed) ...[
+          const SizedBox(height: FrostGap.section),
+          GatewayProblemBanner(status: gateway),
+        ],
       ],
     );
   }

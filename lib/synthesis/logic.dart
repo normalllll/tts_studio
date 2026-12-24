@@ -186,10 +186,14 @@ class GenerationRunning extends GenerationState {
     this.requestId,
     this.startedAt, {
     this.loading,
+    this.text,
     this.cancelling = false,
   });
   final String requestId;
   final DateTime startedAt;
+
+  /// What is being spoken; null when an engine is only being made ready.
+  final String? text;
 
   /// The engine being loaded first; null once it speaks.
   final String? loading;
@@ -199,12 +203,25 @@ class GenerationRunning extends GenerationState {
 }
 
 class GenerationFailed extends GenerationState {
-  const GenerationFailed(this.engineId, this.message, [this.problem]);
+  const GenerationFailed(
+    this.engineId,
+    this.message, {
+    this.problem,
+    this.text,
+    this.seen = false,
+  });
   final String engineId;
   final String message;
 
+  /// Whether the user put the message away; the result that failed keeps its
+  /// place until the next one.
+  final bool seen;
+
   /// The failure when it is a known one.
   final Problem? problem;
+
+  /// What was to be spoken.
+  final String? text;
 }
 
 @Riverpod(keepAlive: true)
@@ -224,20 +241,27 @@ class Generation extends _$Generation {
     state = GenerationFailed(
       engineId,
       errorText(error),
-      error is Problem && error.code != ProblemCode.other ? error : null,
+      problem: error is Problem && error.code != ProblemCode.other
+          ? error
+          : null,
+      text: switch (state) {
+        GenerationRunning(:final text) => text,
+        _ => null,
+      },
     );
   }
 
   /// Gets an engine ready to speak: it is started when it is not running, and
   /// restarted when it still holds another model than the one it is set to.
   /// Returns its description, or null when that failed or was cancelled.
-  Future<EngineDescription?> load(String id) async {
+  /// [text] is what it is to speak next, if anything.
+  Future<EngineDescription?> load(String id, {String? text}) async {
     if (state is GenerationRunning) return null;
     final engines = ref.read(engineStatesProvider.notifier);
     final outdated = ref.read(outdatedEnginesProvider).contains(id);
     final ready = ref.read(engineDescriptionProvider(id));
     if (!outdated && ready != null) return ready;
-    state = GenerationRunning('', DateTime.now(), loading: id);
+    state = GenerationRunning('', DateTime.now(), loading: id, text: text);
     try {
       if (outdated) await engines.stop(id);
       if (ref.read(engineStatesProvider)[id]?.phase ==
@@ -258,7 +282,7 @@ class Generation extends _$Generation {
         _fail(id, problem ?? snapshot?.message ?? 'the engine is not ready');
         return null;
       }
-      state = const GenerationIdle();
+      if (text == null) state = const GenerationIdle();
       return EngineDescription.fromJson(jsonDecode(description));
     } catch (error) {
       if (ref.mounted && _cancelling) return _cancelled();
@@ -278,7 +302,10 @@ class Generation extends _$Generation {
   Future<HistoryEntry?> run() async {
     final engineId = ref.read(draftProvider).engineId;
     if (engineId == null || state is GenerationRunning) return null;
-    final description = await load(engineId);
+    final description = await load(
+      engineId,
+      text: ref.read(draftProvider).text,
+    );
     if (description == null || !ref.mounted) return null;
     final draft = ref.read(draftProvider);
     final edited = draft.paramsFor(engineId);
@@ -292,7 +319,7 @@ class Generation extends _$Generation {
       16,
       (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
-    state = GenerationRunning(requestId, DateTime.now());
+    state = GenerationRunning(requestId, DateTime.now(), text: draft.text);
     try {
       final outcome = await core.synthesize(
         requestId: requestId,
@@ -322,6 +349,7 @@ class Generation extends _$Generation {
       current.requestId,
       current.startedAt,
       loading: current.loading,
+      text: current.text,
       cancelling: true,
     );
     if (current.loading case final engine?) {
@@ -336,6 +364,23 @@ class Generation extends _$Generation {
       }
     } else {
       core.cancelSynthesis(requestId: current.requestId);
+    }
+  }
+
+  void acknowledge() {
+    if (state case GenerationFailed(
+      :final engineId,
+      :final message,
+      :final problem,
+      :final text,
+    )) {
+      state = GenerationFailed(
+        engineId,
+        message,
+        problem: problem,
+        text: text,
+        seen: true,
+      );
     }
   }
 

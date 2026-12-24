@@ -10,6 +10,13 @@ TTS Studio is a Windows desktop app: a Flutter UI (`lib/`), a Rust core (`rust/`
 - Packaging, real-model synthesis and GUI runs are acceptance work, not routine checks.
 - Build folders are persistent so unchanged dependencies are not compiled again: `build/<engine>/`, `build/soxr/`, `rust/target/` and `.dart_tool/`. Reuse them. Never delete them, and never build checks in a fresh or temporary folder.
 
+## Interface rules
+
+- Nothing on screen moves or changes size when a state changes: loading, progress, finishing, failing, hints, selection, hover, playback, figures, enabled buttons, data that arrives later. Only what the user does moves things: scrolling, changing pages, resizing, adding or removing content. What opens on a click opens downwards, below the control that was clicked.
+- Give hints, errors and progress a reserved place, or show them over the page with `NoticeHost`. Never insert a line that pushes the rest down. `Steady` and `SteadyLabel` in `lib/shared/steady.dart` keep the room of the largest state; a control that does not apply is disabled rather than removed.
+- Progress figures replace each other without animation, at most four times a second, and keep the last known value when a report lacks one. Show them with `FigureText` and `padFigures`, so the words around them stay where they are.
+- `test/steady_states.dart` compares positions before and after each change of state. Add new states and pages to it.
+
 ## Layout and rules
 
 - Documents are in `docs/`. They are English, each with a Chinese companion named `<name>_zh.md`; change both together. `AGENTS.md` and `CLAUDE.md` are not documents.

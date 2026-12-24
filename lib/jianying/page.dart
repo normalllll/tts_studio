@@ -16,6 +16,7 @@ import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/shared/section_card.dart';
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/jianying.dart';
 import 'package:tts_studio/src/rust/api/studio.dart';
@@ -53,96 +54,126 @@ class JianyingPage extends ConsumerWidget {
         : ref.watch(engineStateProvider(engineId));
 
     final steps = [
-      (t.jianying.stepGateway, gateway.phase == GatewayPhase.running),
-      (t.jianying.stepEngine, engineSnapshot?.phase == EnginePhase.ready),
-      (t.jianying.stepInjected, injector.value?.phase == InjectorPhase.online),
+      SetupStep(
+        label: t.jianying.stepGateway,
+        done: gateway.phase == GatewayPhase.running,
+      ),
+      SetupStep(
+        label: t.jianying.stepEngine,
+        done: engineSnapshot?.phase == EnginePhase.ready,
+      ),
+      SetupStep(
+        label: t.jianying.stepInjected,
+        done: injector.value?.phase == InjectorPhase.online,
+      ),
     ];
+    final injection = injector.value?.error ?? injector.error;
+    final failed = gateway.phase == GatewayPhase.failed;
 
-    return FrostPinnedChrome(
-      chrome: FrostPageHeader(title: FrostText(t.jianying.title)),
-      // The capped column starts at the content edge like the other pages
-      // rather than floating centred in a wide window.
-      body: FrostColumnPlacement(
-        alignment: FrostColumnAlignment.start,
-        child: CustomScrollView(
-          slivers: [
-            const FrostChromeSpacer(),
-            FrostSliverContentColumn(
-              maxWidth: _columnMaxWidth,
-              sliver: SliverPadding(
-                padding: const EdgeInsets.only(bottom: FrostGap.section),
-                sliver: SliverToBoxAdapter(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      // Larger text needs proportionally wider columns.
-                      final beside =
-                          constraints.maxWidth >=
-                          MediaQuery.textScalerOf(context)
-                              .scale(_besideMinWidth);
-                      final gatewayCard = _GatewaySection(status: gateway);
-                      final injectorCard = _InjectorSection(
-                        status: injector,
-                        gateway: gateway,
-                      );
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          FrostText(
-                            t.jianying.intro,
-                            tone: FrostTextTone.secondary,
-                          ),
-                          const SizedBox(height: FrostGap.section),
-                          SetupSteps(steps: steps),
-                          const SizedBox(height: FrostGap.section),
-                          if (beside)
-                            IntrinsicHeight(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(child: gatewayCard),
-                                  const SizedBox(width: FrostGap.section),
-                                  Expanded(child: injectorCard),
-                                ],
-                              ),
-                            )
-                          else ...[
-                            gatewayCard,
+    return NoticeHost(
+      id: failed || injection != null
+          ? '${gateway.problem?.code} ${gateway.error} $injection'
+          : null,
+      notice: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: FrostGap.group,
+        children: [
+          if (failed) GatewayProblemBanner(status: gateway),
+          if (injection != null)
+            FrostInlineBanner(
+              tone: FrostBannerTone.negative,
+              message: _injectionFailure(injection),
+            ),
+        ],
+      ),
+      child: FrostPinnedChrome(
+        chrome: FrostPageHeader(title: FrostText(t.jianying.title)),
+        // The capped column starts at the content edge like the other pages
+        // rather than floating centred in a wide window.
+        body: FrostColumnPlacement(
+          alignment: FrostColumnAlignment.start,
+          child: CustomScrollView(
+            slivers: [
+              const FrostChromeSpacer(),
+              FrostSliverContentColumn(
+                maxWidth: _columnMaxWidth,
+                sliver: SliverPadding(
+                  padding: const EdgeInsets.only(bottom: FrostGap.section),
+                  sliver: SliverToBoxAdapter(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Larger text needs proportionally wider columns.
+                        final beside =
+                            constraints.maxWidth >=
+                            MediaQuery.textScalerOf(context)
+                                .scale(_besideMinWidth);
+                        final gatewayCard = _GatewaySection(status: gateway);
+                        final injectorCard = _InjectorSection(
+                          status: injector,
+                          gateway: gateway,
+                        );
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            FrostText(
+                              t.jianying.intro,
+                              tone: FrostTextTone.secondary,
+                            ),
                             const SizedBox(height: FrostGap.section),
-                            injectorCard,
+                            SetupSteps(steps: steps),
+                            const SizedBox(height: FrostGap.section),
+                            if (beside)
+                              IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(child: gatewayCard),
+                                    const SizedBox(width: FrostGap.section),
+                                    Expanded(child: injectorCard),
+                                  ],
+                                ),
+                              )
+                            else ...[
+                              gatewayCard,
+                              const SizedBox(height: FrostGap.section),
+                              injectorCard,
+                            ],
+                            const SizedBox(height: FrostGap.section),
+                            _VoiceSettings(beside: beside),
                           ],
-                          const SizedBox(height: FrostGap.section),
-                          _VoiceSettings(beside: beside),
-                        ],
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// A status section body: details, an error, and the action at the end.
+/// The cause is program output: it goes to the log.
+String _injectionFailure(Object cause) {
+  logFailure(cause.toString());
+  return t.jianying.failed;
+}
+
+/// A status section body: details, and the action at the end.
 class _StatusBody extends StatelessWidget {
-  const _StatusBody({required this.details, required this.action, this.error});
+  const _StatusBody({required this.details, required this.action});
 
   final List<FrostKeyValue> details;
   final Widget action;
-  final Widget? error;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       FrostSelectionArea(child: FrostKeyValueList(entries: details)),
-      if (error case final error?) ...[
-        const SizedBox(height: FrostGap.group),
-        error,
-      ],
       const SizedBox(height: FrostGap.group),
       Align(alignment: AlignmentDirectional.centerEnd, child: action),
     ],
@@ -159,6 +190,14 @@ class _GatewaySection extends ConsumerWidget {
     final running = status.phase == GatewayPhase.running;
     final settings = ref.watch(settingsProvider);
     final gateway = ref.read(gatewayProvider.notifier);
+    final stop = FrostButton.outlined(
+      label: t.jianying.stopGateway,
+      onPressed: () => _act(gateway.stop),
+    );
+    final start = FrostButton.prominent(
+      label: t.jianying.startGateway,
+      onPressed: () => _act(gateway.start),
+    );
     return SectionCard(
       title: t.app.gateway,
       trailing: [
@@ -180,25 +219,19 @@ class _GatewaySection extends ConsumerWidget {
           FrostKeyValue(
             label: t.common.address,
             value:
-                status.url ?? '${settings.gatewayHost}:${settings.gatewayPort}',
+                status.url ??
+                'http://${settings.gatewayHost}:${settings.gatewayPort}',
           ),
           FrostKeyValue(
             label: t.jianying.interface,
             value: '/tts · /jianying/*',
           ),
         ],
-        error: status.phase == GatewayPhase.failed
-            ? GatewayProblemBanner(status: status)
-            : null,
-        action: running
-            ? FrostButton.outlined(
-                label: t.jianying.stopGateway,
-                onPressed: () => _act(gateway.stop),
-              )
-            : FrostButton.prominent(
-                label: t.jianying.startGateway,
-                onPressed: () => _act(gateway.start),
-              ),
+        action: Steady(
+          alignment: AlignmentDirectional.centerEnd,
+          reserve: [start, stop],
+          child: running ? stop : start,
+        ),
       ),
     );
   }
@@ -209,12 +242,6 @@ class _InjectorSection extends ConsumerWidget {
 
   final AsyncValue<InjectorStatus> status;
   final GatewayStatus gateway;
-
-  /// The cause is program output: it goes to the log.
-  static String _failure(Object cause) {
-    logFailure(cause.toString());
-    return t.jianying.failed;
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -230,6 +257,9 @@ class _InjectorSection extends ConsumerWidget {
       ),
       InjectorPhase.offline => (FrostBadgeTone.neutral, t.jianying.offline),
     };
+    final inject = phase == InjectorPhase.online
+        ? t.jianying.reinject
+        : t.jianying.inject;
     final canInject =
         value?.available == true && gateway.phase == GatewayPhase.running;
     return SectionCard(
@@ -248,17 +278,12 @@ class _InjectorSection extends ConsumerWidget {
             value: value == null || value.port == 0 ? '—' : '${value.port}',
           ),
         ],
-        error: switch (value?.error ?? status.error) {
-          final cause? => FrostInlineBanner(
-            tone: FrostBannerTone.negative,
-            message: _failure(cause),
-          ),
-          null => null,
-        },
         action: FrostButton.prominent(
-          label: phase == InjectorPhase.online
-              ? t.jianying.reinject
-              : t.jianying.inject,
+          label: inject,
+          labelWidget: SteadyLabel(
+            inject,
+            others: [t.jianying.inject, t.jianying.reinject],
+          ),
           onPressed: canInject
               ? () => _act(ref.read(injectorProvider.notifier).inject)
               : null,
@@ -330,6 +355,12 @@ class _VoiceSettingsState extends ConsumerState<_VoiceSettings> {
   Future<void> _persistParams(Json params) =>
       _save((s) => s.withJianying(params: params));
 
+  Widget get _engineNote => FrostText(
+    t.jianying.engineRequired,
+    role: FrostTextRole.footnote,
+    tone: FrostTextTone.caution,
+  );
+
   Future<void> _save(StudioSettings Function(StudioSettings) change) =>
       _act(() => _settings.update(change));
 
@@ -342,7 +373,12 @@ class _VoiceSettingsState extends ConsumerState<_VoiceSettings> {
     final engineId = settings.jianyingEngine;
     final description = engineId == null
         ? null
-        : ref.watch(engineDescriptionProvider(engineId));
+        : ref.watch(engineFormProvider(engineId));
+    // The fields show before the engine runs, but only it takes changes.
+    final ready =
+        engineId != null &&
+        ref.watch(engineDescriptionProvider(engineId)) != null;
+    final running = isRunning(states[engineId]);
     final params = _pending ?? settings.jianyingParams;
 
     final engineColumn = Column(
@@ -379,6 +415,21 @@ class _VoiceSettingsState extends ConsumerState<_VoiceSettings> {
           onChanged: (v) =>
               _save((s) => s.withJianying(saveHistory: v == true)),
         ),
+        const SizedBox(height: FrostGap.group),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FrostButton.outlined(
+            label: t.common.startEngine,
+            onPressed: engineId == null || running
+                ? null
+                : () => requestEngineStart(context, ref, engineId),
+          ),
+        ),
+        const SizedBox(height: FrostGap.related),
+        Steady(
+          reserve: [_engineNote],
+          child: engineId == null || ready ? null : _engineNote,
+        ),
       ],
     );
 
@@ -389,50 +440,43 @@ class _VoiceSettingsState extends ConsumerState<_VoiceSettings> {
             tone: FrostTextTone.secondary,
           )
         : description == null
-        ? FrostInlineBanner(
-            tone: FrostBannerTone.caution,
-            message: t.jianying.engineRequired,
-            actionLabel: isRunning(states[engineId])
-                ? null
-                : t.common.startEngine,
-            onAction: isRunning(states[engineId])
-                ? null
-                : () => requestEngineStart(context, ref, engineId),
-          )
+        ? const SizedBox.shrink()
         : ParamForm(
             specs: description.params,
             groups: description.groups,
             values: withDefaults(description.params, params),
+            enabled: ready,
             onChanged: (key, value) => _edit({...params, key: value}),
           );
 
     return SectionCard(
       title: t.jianying.voiceSettings,
       trailing: [
-        if (description != null) ...[
-          FrostButton.plain(
-            label: t.jianying.useDraft,
-            size: FrostControlSize.compact,
-            onPressed: () {
-              final draft = ref.read(draftProvider);
-              if (draft.engineId != engineId) {
-                FrostToast.warning(t.jianying.draftMismatch);
-                return;
-              }
-              _replace(
-                draft.paramsFor(engineId!),
-                params,
-                t.jianying.draftApplied,
-              );
-            },
-          ),
-          FrostButton.plain(
-            label: t.common.restoreDefault,
-            size: FrostControlSize.compact,
-            onPressed: () =>
-                _replace(const {}, params, t.jianying.defaultsApplied),
-          ),
-        ],
+        FrostButton.plain(
+          label: t.jianying.useDraft,
+          size: FrostControlSize.compact,
+          onPressed: !ready
+              ? null
+              : () {
+                  final draft = ref.read(draftProvider);
+                  if (draft.engineId != engineId) {
+                    FrostToast.warning(t.jianying.draftMismatch);
+                    return;
+                  }
+                  _replace(
+                    draft.paramsFor(engineId),
+                    params,
+                    t.jianying.draftApplied,
+                  );
+                },
+        ),
+        FrostButton.plain(
+          label: t.common.restoreDefault,
+          size: FrostControlSize.compact,
+          onPressed: !ready
+              ? null
+              : () => _replace(const {}, params, t.jianying.defaultsApplied),
+        ),
       ],
       child: widget.beside
           ? Row(

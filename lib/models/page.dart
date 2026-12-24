@@ -10,6 +10,7 @@ import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/models/tile.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/shared/problem.dart';
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/models.dart' as core;
 
 /// Sets the model of an engine and says when the change takes effect. Returns
@@ -61,8 +62,11 @@ class ModelsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final models = ref.watch(modelsProvider);
-    final entries = models.value;
-    final engines = ref.watch(engineModelsProvider).value ?? const [];
+    final inUse = ref.watch(engineModelsProvider);
+    // The rows show both, so they wait for both instead of changing after
+    // they appeared.
+    final entries = inUse.isLoading && !inUse.hasValue ? null : models.value;
+    final engines = inUse.value ?? const [];
     final source = ref.watch(settingsProvider.select((s) => s.modelSource));
 
     Future<void> setSource(String id) async {
@@ -191,22 +195,36 @@ class _EngineSection extends ConsumerWidget {
                   : current.problem == null
                   ? currentModelName(current, const [])
                   : problemText(current.problem!),
+              maxLines: 1,
               tone: other && current.problem != null
                   ? FrostTextTone.negative
                   : FrostTextTone.secondary,
             ),
             trailing: FrostWrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                if (other && current.problem == null)
-                  FrostTooltip(
-                    message: current.path,
-                    child: FrostBadge(
+                Steady(
+                  reserve: [
+                    FrostBadge(
                       label: t.models.inUse,
                       tone: FrostBadgeTone.positive,
                     ),
-                  ),
+                  ],
+                  child: other && current.problem == null
+                      ? FrostTooltip(
+                          message: current.path,
+                          child: FrostBadge(
+                            label: t.models.inUse,
+                            tone: FrostBadgeTone.positive,
+                          ),
+                        )
+                      : null,
+                ),
                 FrostButton.outlined(
                   label: t.models.chooseFile,
+                  tooltip: other && current.problem != null
+                      ? problemText(current.problem!)
+                      : null,
                   onPressed: () => chooseModelFile(ref, current),
                 ),
               ],

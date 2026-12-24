@@ -78,6 +78,22 @@ class Note extends StatelessWidget {
       FrostText(text, role: FrostTextRole.footnote, tone: tone, content: true);
 }
 
+/// Room for [lines] of a [Note], whether or not there is something to say.
+class FixedLines extends StatelessWidget {
+  const FixedLines(this.lines, {this.child, super.key});
+
+  final int lines;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      ExcludeSemantics(child: Note('\n' * (lines - 1))),
+      if (child != null) Positioned.fill(child: child!),
+    ],
+  );
+}
+
 /// Plays or pauses [path]. Unlike a listener of the whole playback state, it
 /// is only rebuilt when this clip starts or stops.
 class ClipButton extends ConsumerWidget {

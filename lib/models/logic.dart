@@ -9,6 +9,7 @@ import 'package:tts_studio/app/logic.dart';
 import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/engines/status.dart';
+import 'package:tts_studio/guide/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
@@ -68,7 +69,10 @@ class Models extends _$Models {
 
   /// Makes an engine without a usable model use the one that was installed.
   Future<void> _installed(core.ModelEntry entry) async {
-    FrostToast.success(t.models.installed(name: entry.name));
+    // The guide shows it itself, where a notice would cover its buttons.
+    if (!ref.read(guideProvider).active) {
+      FrostToast.success(t.models.installed(name: entry.name));
+    }
     try {
       final current = (await core.engineModels())
           .where((model) => model.engineId == entry.engineId)

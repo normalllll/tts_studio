@@ -21,6 +21,7 @@ import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/shared/problem.dart' show errorText;
 import 'package:tts_studio/shared/section_card.dart';
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/ui/custom/log_lines.dart';
 
@@ -64,28 +65,9 @@ class _EnginesPageState extends ConsumerState<EnginesPage> {
         const <String>[];
     // Only a title, which the title row shows, so the list starts at the top
     // of the page; rescanning is the list's last row.
-    final bar = FrostPageHeader(
+    final header = FrostPageHeader(
       title: FrostText(t.engines.title(count: list.length)),
     );
-    final header = problems.isEmpty
-        ? bar
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              bar,
-              // Why is technical, and in the log.
-              Padding(
-                padding: const EdgeInsets.only(bottom: FrostGap.related),
-                child: FrostInlineBanner(
-                  tone: FrostBannerTone.caution,
-                  title: t.engines.scanProblems(n: problems.length),
-                  message: t.engines.scanProblemsHint,
-                ),
-              ),
-            ],
-          );
-
     if (engines case AsyncError(:final error) when list.isEmpty) {
       return FrostPinnedChrome(
         chrome: header,
@@ -122,33 +104,44 @@ class _EnginesPageState extends ConsumerState<EnginesPage> {
       builder: (context, constraints) {
         final compact =
             constraints.maxWidth < FrostSizeClass.medium.minimumWidth;
-        return FrostSplitView(
-          initialPrimaryWidth:
-              ref.read(enginesListWidthProvider) ?? _defaultListWidth,
-          onPrimaryWidthChanged: ref
-              .read(enginesListWidthProvider.notifier)
-              .set,
-          header: header,
-          primary: _EngineList(
-            engines: list,
-            onRescan: _rescan,
-            selectedId: selected?.id,
-            onSelected: (id) {
-              unawaited(ref.read(engineSelectionProvider.notifier).select(id));
-              setState(() => _open = true);
-            },
+        // Why is technical, and in the log.
+        return NoticeHost(
+          id: problems.isEmpty ? null : problems.join('\n'),
+          notice: FrostInlineBanner(
+            tone: FrostBannerTone.caution,
+            title: t.engines.scanProblems(n: problems.length),
+            message: t.engines.scanProblemsHint,
           ),
-          secondary: selected == null
-              ? (compact
-                    ? null
-                    : FrostEmptyState(
-                        icon: AppIcons.engines,
-                        title: t.engines.select,
-                      ))
-              : compact && !_open
-              ? null
-              : _EngineDetail(key: ValueKey(selected.id), engine: selected),
-          onCloseSecondary: () => setState(() => _open = false),
+          child: FrostSplitView(
+            initialPrimaryWidth:
+                ref.read(enginesListWidthProvider) ?? _defaultListWidth,
+            onPrimaryWidthChanged: ref
+                .read(enginesListWidthProvider.notifier)
+                .set,
+            header: header,
+            primary: _EngineList(
+              engines: list,
+              onRescan: _rescan,
+              selectedId: selected?.id,
+              onSelected: (id) {
+                unawaited(
+                  ref.read(engineSelectionProvider.notifier).select(id),
+                );
+                setState(() => _open = true);
+              },
+            ),
+            secondary: selected == null
+                ? (compact
+                      ? null
+                      : FrostEmptyState(
+                          icon: AppIcons.engines,
+                          title: t.engines.select,
+                        ))
+                : compact && !_open
+                ? null
+                : _EngineDetail(key: ValueKey(selected.id), engine: selected),
+            onCloseSecondary: () => setState(() => _open = false),
+          ),
         );
       },
     );
@@ -341,11 +334,13 @@ class _EngineDetailState extends ConsumerState<_EngineDetail> {
                   label: t.engines.process,
                   value: snapshot?.processId?.toString() ?? '—',
                 ),
-                if (description?.weightPrecision case final precision?)
-                  FrostKeyValue(
-                    label: t.engines.weightPrecision,
-                    value: precisionName(precision),
-                  ),
+                FrostKeyValue(
+                  label: t.engines.weightPrecision,
+                  value: switch (description?.weightPrecision) {
+                    final precision? => precisionName(precision),
+                    null => '—',
+                  },
+                ),
                 FrostKeyValue.path(
                   label: t.engines.pluginFolder,
                   value: engine.directory,
@@ -359,45 +354,67 @@ class _EngineDetailState extends ConsumerState<_EngineDetail> {
       ],
     );
 
-    return CustomScrollView(
-      slivers: [
-        const FrostChromeSpacer(),
-        FrostSliverContentColumn(
-          maxWidth: FrostMetrics.readingMaxWidth,
-          sliver: SliverPadding(
-            padding: const EdgeInsets.only(bottom: FrostGap.section),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _SubjectHeader(
-                    engine: engine,
-                    snapshot: snapshot,
-                    onStart: () async {
-                      await _flush();
-                      if (context.mounted) {
-                        await requestEngineStart(context, ref, engine.id);
-                      }
-                    },
-                    onRun: _run,
-                  ),
-                  const SizedBox(height: FrostGap.section),
-                  startup,
-                  const SizedBox(height: FrostGap.section),
-                  FrostDisclosure(
-                    key: const ValueKey('engine-advanced'),
-                    title: t.common.advanced,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: FrostGap.group),
-                      child: advanced,
+    final problem = snapshot?.problem;
+    final failed = snapshot?.phase == EnginePhase.failed;
+    return NoticeHost(
+      id: problem != null
+          ? (snapshot!.phase, problem.code, problem.detail)
+          : failed
+          ? snapshot!.message ?? ''
+          : null,
+      notice: problem != null
+          ? EngineProblemBanner(
+              engineId: engine.id,
+              problem: problem,
+              tone: failed ? FrostBannerTone.negative : FrostBannerTone.caution,
+            )
+          : failed
+          ? FrostInlineBanner(
+              tone: FrostBannerTone.negative,
+              title: t.engines.problem.title,
+              message: errorText(snapshot!.message ?? ''),
+            )
+          : null,
+      child: CustomScrollView(
+        slivers: [
+          const FrostChromeSpacer(),
+          FrostSliverContentColumn(
+            maxWidth: FrostMetrics.readingMaxWidth,
+            sliver: SliverPadding(
+              padding: const EdgeInsets.only(bottom: FrostGap.section),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SubjectHeader(
+                      engine: engine,
+                      snapshot: snapshot,
+                      onStart: () async {
+                        await _flush();
+                        if (context.mounted) {
+                          await requestEngineStart(context, ref, engine.id);
+                        }
+                      },
+                      onRun: _run,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: FrostGap.section),
+                    startup,
+                    const SizedBox(height: FrostGap.section),
+                    FrostDisclosure(
+                      key: const ValueKey('engine-advanced'),
+                      title: t.common.advanced,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: FrostGap.group),
+                        child: advanced,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -422,62 +439,107 @@ class _SubjectHeader extends ConsumerWidget {
     final status = engineStatus(snapshot);
     final running = isRunning(snapshot);
     final states = ref.read(engineStatesProvider.notifier);
+    final start = FrostButton.prominent(
+      label: t.engines.start,
+      icon: AppIcons.start,
+      onPressed: onStart,
+    );
+    final restart = FrostButton.outlined(
+      label: t.engines.restart,
+      icon: AppIcons.restart,
+      onPressed: () => onRun(() async {
+        await states.stop(engine.id);
+        await states.start(engine.id);
+      }),
+    );
+    final name = FrostWrap(
+      children: [
+        FrostText(engine.name, role: FrostTextRole.title2, content: true),
+        if (engine.version.isNotEmpty)
+          FrostText(
+            'v${engine.version}',
+            role: FrostTextRole.footnote,
+            tone: FrostTextTone.tertiary,
+          ),
+        if (engine.homepage case final homepage?)
+          FrostButton.icon(
+            icon: FrostIconSet.of(context).externalLink,
+            label: t.engines.homepage,
+            tooltip: homepage,
+            size: FrostControlSize.compact,
+            onPressed: () => openInBrowser(homepage),
+          ),
+      ],
+    );
+    final buttons = [
+      // Start and restart take turns in one place.
+      Steady(
+        alignment: AlignmentDirectional.centerEnd,
+        reserve: [start, restart],
+        child: running ? restart : start,
+      ),
+      const SizedBox(width: FrostGap.related),
+      FrostButton.outlined(
+        label: t.engines.stop,
+        icon: AppIcons.stop,
+        role: FrostButtonRole.destructive,
+        onPressed: !running || snapshot?.phase == EnginePhase.stopping
+            ? null
+            : () => onRun(() => states.stop(engine.id)),
+      ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        LayoutBuilder(
+          builder: (context, box) =>
+              box.maxWidth < MediaQuery.textScalerOf(context).scale(480)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    name,
+                    const SizedBox(height: FrostGap.related),
+                    FrostWrap(children: buttons),
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: name),
+                    const SizedBox(width: FrostGap.group),
+                    ...buttons,
+                  ],
+                ),
+        ),
+        const SizedBox(height: FrostGap.related),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: FrostWrap(
-                children: [
-                  FrostText(
-                    engine.name,
-                    role: FrostTextRole.title2,
-                    content: true,
-                  ),
-                  if (engine.version.isNotEmpty)
-                    FrostText(
-                      'v${engine.version}',
-                      role: FrostTextRole.footnote,
-                      tone: FrostTextTone.tertiary,
-                    ),
-                  FrostBadge(label: status.label, tone: badgeTone(status.tone)),
-                  if (engine.homepage case final homepage?)
-                    FrostButton.icon(
-                      icon: FrostIconSet.of(context).externalLink,
-                      label: t.engines.homepage,
-                      tooltip: homepage,
-                      size: FrostControlSize.compact,
-                      onPressed: () => openInBrowser(homepage),
-                    ),
-                ],
+            Steady(
+              reserve: [
+                for (final label in [
+                  t.engines.notStarted,
+                  t.engines.starting,
+                  t.engines.generating,
+                  t.engines.ready,
+                  t.engines.stopping,
+                  t.common.failed,
+                ])
+                  FrostBadge(label: label),
+              ],
+              child: FrostBadge(
+                label: status.label,
+                tone: badgeTone(status.tone),
               ),
             ),
             const SizedBox(width: FrostGap.group),
-            if (running) ...[
-              FrostButton.outlined(
-                label: t.engines.restart,
-                icon: AppIcons.restart,
-                onPressed: () => onRun(() async {
-                  await states.stop(engine.id);
-                  await states.start(engine.id);
-                }),
-              ),
-              const SizedBox(width: FrostGap.related),
-              FrostButton.outlined(
-                label: t.engines.stop,
-                icon: AppIcons.stop,
-                role: FrostButtonRole.destructive,
-                onPressed: snapshot?.phase == EnginePhase.stopping
-                    ? null
-                    : () => onRun(() => states.stop(engine.id)),
-              ),
-            ] else
-              FrostButton.prominent(
-                label: t.engines.start,
-                icon: AppIcons.start,
-                onPressed: onStart,
+            if (snapshot?.phase == EnginePhase.starting)
+              Expanded(
+                child: FrostTooltip(
+                  message: t.synthesis.firstLoad,
+                  child: ElapsedText(
+                    text: (time) => t.synthesis.loadingModel(time: time),
+                  ),
+                ),
               ),
           ],
         ),
@@ -487,26 +549,6 @@ class _SubjectHeader extends ConsumerWidget {
             description.text,
             tone: FrostTextTone.secondary,
             content: true,
-          ),
-        ],
-        if (snapshot?.problem case final problem?) ...[
-          const SizedBox(height: FrostGap.group),
-          EngineProblemBanner(
-            engineId: engine.id,
-            problem: problem,
-            tone: snapshot!.phase == EnginePhase.failed
-                ? FrostBannerTone.negative
-                : FrostBannerTone.caution,
-          ),
-        ] else if (snapshot?.phase == EnginePhase.starting) ...[
-          const SizedBox(height: FrostGap.group),
-          LoadingBanner(onCancel: () => onRun(() => states.stop(engine.id))),
-        ] else if (snapshot?.phase == EnginePhase.failed) ...[
-          const SizedBox(height: FrostGap.group),
-          FrostInlineBanner(
-            tone: FrostBannerTone.negative,
-            title: t.engines.problem.title,
-            message: errorText(snapshot?.message ?? ''),
           ),
         ],
       ],

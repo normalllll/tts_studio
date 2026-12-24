@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/studio.dart' show logError;
 
@@ -53,6 +54,22 @@ String sizeText(BigInt bytes) {
   }
   return '${(value / mega).toStringAsFixed(value < 10 * mega ? 1 : 0)} MB';
 }
+
+/// How much of [total] is done, and [total] with its unit; both in that unit
+/// and as wide as each other, so the text only changes in its figures.
+(String, String) progressSizes(BigInt done, BigInt total) {
+  const mega = 1024 * 1024;
+  final giga = total.toDouble() >= 1000 * mega;
+  String text(BigInt bytes) => giga
+      ? (bytes.toDouble() / mega / 1024).toStringAsFixed(2)
+      : (bytes.toDouble() / mega).toStringAsFixed(0);
+  final whole = text(total);
+  return (padFigures(text(done), whole.length), '$whole ${giga ? 'GB' : 'MB'}');
+}
+
+/// Bytes per second, always in MB so the unit does not change.
+String speedText(BigInt bytes) =>
+    '${padFigures((bytes.toDouble() / (1024 * 1024)).toStringAsFixed(1), 5)} MB';
 
 /// What went wrong and what to do about it.
 String problemText(Problem problem) {

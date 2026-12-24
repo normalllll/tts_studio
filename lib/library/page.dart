@@ -14,6 +14,7 @@ import 'package:tts_studio/library/import_dialog.dart';
 import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/params/param_form.dart' show AudioPreviewButton;
 import 'package:tts_studio/shared/problem.dart' show errorText;
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/training/import_dialog.dart';
 
@@ -164,14 +165,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                 padding: const EdgeInsets.only(bottom: FrostGap.section),
                 sliver: SliverList.list(
                   children: [
-                    if (content.problems.isNotEmpty) ...[
-                      FrostInlineBanner(
-                        tone: FrostBannerTone.caution,
-                        title: t.library.unreadable(n: content.problems.length),
-                        message: t.library.unreadableHint,
-                      ),
-                      const SizedBox(height: FrostGap.group),
-                    ],
                     if (entries.isEmpty && all.isNotEmpty)
                       FrostEmptyState(
                         icon: AppIcons.library,
@@ -211,19 +204,28 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       ),
     };
 
+    final problems = content?.problems ?? const <String>[];
     return FrostPinnedChrome(
       chrome: header,
       body: RecordingDrop(
         destination: Destination.library,
         onImported: (_) => _showAll(),
-        child: body.frostContextMenu([
-          FrostMenuAction(
-            t.common.refresh,
-            leading: FrostGlyph.icon(FrostIconSet.of(context).refresh),
-            shortcut: const FrostShortcut(LogicalKeyboardKey.f5),
-            onSelected: _reload,
+        child: NoticeHost(
+          id: problems.isEmpty ? null : problems.join('\n'),
+          notice: FrostInlineBanner(
+            tone: FrostBannerTone.caution,
+            title: t.library.unreadable(n: problems.length),
+            message: t.library.unreadableHint,
           ),
-        ]),
+          child: body.frostContextMenu([
+            FrostMenuAction(
+              t.common.refresh,
+              leading: FrostGlyph.icon(FrostIconSet.of(context).refresh),
+              shortcut: const FrostShortcut(LogicalKeyboardKey.f5),
+              onSelected: _reload,
+            ),
+          ]),
+        ),
       ),
     );
   }

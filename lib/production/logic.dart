@@ -180,7 +180,14 @@ class Dubbing extends ChangeNotifier {
 
   Script? project;
   var view = DubbingView.start;
-  var filter = SegmentFilter.all;
+  var _filter = SegmentFilter.all;
+  SegmentFilter get filter => _filter;
+
+  /// The lines a filter shows, settled when it is chosen: a line that no
+  /// longer matches stays until the filter is chosen again, so the list does
+  /// not move under the user while segments are generated or reviewed.
+  Set<Line> _held = {};
+  Set<Line> _known = {};
   var listen = ListenMode.recording;
 
   /// Whether the details cover the list, where they do not fit beside it.
@@ -225,15 +232,35 @@ class Dubbing extends ChangeNotifier {
   List<Line> get selected =>
       lines.where((line) => line.selected && !line.locked).toList();
 
-  bool shows(int i, [SegmentFilter? by]) => switch (by ?? filter) {
+  bool _matches(int i, SegmentFilter by) => switch (by) {
     SegmentFilter.all => true,
     SegmentFilter.unfinished => !lines[i].done,
     SegmentFilter.review => project!.review(i),
   };
 
+  void _filterBy(SegmentFilter by) {
+    _filter = by;
+    _known = lines.toSet();
+    _held = {
+      for (final (i, line) in lines.indexed)
+        if (_matches(i, by)) line,
+    };
+  }
+
+  void showOnly(SegmentFilter by) => update(() => _filterBy(by));
+
+  /// Whether choosing the filter anew would show other segments.
+  bool get filterOutdated =>
+      _filter != SegmentFilter.all &&
+      lines.indexed.any(
+        (entry) => _matches(entry.$1, _filter) != _held.contains(entry.$2),
+      );
+
+  bool shows(int i) => _filter == SegmentFilter.all || _held.contains(lines[i]);
+
   int count(SegmentFilter by) => [
     for (var i = 0; i < lines.length; i++)
-      if (shows(i, by)) i,
+      if (_matches(i, by)) i,
   ].length;
 
   /// Indexes of the segments in the list.
@@ -256,7 +283,10 @@ class Dubbing extends ChangeNotifier {
     notifyListeners();
   }
 
-  void show(DubbingView next) => update(() => view = next);
+  void show(DubbingView next) => update(() {
+    view = next;
+    if (next == DubbingView.review) inspection.settle();
+  });
 
   VoiceChoice? _synthesisVoice() {
     try {
@@ -286,7 +316,7 @@ class Dubbing extends ChangeNotifier {
     project = script;
     inspection.showProject();
     _undo.clear();
-    filter = SegmentFilter.all;
+    _filterBy(SegmentFilter.all);
     byVoice = finished = detailsOpen = false;
     view = DubbingView.project;
     for (final line in script.lines) {
@@ -353,7 +383,7 @@ class Dubbing extends ChangeNotifier {
       lines.addAll(added);
       save();
       _activate(added.first);
-      filter = SegmentFilter.all;
+      _filterBy(SegmentFilter.all);
       finished = false;
       view = DubbingView.project;
     } else {
@@ -436,6 +466,7 @@ class Dubbing extends ChangeNotifier {
       ..clear()
       ..addAll(restored);
     finished = false;
+    _filterBy(_filter);
     _activate(lines.isEmpty ? null : lines[at.clamp(0, lines.length - 1)]);
     notifyListeners();
     save();
@@ -457,6 +488,9 @@ class Dubbing extends ChangeNotifier {
     } else {
       draft?.reset();
     }
+    // Parts of a segment that was split stay with it.
+    _held.addAll(lines.where((line) => !_known.contains(line)));
+    _known = lines.toSet();
     notifyListeners();
   }
 
@@ -464,7 +498,7 @@ class Dubbing extends ChangeNotifier {
   /// first, see `leaveSegment`.
   void select(int index, {bool open = false}) {
     if (index < 0 || index >= lines.length) return;
-    if (!shows(index)) filter = SegmentFilter.all;
+    if (!shows(index)) _filterBy(SegmentFilter.all);
     if (!identical(lines[index], _active)) _activate(lines[index]);
     if (open) detailsOpen = true;
     notifyListeners();

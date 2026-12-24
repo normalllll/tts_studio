@@ -174,15 +174,6 @@ Future<Preset?> openStyle(
                   children: [
                     FrostWrap(
                       children: [
-                        if (values['_preview'] case final String clip) ...[
-                          if (File(clip).existsSync())
-                            AudioPreviewButton(path: clip),
-                          FrostButton.plain(
-                            label: t.common.restoreDefault,
-                            onPressed: () =>
-                                update(() => values.remove('_preview')),
-                          ),
-                        ],
                         FrostButton.plain(
                           label: l.audition,
                           onPressed: () async {
@@ -195,6 +186,15 @@ Future<Preset?> openStyle(
                             }
                           },
                         ),
+                        if (values['_preview'] case final String clip) ...[
+                          if (File(clip).existsSync())
+                            AudioPreviewButton(path: clip),
+                          FrostButton.plain(
+                            label: t.common.restoreDefault,
+                            onPressed: () =>
+                                update(() => values.remove('_preview')),
+                          ),
+                        ],
                       ],
                     ),
                     if (desc != null && (!create || state.issues.isNotEmpty))

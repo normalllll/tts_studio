@@ -560,16 +560,20 @@ class Translations$synthesis$en {
   /// en: 'Generate'
   String get generate => 'Generate';
 
-  /// en: 'Generating, $seconds s so far'
-  String elapsed({required Object seconds}) =>
-      'Generating, ${seconds} s so far';
+  /// en: 'Generating $time'
+  String elapsed({required Object time}) => 'Generating ${time}';
 
-  /// en: 'Loading the model, $seconds s so far. The first time can take a few minutes.'
-  String loadingModel({required Object seconds}) =>
-      'Loading the model, ${seconds} s so far. The first time can take a few minutes.';
+  /// en: 'Loading the model $time'
+  String loadingModel({required Object time}) => 'Loading the model ${time}';
 
   /// en: 'Show all'
   String get allResults => 'Show all';
+
+  /// en: 'The first time can take a few minutes'
+  String get firstLoad => 'The first time can take a few minutes';
+
+  /// en: 'Generating'
+  String get generating => 'Generating';
 }
 
 // Path: params
@@ -1077,12 +1081,8 @@ class Translations$models$en {
   /// en: 'Waiting for the model before it'
   String get queued => 'Waiting for the model before it';
 
-  /// en: 'Downloading from $source: $done of $total'
-  String downloading({
-    required Object source,
-    required Object done,
-    required Object total,
-  }) => 'Downloading from ${source}: ${done} of ${total}';
+  /// en: 'Downloading from $source'
+  String downloading({required Object source}) => 'Downloading from ${source}';
 
   /// en: 'Connecting to the download source'
   String get connecting => 'Connecting to the download source';
@@ -1090,16 +1090,8 @@ class Translations$models$en {
   /// en: '$speed/s'
   String speed({required Object speed}) => '${speed}/s';
 
-  /// en: '(one) {about $n minute} (other) {about $n minutes}'
-  String minutesLeft({required num n}) =>
-      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-        n,
-        one: 'about ${n} minute',
-        other: 'about ${n} minutes',
-      );
-
-  /// en: 'less than a minute'
-  String get underMinute => 'less than a minute';
+  /// en: '$n min left'
+  String timeLeft({required Object n}) => '${n} min left';
 
   /// en: 'Checking the downloaded file'
   String get verifying => 'Checking the downloaded file';
@@ -1110,9 +1102,8 @@ class Translations$models$en {
   /// en: 'Checking the result'
   String get checking => 'Checking the result';
 
-  /// en: 'Paused at $done of $total'
-  String paused({required Object done, required Object total}) =>
-      'Paused at ${done} of ${total}';
+  /// en: 'Paused'
+  String get paused => 'Paused';
 
   /// en: 'The file is incomplete or damaged'
   String get damaged => 'The file is incomplete or damaged';
@@ -1415,8 +1406,8 @@ class Translations$training$en {
   /// en: 'You can select several and compare them after importing.'
   String get hint => 'You can select several and compare them after importing.';
 
-  /// en: 'Import $n'
-  String importSelected({required Object n}) => 'Import ${n}';
+  /// en: '$n selected'
+  String selected({required Object n}) => '${n} selected';
 
   /// en: 'final'
   String get finalStage => 'final';
@@ -1652,9 +1643,6 @@ class Translations$guide$en {
   String get listenHint =>
       'The first time loads the model, which can take a few minutes.';
 
-  /// en: 'Generating'
-  String get generating => 'Generating';
-
   /// en: 'Generated. From now on, enter text on the Synthesis page.'
   String get success =>
       'Generated. From now on, enter text on the Synthesis page.';
@@ -1682,9 +1670,6 @@ class Translations$guide$en {
   String get sampleEn =>
       'Hello, nice to meet you. The weather is lovely today, so let\'s go for a walk.';
 
-  /// en: 'Change'
-  String get change => 'Change';
-
   /// en: 'Next'
   String get next => 'Next';
 
@@ -1697,21 +1682,20 @@ class Translations$guide$en {
   /// en: 'Uses less GPU memory'
   String get lighter => 'Uses less GPU memory';
 
-  /// en: '$step: $value'
-  String stepDone({required Object step, required Object value}) =>
-      '${step}: ${value}';
-
-  /// en: '$voice + $recording'
-  String voiceAndRecording({
-    required Object voice,
-    required Object recording,
-  }) => '${voice} + ${recording}';
-
   /// en: 'LoRA model / Condition vector'
   String get trainedOrCondition => 'LoRA model / Condition vector';
 
   /// en: '$n languages'
   String languages({required Object n}) => '${n} languages';
+
+  /// en: 'Choose a base model first'
+  String get chooseModel => 'Choose a base model first';
+
+  /// en: 'Install the chosen base model first'
+  String get installModel => 'Install the chosen base model first';
+
+  /// en: 'Choose a LoRA model or reference audio first'
+  String get chooseVoice => 'Choose a LoRA model or reference audio first';
 }
 
 // Path: history
@@ -1821,6 +1805,12 @@ class Translations$history$en {
 
   late final Translations$history$fields$en fields =
       Translations$history$fields$en.internal(_root);
+
+  /// en: 'Show $n new'
+  String newResults({required Object n}) => 'Show ${n} new';
+
+  /// en: 'Listen to check'
+  String get warningShort => 'Listen to check';
 }
 
 // Path: jianying
@@ -2256,8 +2246,8 @@ class Translations$production$en {
   /// en: 'Continue a project'
   String get resume => 'Continue a project';
 
-  /// en: 'Open another project'
-  String get openOther => 'Open another project';
+  /// en: 'No project opened yet'
+  String get noRecent => 'No project opened yet';
 
   /// en: 'Last opened · $n segments, $done done'
   String lastOpened({required Object n, required Object done}) =>
@@ -2508,6 +2498,17 @@ class Translations$production$en {
   /// en: '$name not found: $path. It may have been moved or deleted. Choose another and retry.'
   String assetGone({required Object name, required Object path}) =>
       '${name} not found: ${path}. It may have been moved or deleted. Choose another and retry.';
+
+  /// en: '(one) {$n segment not generated yet} (other) {$n segments not generated yet}'
+  String rest({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} segment not generated yet',
+        other: '${n} segments not generated yet',
+      );
+
+  /// en: 'Generation can be paused; finished segments are kept'
+  String get restNote => 'Generation can be paused; finished segments are kept';
 
   /// en: 'All generated'
   String get finished => 'All generated';
@@ -2991,6 +2992,9 @@ class Translations$production$en {
 
   /// en: 'Check the join'
   String get seamShort => 'Check the join';
+
+  /// en: 'May be cut off'
+  String get cutOff => 'May be cut off';
 
   /// en: 'This segment has $chars characters; the engine takes $limit at a time. Split it'
   String overLimit({required Object chars, required Object limit}) =>
@@ -3549,12 +3553,14 @@ extension on Translations {
           'synthesis.cancelling' => 'Cancelling',
           'synthesis.generate' => 'Generate',
           'synthesis.elapsed' => ({
-            required Object seconds,
-          }) => 'Generating, ${seconds} s so far',
+            required Object time,
+          }) => 'Generating ${time}',
           'synthesis.loadingModel' => ({
-            required Object seconds,
-          }) => 'Loading the model, ${seconds} s so far. The first time can take a few minutes.',
+            required Object time,
+          }) => 'Loading the model ${time}',
           'synthesis.allResults' => 'Show all',
+          'synthesis.firstLoad' => 'The first time can take a few minutes',
+          'synthesis.generating' => 'Generating',
           'params.unsupportedReference' => 'This engine version cannot use reference audio together with a LoRA',
           'params.incompatible' => ({
             required Object fields,
@@ -3784,27 +3790,14 @@ extension on Translations {
           'models.queued' => 'Waiting for the model before it',
           'models.downloading' => ({
             required Object source,
-            required Object done,
-            required Object total,
-          }) => 'Downloading from ${source}: ${done} of ${total}',
+          }) => 'Downloading from ${source}',
           'models.connecting' => 'Connecting to the download source',
           'models.speed' => ({required Object speed}) => '${speed}/s',
-          'models.minutesLeft' =>
-            ({required num n}) =>
-                (_root.$meta.cardinalResolver ??
-                PluralResolvers.cardinal('en'))(
-                  n,
-                  one: 'about ${n} minute',
-                  other: 'about ${n} minutes',
-                ),
-          'models.underMinute' => 'less than a minute',
+          'models.timeLeft' => ({required Object n}) => '${n} min left',
           'models.verifying' => 'Checking the downloaded file',
           'models.converting' => 'Converting to a usable model',
           'models.checking' => 'Checking the result',
-          'models.paused' => ({
-            required Object done,
-            required Object total,
-          }) => 'Paused at ${done} of ${total}',
+          'models.paused' => 'Paused',
           'models.damaged' => 'The file is incomplete or damaged',
           'models.damagedHint' =>
             'Delete or move it in its folder, then install again.',
@@ -3964,7 +3957,7 @@ extension on Translations {
                 ),
           'training.hint' =>
             'You can select several and compare them after importing.',
-          'training.importSelected' => ({required Object n}) => 'Import ${n}',
+          'training.selected' => ({required Object n}) => '${n} selected',
           'training.finalStage' => 'final',
           'training.saved' => 'saved version',
           'training.best' => 'best',
@@ -4049,7 +4042,6 @@ extension on Translations {
           'guide.listen' => 'Generate and listen',
           'guide.listenHint' =>
             'The first time loads the model, which can take a few minutes.',
-          'guide.generating' => 'Generating',
           'guide.success' =>
             'Generated. From now on, enter text on the Synthesis page.',
           'guide.finish' => 'Done',
@@ -4059,21 +4051,15 @@ extension on Translations {
           'guide.sampleZh' => '你好，很高兴认识你。今天天气不错，我们一起出去走走吧。',
           'guide.sampleJa' => 'こんにちは。今日はとてもいい天気ですね。一緒に散歩に行きましょう。',
           'guide.sampleEn' => 'Hello, nice to meet you. The weather is lovely today, so let\'s go for a walk.',
-          'guide.change' => 'Change',
           'guide.next' => 'Next',
           'guide.usingVoice' => ({required Object name}) => 'Using “${name}”',
           'guide.regenerate' => 'Generate again',
           'guide.lighter' => 'Uses less GPU memory',
-          'guide.stepDone' => ({
-            required Object step,
-            required Object value,
-          }) => '${step}: ${value}',
-          'guide.voiceAndRecording' => ({
-            required Object voice,
-            required Object recording,
-          }) => '${voice} + ${recording}',
           'guide.trainedOrCondition' => 'LoRA model / Condition vector',
           'guide.languages' => ({required Object n}) => '${n} languages',
+          'guide.chooseModel' => 'Choose a base model first',
+          'guide.installModel' => 'Install the chosen base model first',
+          'guide.chooseVoice' => 'Choose a LoRA model or reference audio first',
           'history.searchPlaceholder' => 'Search text or engine',
           'history.source' => 'Source',
           'history.all' => 'All',
@@ -4123,6 +4109,8 @@ extension on Translations {
           'history.fields.language' => 'Language',
           'history.fields.warning' => 'Engine message',
           'history.fields.chunks' => 'Parts',
+          'history.newResults' => ({required Object n}) => 'Show ${n} new',
+          'history.warningShort' => 'Listen to check',
           'jianying.title' => 'Jianying dubbing',
           'jianying.intro' => 'Jianying\'s text to speech uses the local engine with the settings below, whichever of its voices you pick.',
           'jianying.stepGateway' => 'Gateway running',
@@ -4138,11 +4126,11 @@ extension on Translations {
           'jianying.injection' => 'Jianying injection',
           'jianying.process' => 'Jianying process',
           'jianying.port' => 'Gateway port',
-          'jianying.reinject' => 'Inject again',
-          'jianying.inject' => 'Inject into Jianying',
           _ => null,
         } ??
         switch (path) {
+          'jianying.reinject' => 'Inject again',
+          'jianying.inject' => 'Inject into Jianying',
           'jianying.voiceEngine' => 'Engine',
           'jianying.saveHistory' => 'Save to history',
           'jianying.chooseEngine' => 'Choose an engine first.',
@@ -4270,7 +4258,7 @@ extension on Translations {
           'production.noSynthesisText' => 'Synthesis has no text yet',
           'production.toPreview' => 'Next: preview segments',
           'production.resume' => 'Continue a project',
-          'production.openOther' => 'Open another project',
+          'production.noRecent' => 'No project opened yet',
           'production.lastOpened' => ({
             required Object n,
             required Object done,
@@ -4428,6 +4416,16 @@ extension on Translations {
             required Object name,
             required Object path,
           }) => '${name} not found: ${path}. It may have been moved or deleted. Choose another and retry.',
+          'production.rest' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} segment not generated yet',
+                  other: '${n} segments not generated yet',
+                ),
+          'production.restNote' =>
+            'Generation can be paused; finished segments are kept',
           'production.finished' => 'All generated',
           'production.finishedReview' =>
             ({required num n}) =>
@@ -4672,6 +4670,7 @@ extension on Translations {
           'production.accelerating' => 'Several segments in a row speed up. The next ones do not continue from here; please listen',
           'production.acceleratingShort' => 'Speeding up',
           'production.seamShort' => 'Check the join',
+          'production.cutOff' => 'May be cut off',
           'production.overLimit' => ({
             required Object chars,
             required Object limit,

@@ -4,6 +4,7 @@ import 'package:frost_ui/frost_ui.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/shared/problem.dart';
+import 'package:tts_studio/shared/steady.dart';
 
 /// The part of a recording to use, in seconds typed by the user.
 class RangeDraft {
@@ -93,6 +94,10 @@ class _RangeFieldsState extends ConsumerState<RangeFields> {
             const SizedBox(width: FrostGap.related),
             FrostButton.outlined(
               label: playing ? t.common.stop : t.params.preview,
+              labelWidget: SteadyLabel(
+                playing ? t.common.stop : t.params.preview,
+                others: [t.common.stop, t.params.preview],
+              ),
               icon: playing
                   ? FrostIconSet.of(context).pause
                   : FrostIconSet.of(context).play,
@@ -114,6 +119,9 @@ class _RangeFieldsState extends ConsumerState<RangeFields> {
           tone: range == null
               ? FrostTextTone.negative
               : FrostTextTone.secondary,
+          tabular: true,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );

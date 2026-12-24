@@ -12,6 +12,7 @@ import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/production/voice_menu.dart';
 import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
+import 'package:tts_studio/shared/steady.dart';
 
 /// How a segment stands, for its icon and the word beside it.
 enum SegmentState { done, review, failed, running, queued, missing, stale }
@@ -45,7 +46,7 @@ List<String> doubts(Dubbing dubbing, int index) {
         if (finding['note'] != true) reason(finding),
       if (meta['accelerating'] == true) l.acceleratingShort,
     ],
-    if (meta['warning'] case final Object warning) warning.toString(),
+    if (meta['warning'] case final Object warning) engineNote('$warning'),
     if (seams.isNotEmpty || script.brokenLink(index)) l.seamShort,
   ];
 }
@@ -70,8 +71,11 @@ class SegmentList extends StatefulWidget {
 
 class _SegmentListState extends State<SegmentList> {
   static const _rowHeight = 40.0;
+
+  /// Kept free below the last row for the bar of the selection.
+  static double _barSpace(BuildContext context) => 56 * textScale(context);
   final _scroll = ScrollController();
-  int? _revealed;
+  (Line?, SegmentFilter)? _revealed;
 
   @override
   void initState() {
@@ -90,12 +94,14 @@ class _SegmentListState extends State<SegmentList> {
 
   /// Scrolls just enough to show the active row.
   void _reveal(int row, double extent) {
-    if (row < 0 || row == _revealed) return;
-    _revealed = row;
+    final shown = (widget.dubbing.active, widget.dubbing.filter);
+    if (row < 0 || shown == _revealed) return;
+    _revealed = shown;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       final position = _scroll.position;
-      final top = row * extent, bottom = top + extent;
+      final top = row * extent;
+      final bottom = top + extent + _barSpace(context);
       if (top < position.pixels) {
         position.jumpTo(top);
       } else if (bottom > position.pixels + position.viewportDimension) {
@@ -160,18 +166,14 @@ class _SegmentListState extends State<SegmentList> {
         FrostGap.related,
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: FrostGap.inline),
-            child: dubbing.selected.isEmpty
-                ? _Tools(dubbing: dubbing)
-                : _BatchTools(dubbing: dubbing),
+            child: _Tools(dubbing: dubbing),
           ),
           if (shown.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(FrostGap.section),
+            Expanded(
               child: Center(
                 child: Note(switch (dubbing.filter) {
                   SegmentFilter.all => l.emptyProject,
@@ -181,45 +183,50 @@ class _SegmentListState extends State<SegmentList> {
               ),
             )
           else
-            Flexible(
-              child: Consumer(
-                builder: (context, ref, _) => Focus(
-                  focusNode: widget.focusNode,
-                  onKeyEvent: (_, event) => _key(ref, event),
-                  child: Semantics(
-                    container: true,
-                    label: l.segmentList,
-                    // Rows are reached with the arrow keys, not one by one
-                    // with Tab.
-                    child: ExcludeFocus(
-                      child: ListView.builder(
-                        controller: _scroll,
-                        shrinkWrap: true,
-                        itemExtent: extent,
-                        itemCount: shown.length,
-                        itemBuilder: (context, row) {
-                          final index = shown[row];
-                          return SegmentRow(
-                            key: ObjectKey(dubbing.lines[index]),
-                            dubbing: dubbing,
-                            index: index,
-                            active: index == dubbing.activeIndex,
-                            focused:
-                                widget.focusNode.hasPrimaryFocus &&
-                                FocusManager.instance.highlightMode ==
-                                    FocusHighlightMode.traditional,
-                            onOpen: () async {
-                              if (await openSegment(
-                                context,
-                                dubbing,
-                                index,
-                                open: widget.opensDetails,
-                              )) {
-                                widget.focusNode.requestFocus();
-                              }
-                            },
-                          );
-                        },
+            Expanded(
+              child: _WithBar(
+                bar: dubbing.selected.isEmpty
+                    ? null
+                    : _BatchTools(dubbing: dubbing),
+                child: Consumer(
+                  builder: (context, ref, _) => Focus(
+                    focusNode: widget.focusNode,
+                    onKeyEvent: (_, event) => _key(ref, event),
+                    child: Semantics(
+                      container: true,
+                      label: l.segmentList,
+                      // Rows are reached with the arrow keys, not one by one
+                      // with Tab.
+                      child: ExcludeFocus(
+                        child: ListView.builder(
+                          controller: _scroll,
+                          padding: EdgeInsets.only(bottom: _barSpace(context)),
+                          itemExtent: extent,
+                          itemCount: shown.length,
+                          itemBuilder: (context, row) {
+                            final index = shown[row];
+                            return SegmentRow(
+                              key: ObjectKey(dubbing.lines[index]),
+                              dubbing: dubbing,
+                              index: index,
+                              active: index == dubbing.activeIndex,
+                              focused:
+                                  widget.focusNode.hasPrimaryFocus &&
+                                  FocusManager.instance.highlightMode ==
+                                      FocusHighlightMode.traditional,
+                              onOpen: () async {
+                                if (await openSegment(
+                                  context,
+                                  dubbing,
+                                  index,
+                                  open: widget.opensDetails,
+                                )) {
+                                  widget.focusNode.requestFocus();
+                                }
+                              },
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -230,6 +237,36 @@ class _SegmentListState extends State<SegmentList> {
       ),
     );
   }
+}
+
+/// The actions for the selection, over the end of the list, so that choosing
+/// segments moves none of them.
+class _WithBar extends StatelessWidget {
+  const _WithBar({required this.child, this.bar});
+
+  final Widget child;
+  final Widget? bar;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(child: child),
+      if (bar != null)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: FrostSurface(
+            role: FrostSurfaceRole.overlay,
+            borderRadius: FrostRadius.borderRadius(FrostRadius.lg),
+            child: Padding(
+              padding: const EdgeInsets.all(FrostGap.related),
+              child: bar,
+            ),
+          ),
+        ),
+    ],
+  );
 }
 
 /// Selects every segment shown, or none.
@@ -294,11 +331,14 @@ class _Tools extends StatelessWidget {
                     ])
                       FrostPickerOption(
                         value: filter,
-                        label: '$label ${dubbing.count(filter)}',
+                        label: countLabel(
+                          label,
+                          dubbing.count(filter),
+                          dubbing.lines.length,
+                        ),
                       ),
                   ],
-                  onChanged: (filter) =>
-                      dubbing.update(() => dubbing.filter = filter),
+                  onChanged: dubbing.showOnly,
                 ),
               ),
             ),
@@ -324,7 +364,7 @@ class _Tools extends StatelessWidget {
               enabled: review.isNotEmpty,
               onSelected: () => dubbing
                 ..setSelected(review)
-                ..update(() => dubbing.filter = SegmentFilter.review),
+                ..showOnly(SegmentFilter.review),
             ),
             FrostMenuAction(
               l.acceptBatch,
@@ -377,17 +417,24 @@ class _BatchTools extends ConsumerWidget {
         FrostToast.warning(l.nothingSelectable);
       } else {
         dubbing
-          ..filter = SegmentFilter.all
+          ..showOnly(SegmentFilter.all)
           ..setSelected(lines);
       }
     }
 
+    final count = padCount(
+      l.selectedCount(n: chosen.length),
+      chosen.length,
+      dubbing.lines.length,
+    );
     final start = [
-      _SelectAll(dubbing: dubbing),
-      FrostText(
-        l.selectedCount(n: chosen.length),
+      const SizedBox(width: FrostGap.inline),
+      FrostText.rich(
+        FigureText.span(count),
         role: FrostTextRole.callout,
         weight: FrostTextWeight.semibold,
+        tabular: true,
+        semanticsLabel: plainFigures(count),
       ),
       const SizedBox(width: FrostGap.inline),
       FrostMenuAnchor(
@@ -527,13 +574,36 @@ class SegmentRow extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            FrostCheckbox(
-              value: line.selected && !line.locked,
-              semanticLabel: l.selectSegment(n: index + 1),
-              onChanged: line.locked || dubbing.busy
-                  ? null
-                  : (value) =>
-                        dubbing.update(() => line.selected = value ?? false),
+            // A locked segment cannot be chosen; its lock takes the place.
+            Steady(
+              alignment: Alignment.center,
+              reserve: [
+                if (line.locked)
+                  FrostCheckbox(
+                    value: false,
+                    semanticLabel: '',
+                    onChanged: (_) {},
+                  ),
+              ],
+              child: line.locked
+                  ? FrostTooltip(
+                      message: l.lockedHint,
+                      child: FrostIcon(
+                        AppIcons.lock,
+                        size: 16,
+                        color: tokens.textSecondary,
+                        semanticLabel: l.lockedHint,
+                      ),
+                    )
+                  : FrostCheckbox(
+                      value: line.selected,
+                      semanticLabel: l.selectSegment(n: index + 1),
+                      onChanged: dubbing.busy
+                          ? null
+                          : (value) => dubbing.update(
+                              () => line.selected = value ?? false,
+                            ),
+                    ),
             ),
             SizedBox(
               width: 28 * scale,
@@ -586,51 +656,37 @@ class SegmentRow extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (note.isNotEmpty) ...[
-              const SizedBox(width: FrostGap.group),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: (width < 700 * scale ? 72 : 120) * scale,
-                ),
-                child: FrostTooltip(
-                  message: notes.length > 1 ? notes.join('\n') : note,
-                  child: FrostText(
-                    note,
-                    role: FrostTextRole.footnote,
-                    tone: tone,
-                    content: true,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-            ],
-            if (line.locked) ...[
-              const SizedBox(width: FrostGap.related),
-              FrostTooltip(
-                message: l.lockedHint,
-                child: FrostIcon(
-                  AppIcons.lock,
-                  size: 16,
-                  color: tokens.textSecondary,
-                  semanticLabel: l.lockedHint,
-                ),
-              ),
-            ],
-            if (take != null) ...[
-              const SizedBox(width: FrostGap.group),
-              ConstrainedBox(
-                constraints: BoxConstraints(minWidth: 40 * scale),
-                child: FrostText(
-                  seconds(take.duration),
-                  role: FrostTextRole.footnote,
-                  tone: FrostTextTone.secondary,
-                  tabular: true,
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                ),
-              ),
-            ],
+            const SizedBox(width: FrostGap.group),
+            SizedBox(
+              width: (width < 1100 * scale ? 72 : 104) * scale,
+              child: note.isEmpty
+                  ? null
+                  : FrostTooltip(
+                      message: notes.length > 1 ? notes.join('\n') : note,
+                      child: FrostText(
+                        note,
+                        role: FrostTextRole.footnote,
+                        tone: tone,
+                        content: true,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+            ),
+            const SizedBox(width: FrostGap.related),
+            SizedBox(
+              width: 48 * scale,
+              child: take == null
+                  ? null
+                  : FrostText(
+                      seconds(take.duration),
+                      role: FrostTextRole.footnote,
+                      tone: FrostTextTone.secondary,
+                      tabular: true,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                    ),
+            ),
             const SizedBox(width: FrostGap.inline),
             SizedBox(
               width: 36,

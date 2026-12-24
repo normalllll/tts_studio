@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:frost_ui/frost_ui.dart';
-import 'package:tts_studio/intl/translations.g.dart';
+import 'package:tts_studio/shared/steady.dart';
 
 /// Rebuilds [builder] with the whole seconds since [startedAt].
 class ElapsedBuilder extends StatefulWidget {
@@ -44,29 +43,32 @@ class _ElapsedBuilderState extends State<ElapsedBuilder> {
   );
 }
 
-/// Says that a model is being loaded and for how long, with a way to stop it.
-/// Without [startedAt] it counts from when it was first shown.
-class LoadingBanner extends StatefulWidget {
-  const LoadingBanner({this.startedAt, this.onCancel, super.key});
+/// Seconds as minutes and seconds.
+String clock(int seconds) =>
+    '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 
+/// [text] with the time since [startedAt] at its end, where a changed figure
+/// moves nothing else. Without [startedAt] it counts from when it was first
+/// shown.
+class ElapsedText extends StatefulWidget {
+  const ElapsedText({required this.text, this.startedAt, super.key});
+
+  final String Function(String time) text;
   final DateTime? startedAt;
-  final VoidCallback? onCancel;
 
   @override
-  State<LoadingBanner> createState() => _LoadingBannerState();
+  State<ElapsedText> createState() => _ElapsedTextState();
 }
 
-class _LoadingBannerState extends State<LoadingBanner> {
+class _ElapsedTextState extends State<ElapsedText> {
   final _shown = DateTime.now();
 
   @override
   Widget build(BuildContext context) => ElapsedBuilder(
     startedAt: widget.startedAt ?? _shown,
-    builder: (context, seconds) => FrostInlineBanner(
-      tone: FrostBannerTone.info,
-      message: t.synthesis.loadingModel(seconds: seconds),
-      actionLabel: widget.onCancel == null ? null : t.common.cancel,
-      onAction: widget.onCancel,
+    builder: (context, seconds) => Steady(
+      reserve: [FigureText(widget.text(clock(seconds < 600 ? 599 : 5999)))],
+      child: FigureText(widget.text(clock(seconds))),
     ),
   );
 }

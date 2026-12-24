@@ -45,7 +45,13 @@ Future<AssetEntry?> showReferenceImport(
   WidgetRef ref,
   String path,
 ) async {
+  // Read first: what is known of the recording decides the fields.
   final draft = _Draft(path);
+  await draft.read();
+  if (!context.mounted) {
+    draft.dispose();
+    return null;
+  }
   final dialog = FrostFormDialogController();
   final library = ref.read(assetLibraryContentProvider.notifier);
   final player = ref.read(playbackProvider.notifier);
@@ -103,11 +109,31 @@ class _Draft {
   final text = TextEditingController();
   String language = '';
 
-  /// Whether the recording could be read.
-  bool usable = false;
+  /// Seconds, null when the recording could not be read, which [error] then
+  /// explains.
+  double? length;
+  String? error;
+
+  bool get usable => length != null;
 
   /// The part to use of a recording that is too long.
   RangeDraft? range;
+
+  Future<void> read() async {
+    double? length;
+    String? error;
+    try {
+      length = await recordingDuration(path: path);
+    } catch (e) {
+      error = errorText(e);
+    }
+    this.length = length;
+    this.error = error;
+    range?.dispose();
+    range = length != null && length > _longest
+        ? RangeDraft(length, end: _longest)
+        : null;
+  }
 
   void dispose() {
     name.dispose();
@@ -126,65 +152,28 @@ class _Fields extends StatefulWidget {
 }
 
 class _FieldsState extends State<_Fields> {
-  double? _length;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_read());
-  }
-
-  Future<void> _read() async {
-    final draft = widget.draft, path = draft.path;
-    double? length;
-    String? error;
-    try {
-      length = await recordingDuration(path: path);
-    } catch (e) {
-      error = errorText(e);
-    }
-    if (!mounted || path != draft.path) return;
-    setState(() {
-      _length = length;
-      _error = error;
-      draft.usable = length != null;
-      if (length != null && length > _longest) {
-        draft.range = RangeDraft(length, end: _longest);
-      }
-    });
-  }
-
   Future<void> _chooseAnother() async {
     try {
       final path = await pickRecording();
       if (path == null || !mounted) return;
-      setState(() {
-        widget.draft
-          ..path = path
-          ..name.text = p.basenameWithoutExtension(path);
-        _error = null;
-      });
-      await _read();
+      final draft = widget.draft
+        ..path = path
+        ..name.text = p.basenameWithoutExtension(path);
+      await draft.read();
+      if (mounted) setState(() {});
     } catch (error) {
-      if (mounted) setState(() => _error = errorText(error));
+      FrostToast.error(errorText(error));
     }
   }
 
   Widget _recording() {
-    if (_error case final error?) {
+    final length = widget.draft.length;
+    if (length == null) {
       return FrostInlineBanner(
         tone: FrostBannerTone.negative,
-        message: error,
+        message: widget.draft.error ?? t.problem.audioUnreadable,
         actionLabel: t.library.chooseAnother,
         onAction: _chooseAnother,
-      );
-    }
-    final length = _length;
-    if (length == null) {
-      return FrostText(
-        t.library.readingRecording,
-        tone: FrostTextTone.secondary,
       );
     }
     final seconds = length.toStringAsFixed(1);
@@ -234,8 +223,8 @@ class _FieldsState extends State<_Fields> {
           controller: draft.text,
           label: t.library.referenceText,
           help: t.library.referenceTextHelp,
-          minLines: 2,
-          maxLines: 5,
+          minLines: 4,
+          maxLines: 4,
           autofocus: true,
         ),
         const SizedBox(height: FrostGap.group),

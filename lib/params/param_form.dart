@@ -13,6 +13,7 @@ import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/import_dialog.dart';
 import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/shared/problem.dart';
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 
 /// Renders any engine's declared parameters, grouped, with defaults and
@@ -65,17 +66,24 @@ class ParamForm extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final library = ref.watch(assetLibraryContentProvider).value;
+    final content = ref.watch(assetLibraryContentProvider);
+    final library = content.value;
+    // The choices decide where a field goes, so the form waits for them.
+    if (library == null &&
+        content.isLoading &&
+        specs.any((spec) => spec is AssetParam)) {
+      return const SizedBox.shrink();
+    }
     final visible = specs.where((s) => s.isVisible(values)).toList();
+    // The recording brings its own words.
+    String? words;
     if (values.containsKey('semantic_reference') && values['reference'] != '') {
       final asset = library?.assets
           .where((a) => a.directory == values['reference'])
           .firstOrNull;
-      if (asset?.text?.trim().isNotEmpty == true) {
-        visible.removeWhere((s) => s.key == 'ref_text');
-      }
+      if (asset?.text?.trim().isNotEmpty == true) words = asset!.text;
     }
-    if (!foldAdvanced) return _sections(visible);
+    if (!foldAdvanced) return _sections(visible, words);
     final advanced = [
       for (final spec in visible)
         if (spec.advanced || library != null && _useless(spec, library.assets))
@@ -84,7 +92,7 @@ class ParamForm extends ConsumerWidget {
     final basic = _sections([
       for (final spec in visible)
         if (!advanced.contains(spec)) spec,
-    ]);
+    ], words);
     if (advanced.isEmpty) return basic;
     // The disclosure keeps its own open state while the form is on screen.
     return Column(
@@ -97,7 +105,7 @@ class ParamForm extends ConsumerWidget {
           title: t.params.advanced(count: advanced.length),
           child: Padding(
             padding: const EdgeInsets.only(top: FrostGap.group),
-            child: _sections(advanced),
+            child: _sections(advanced, words),
           ),
         ),
       ],
@@ -105,8 +113,9 @@ class ParamForm extends ConsumerWidget {
   }
 
   /// [fields] in their groups, each group under its label; a group whose
-  /// first field is titled like the group lets that field head it.
-  Widget _sections(List<ParamSpec> fields) {
+  /// first field is titled like the group lets that field head it. [words]
+  /// are those of the chosen reference audio, which then are not edited here.
+  Widget _sections(List<ParamSpec> fields, String? words) {
     final known = {for (final g in groups) g.key};
     final sections = <(ParamGroup?, List<ParamSpec>)>[
       (
@@ -134,10 +143,14 @@ class ParamForm extends ConsumerWidget {
             ParamField(
               key: ValueKey(spec.key),
               spec: spec,
-              value: values[spec.key],
+              value: spec.key == 'ref_text'
+                  ? words ?? values[spec.key]
+                  : values[spec.key],
               values: values,
-              error: validateValue(spec, values[spec.key], values),
-              enabled: enabled,
+              error: spec.key == 'ref_text' && words != null
+                  ? null
+                  : validateValue(spec, values[spec.key], values),
+              enabled: enabled && !(spec.key == 'ref_text' && words != null),
               onChanged: (value) => _change(spec.key, value),
             ),
           ],
@@ -169,8 +182,9 @@ class _GroupLabel extends StatelessWidget {
   }
 }
 
-/// One parameter: its label row (title, required marker, reset, auto and
-/// inline controls), the control below it, then the error and the comment.
+/// One parameter: its label row (title, required marker, error, reset, auto
+/// and inline controls), the control below it, then the comment. Neither a
+/// changed value nor an error moves any of them.
 class ParamField extends StatelessWidget {
   const ParamField({
     required this.spec,
@@ -198,21 +212,23 @@ class ParamField extends StatelessWidget {
         value != spec.defaultValue &&
         (spec.defaultValue != null || spec.nullable);
 
-    // Menu pickers and path fields draw their own label above the field, so
-    // that label is the title and the affordances sit beside the field.
-    final selfLabelled = switch (spec) {
-      PathParam() || AssetParam() => true,
-      EnumParam enumeration => !_EnumControl.segmentedFor(enumeration, values),
-      _ => false,
+    // A picker or a file is reset by choosing again.
+    final reset = switch (spec) {
+      PathParam() || AssetParam() => null,
+      EnumParam() when !spec.nullable => null,
+      _ when spec.defaultValue == null && !spec.nullable => null,
+      _ => Visibility.maintain(
+        visible: changed,
+        child: FrostButton.icon(
+          icon: FrostIconSet.of(context).refresh,
+          label: t.params.resetOne,
+          size: FrostControlSize.small,
+          onPressed: enabled && changed
+              ? () => onChanged(spec.defaultValue)
+              : null,
+        ),
+      ),
     };
-    final label = spec.required ? '${spec.title} *' : spec.title;
-    final reset = changed && spec is! PathParam && spec is! AssetParam
-        ? FrostButton.plain(
-            label: t.params.resetOne,
-            size: FrostControlSize.small,
-            onPressed: enabled ? () => onChanged(spec.defaultValue) : null,
-          )
-        : null;
     final auto = spec.nullable && spec is! EnumParam && spec is! AssetParam
         ? FrostTooltip(
             message: isAuto ? t.params.autoOn : t.params.autoOff,
@@ -225,26 +241,21 @@ class ParamField extends StatelessWidget {
             ),
           )
         : null;
-    final beside = [?reset, ?auto];
-
     Widget? headerTrailing;
     Widget? body;
     switch (spec) {
-      case NumberParam() when isAuto:
-        // The auto tag alone represents a null value.
-        break;
       case NumberParam number:
         headerTrailing = _NumberBox(
           spec: number,
           value: value as num?,
-          enabled: enabled,
+          enabled: enabled && !isAuto,
           onChanged: onChanged,
         );
         if (number.slidable) {
           body = _NumberSlider(
             spec: number,
             value: value as num?,
-            enabled: enabled,
+            enabled: enabled && !isAuto,
             onChanged: onChanged,
           );
         }
@@ -257,8 +268,6 @@ class ParamField extends StatelessWidget {
       case EnumParam enumeration:
         body = _EnumControl(
           spec: enumeration,
-          label: label,
-          beside: selfLabelled ? beside : const [],
           value: value,
           values: values,
           enabled: enabled,
@@ -274,8 +283,6 @@ class ParamField extends StatelessWidget {
       case PathParam path:
         body = _PathControl(
           spec: path,
-          label: label,
-          beside: beside,
           value: value as String?,
           enabled: enabled,
           onChanged: onChanged,
@@ -283,7 +290,6 @@ class ParamField extends StatelessWidget {
       case AssetParam asset:
         body = _AssetControl(
           spec: asset,
-          label: label,
           value: value as String?,
           enabled: enabled,
           onChanged: onChanged,
@@ -293,28 +299,47 @@ class ParamField extends StatelessWidget {
     final header = Row(
       children: [
         Expanded(
-          child: Row(
-            children: [
-              Flexible(
-                // Same style as the label Frost fields draw above themselves.
-                child: FrostText(
-                  spec.title,
-                  role: FrostTextRole.subheadline,
-                  tone: FrostTextTone.secondary,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          child: LayoutBuilder(
+            builder: (context, space) => Row(
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: space.maxWidth * .75),
+                  // Same style as the label Frost fields draw above themselves.
+                  child: FrostText(
+                    spec.title,
+                    role: FrostTextRole.subheadline,
+                    tone: FrostTextTone.secondary,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-              if (spec.required)
-                const FrostText(
-                  ' *',
-                  role: FrostTextRole.subheadline,
-                  tone: FrostTextTone.secondary,
+                if (spec.required)
+                  const FrostText(
+                    ' *',
+                    role: FrostTextRole.subheadline,
+                    tone: FrostTextTone.secondary,
+                  ),
+                const SizedBox(width: FrostGap.related),
+                Expanded(
+                  child: switch (error) {
+                    final error? => FrostTooltip(
+                      message: error,
+                      child: FrostText(
+                        error,
+                        role: FrostTextRole.footnote,
+                        tone: FrostTextTone.negative,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    null => const SizedBox.shrink(),
+                  },
                 ),
-              ?reset,
-            ],
+              ],
+            ),
           ),
         ),
+        ?reset,
         if (auto != null) ...[
           auto,
           if (headerTrailing != null) const SizedBox(width: FrostGap.related),
@@ -326,21 +351,13 @@ class ParamField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!selfLabelled) header,
+        header,
         if (body != null) ...[
-          if (!selfLabelled) const SizedBox(height: FrostGap.related),
-          body,
+          const SizedBox(height: FrostGap.related),
+          FrostHiddenFieldLabels(child: body),
         ],
-        if (error case final error?)
-          Padding(
-            padding: const EdgeInsets.only(top: FrostGap.inline),
-            child: FrostText(
-              error,
-              role: FrostTextRole.footnote,
-              tone: FrostTextTone.negative,
-            ),
-          ),
-        if (spec.comment case final comment?)
+        // A chosen recording says its words here instead.
+        if (spec.comment case final comment? when spec is! AssetParam)
           Padding(
             padding: const EdgeInsets.only(top: FrostGap.inline),
             child: FrostText(
@@ -589,8 +606,6 @@ class AudioPreviewButton extends ConsumerWidget {
 class _EnumControl extends StatelessWidget {
   const _EnumControl({
     required this.spec,
-    required this.label,
-    required this.beside,
     required this.value,
     required this.values,
     required this.enabled,
@@ -598,12 +613,6 @@ class _EnumControl extends StatelessWidget {
   });
 
   final EnumParam spec;
-
-  /// The menu field's own label; segmented pickers sit under the header.
-  final String label;
-
-  /// Controls placed beside a menu field, aligned with the field itself.
-  final List<Widget> beside;
   final Object? value;
   final Json values;
   final bool enabled;
@@ -650,14 +659,14 @@ class _EnumControl extends StatelessWidget {
     final audio = options.where((o) => o.value == value).firstOrNull?.audio;
     return _BesideField(
       field: FrostPicker<Object?>.menu(
-        label: label,
+        label: spec.title,
         options: pickerOptions,
         value: value,
         onChanged: change,
       ),
       beside: [
-        if (audio != null) AudioPreviewButton(path: audio),
-        ...beside,
+        if (options.any((option) => option.audio != null))
+          AudioPreviewButton(path: audio),
       ],
     );
   }
@@ -701,8 +710,8 @@ class _StringControl extends StatelessWidget {
           child: SyncedTextField(
             value: value ?? '',
             enabled: enabled,
-            minLines: spec.multiline ? 2 : 1,
-            maxLines: spec.multiline ? 5 : 1,
+            minLines: spec.multiline ? 3 : 1,
+            maxLines: spec.multiline ? 3 : 1,
             placeholder: spec.placeholder?.text,
             onChanged: onChanged,
           ),
@@ -753,16 +762,12 @@ class _Suggestion extends StatelessWidget {
 class _PathControl extends StatelessWidget {
   const _PathControl({
     required this.spec,
-    required this.label,
-    required this.beside,
     required this.value,
     required this.enabled,
     required this.onChanged,
   });
 
   final PathParam spec;
-  final String label;
-  final List<Widget> beside;
   final String? value;
   final bool enabled;
   final ValueChanged<Object?> onChanged;
@@ -801,7 +806,7 @@ class _PathControl extends StatelessWidget {
       enabled: enabled,
       child: FrostPathField(
         path: path.isEmpty ? null : path,
-        label: label,
+        label: spec.title,
         placeholder: spec.directory
             ? t.params.chooseFolder
             : spec.isAudio
@@ -812,10 +817,7 @@ class _PathControl extends StatelessWidget {
     );
     return _BesideField(
       field: field,
-      beside: [
-        if (spec.isAudio) AudioPreviewButton(path: path),
-        ...beside,
-      ],
+      beside: [if (spec.isAudio) AudioPreviewButton(path: path)],
     );
   }
 }
@@ -825,14 +827,12 @@ class _PathControl extends StatelessWidget {
 class _AssetControl extends ConsumerWidget {
   const _AssetControl({
     required this.spec,
-    required this.label,
     required this.value,
     required this.enabled,
     required this.onChanged,
   });
 
   final AssetParam spec;
-  final String label;
   final String? value;
   final bool enabled;
   final ValueChanged<Object?> onChanged;
@@ -855,7 +855,7 @@ class _AssetControl extends ConsumerWidget {
     final isWav = path.toLowerCase().endsWith('.wav');
     final preview = selected?.previewPath ?? (isWav ? path : null);
     final field = FrostPicker<String>.menu(
-      label: label,
+      label: spec.title,
       value: path,
       options: [
         if (!spec.required || spec.omitWhenHidden)
@@ -876,13 +876,29 @@ class _AssetControl extends ConsumerWidget {
       ],
       onChanged: enabled ? onChanged : null,
     );
+    // The words of the chosen recording, else what there is to know about the
+    // choice, in the same lines.
+    final words = spec.acceptsWav ? selected?.text : null;
+    final note = assets.isEmpty && path.isEmpty
+        ? spec.acceptsWav
+              ? t.params.noReferences
+              : spec.comment?.text ?? t.params.noAssets
+        : spec.comment?.text;
+    Widget text(String text, int? maxLines) => FrostText(
+      text,
+      content: maxLines != null,
+      role: FrostTextRole.footnote,
+      tone: FrostTextTone.secondary,
+      maxLines: maxLines,
+      overflow: maxLines == null ? null : TextOverflow.ellipsis,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _BesideField(
           field: field,
           beside: [
-            if (preview != null) AudioPreviewButton(path: preview),
+            if (spec.acceptsWav) AudioPreviewButton(path: preview),
             if (spec.acceptsWav)
               FrostButton.icon(
                 icon: AppIcons.recording,
@@ -891,18 +907,15 @@ class _AssetControl extends ConsumerWidget {
               ),
           ],
         ),
-        if (selected?.text case final String text when spec.acceptsWav)
+        if (note != null || spec.acceptsWav)
           Padding(
             padding: const EdgeInsets.only(top: FrostGap.inline),
-            child: FrostText(text, content: true, role: FrostTextRole.footnote),
-          ),
-        if (library.hasValue && assets.isEmpty && path.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: FrostGap.inline),
-            child: FrostText(
-              spec.acceptsWav ? t.params.noReferences : t.params.noAssets,
-              role: FrostTextRole.footnote,
-              tone: FrostTextTone.secondary,
+            child: Steady(
+              alignment: AlignmentDirectional.topStart,
+              reserve: [text(note ?? ' ', null)],
+              child: words == null
+                  ? text(note ?? ' ', null)
+                  : FrostTooltip(message: words, child: text(words, 1)),
             ),
           ),
       ],
@@ -910,8 +923,7 @@ class _AssetControl extends ConsumerWidget {
   }
 }
 
-/// A labelled field with controls beside it, aligned with the field rather
-/// than with the label above it.
+/// A field with controls beside it.
 class _BesideField extends StatelessWidget {
   const _BesideField({required this.field, required this.beside});
   final Widget field;

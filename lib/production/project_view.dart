@@ -18,6 +18,7 @@ import 'package:tts_studio/production/segment_list.dart';
 import 'package:tts_studio/production/voice_menu.dart';
 import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
+import 'package:tts_studio/shared/steady.dart';
 
 /// Keys of the project page, also shown in the tooltips of their buttons.
 const previousKey = FrostShortcut(LogicalKeyboardKey.arrowUp, alt: true);
@@ -44,6 +45,7 @@ class ProjectView extends ConsumerStatefulWidget {
 class _ProjectViewState extends ConsumerState<ProjectView> {
   static const _besideFrom = 940.0;
   static const _detailsWidth = 380.0, _overlayWidth = 440.0;
+  static const _scrollsBelow = 400.0;
   final _list = FocusNode(debugLabel: 'segments');
 
   @override
@@ -103,15 +105,47 @@ class _ProjectViewState extends ConsumerState<ProjectView> {
         builder: (context, box) {
           final scale = textScale(context);
           final beside = box.maxWidth >= _besideFrom * scale;
-          final selecting = dubbing.selected.isNotEmpty;
-          final details = beside && !selecting;
           final list = SegmentList(
             dubbing: dubbing,
             focusNode: _list,
             // Choosing a row is what opens the details that cover the list.
-            opensDetails: !details,
+            opensDetails: !beside,
           );
-          return Padding(
+          final Widget segments = beside
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: list),
+                    const SizedBox(width: FrostGap.group),
+                    SizedBox(
+                      width: _detailsWidth * scale,
+                      child: SegmentDetails(dubbing: dubbing, listFocus: _list),
+                    ),
+                  ],
+                )
+              : Stack(
+                  children: [
+                    Positioned.fill(child: list),
+                    if (dubbing.detailsOpen && dubbing.active != null)
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        right: 0,
+                        width: min(_overlayWidth * scale, box.maxWidth),
+                        child: SegmentDetails(
+                          dubbing: dubbing,
+                          listFocus: _list,
+                          onBack: () {
+                            dubbing.update(() => dubbing.detailsOpen = false);
+                            _list.requestFocus();
+                          },
+                        ),
+                      ),
+                  ],
+                );
+          // Where the window leaves the segments no room, the page scrolls.
+          final scrolls = box.maxHeight < _scrollsBelow * scale;
+          final page = Padding(
             padding: const EdgeInsets.fromLTRB(
               FrostGap.panelInset,
               0,
@@ -121,59 +155,30 @@ class _ProjectViewState extends ConsumerState<ProjectView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Header(dubbing: dubbing, narrow: !beside),
+                _Header(
+                  dubbing: dubbing,
+                  narrow: !beside,
+                  stacked: box.maxWidth < 640 * scale,
+                ),
                 const SizedBox(height: FrostGap.group),
                 _Strip(dubbing: dubbing),
-                if (dubbing.lines.isNotEmpty)
-                  _Roles(dubbing: dubbing, narrow: !beside),
                 const SizedBox(height: FrostGap.group),
-                Expanded(
-                  child: details
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: list),
-                            const SizedBox(width: FrostGap.group),
-                            SizedBox(
-                              width: _detailsWidth * scale,
-                              child: SegmentDetails(
-                                dubbing: dubbing,
-                                listFocus: _list,
-                              ),
-                            ),
-                          ],
-                        )
-                      : Stack(
-                          children: [
-                            Positioned.fill(
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                child: list,
-                              ),
-                            ),
-                            if (dubbing.detailsOpen && dubbing.active != null)
-                              Positioned(
-                                top: 0,
-                                bottom: 0,
-                                right: 0,
-                                width: min(_overlayWidth * scale, box.maxWidth),
-                                child: SegmentDetails(
-                                  dubbing: dubbing,
-                                  listFocus: _list,
-                                  onBack: () {
-                                    dubbing.update(
-                                      () => dubbing.detailsOpen = false,
-                                    );
-                                    _list.requestFocus();
-                                  },
-                                ),
-                              ),
-                          ],
-                        ),
-                ),
+                if (dubbing.lines.isNotEmpty) ...[
+                  _Roles(
+                    dubbing: dubbing,
+                    narrow: !beside,
+                    stacked: box.maxWidth < 640 * scale,
+                  ),
+                  const SizedBox(height: FrostGap.group),
+                ],
+                if (scrolls)
+                  SizedBox(height: box.maxHeight * .8, child: segments)
+                else
+                  Expanded(child: segments),
               ],
             ),
           );
+          return scrolls ? SingleChildScrollView(child: page) : page;
         },
       ),
     );
@@ -181,10 +186,17 @@ class _ProjectViewState extends ConsumerState<ProjectView> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.dubbing, required this.narrow});
+  const _Header({
+    required this.dubbing,
+    required this.narrow,
+    required this.stacked,
+  });
 
   final Dubbing dubbing;
   final bool narrow;
+
+  /// Whether the buttons go below the title.
+  final bool stacked;
 
   @override
   Widget build(BuildContext context) {
@@ -200,12 +212,18 @@ class _Header extends StatelessWidget {
     final selecting = dubbing.selected.isNotEmpty;
     final busy = dubbing.busy;
     final icons = FrostIconSet.of(context);
-    final exportHint = complete ? null : l.exportBlocked(n: total - done);
     final VoidCallback? export = !complete || busy
         ? null
         : () async {
             if (await settleEdits(context, dubbing) && context.mounted) {
               await showExport(context, dubbing);
+            }
+          };
+    final VoidCallback? inspect = total == 0
+        ? null
+        : () async {
+            if (await settleEdits(context, dubbing)) {
+              dubbing.show(DubbingView.review);
             }
           };
     final generate = jobs.isEmpty || busy
@@ -214,95 +232,84 @@ class _Header extends StatelessWidget {
     final generateLabel = waiting.isEmpty
         ? l.generateRest(n: jobs.length)
         : l.continueQueue(n: jobs.length);
-    return Row(
+    final generateText = SteadyLabel(
+      padCount(generateLabel, jobs.length, total),
+      alignment: AlignmentDirectional.centerStart,
+      weight: FontWeight.w600,
+      others: [
+        l.generateRest(n: total),
+        l.continueQueue(n: total),
+      ],
+    );
+    // One main action at a time; redoing the selection takes over. The
+    // buttons keep their places and sizes, whichever is the main one.
+    final title = Row(
       children: [
-        Expanded(
-          child: Row(
-            children: [
-              Flexible(
-                child: _ProjectMenu(dubbing: dubbing, title: script.title),
-              ),
-              const SizedBox(width: FrostGap.group),
-              Flexible(
-                child: FrostText(
-                  narrow
-                      ? '$done / $total'
-                      : length == null
-                      ? l.progress(done: done, n: total)
-                      : l.progressLength(
-                          done: done,
-                          n: total,
-                          time: clock(length),
-                        ),
-                  tone: FrostTextTone.secondary,
-                  tabular: true,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
+        Flexible(
+          child: _ProjectMenu(dubbing: dubbing, title: script.title),
+        ),
+        const SizedBox(width: FrostGap.group),
+        Flexible(
+          child: FigureText(
+            narrow
+                ? '${padFigures(done, figures(total))} / $total'
+                : length == null
+                ? l.progress(done: padFigures(done, figures(total)), n: total)
+                : l.progressLength(done: done, n: total, time: clock(length)),
+            role: FrostTextRole.body,
           ),
         ),
-        const SizedBox(width: FrostGap.related),
-        for (final (icon, label, hint, action, main) in [
-          (
-            AppIcons.inspect,
-            l.inspect,
-            null,
-            total == 0
-                ? null
-                : () async {
-                    if (await settleEdits(context, dubbing)) {
-                      dubbing.show(DubbingView.review);
-                    }
-                  },
-            false,
+      ],
+    );
+    final buttons = FrostWrap(
+      children: [
+        if (narrow)
+          FrostButton.iconFilled(
+            icon: AppIcons.inspect,
+            label: l.inspect,
+            size: FrostControlSize.compact,
+            onPressed: inspect,
+          )
+        else
+          FrostButton(
+            icon: AppIcons.inspect,
+            label: l.inspect,
+            size: FrostControlSize.compact,
+            onPressed: inspect,
           ),
-          (AppIcons.export, l.export, exportHint, export, complete),
-        ]) ...[
-          if (narrow && !main)
-            FrostButton.iconFilled(
-              icon: icon,
-              label: label,
-              tooltip: hint == null ? label : '$label · $hint',
-              size: FrostControlSize.compact,
-              onPressed: action,
-            )
-          else if (main && !selecting)
-            FrostButton.prominent(
-              icon: icon,
-              label: label,
-              size: FrostControlSize.compact,
-              onPressed: action,
-            )
-          else
-            FrostButton(
-              icon: icon,
-              label: label,
-              tooltip: hint,
-              size: FrostControlSize.compact,
-              onPressed: action,
-            ),
-          const SizedBox(width: FrostGap.related),
-        ],
-        if (jobs.isNotEmpty) ...[
-          // One main action at a time: redoing the selection takes over.
-          if (selecting)
-            FrostButton(
-              icon: AppIcons.generate,
-              label: generateLabel,
-              size: FrostControlSize.compact,
-              onPressed: generate,
-            )
-          else
-            FrostButton.prominent(
-              icon: AppIcons.generate,
-              label: generateLabel,
-              size: FrostControlSize.compact,
-              onPressed: generate,
-            ),
-          const SizedBox(width: FrostGap.related),
-        ],
+        if (complete && !selecting)
+          FrostButton.prominent(
+            icon: AppIcons.export,
+            label: l.export,
+            labelWidget: SteadyLabel(l.export, weight: FontWeight.w600),
+            size: FrostControlSize.compact,
+            onPressed: export,
+          )
+        else
+          FrostButton(
+            icon: AppIcons.export,
+            label: l.export,
+            labelWidget: SteadyLabel(l.export, weight: FontWeight.w600),
+            tooltip: complete ? null : l.exportBlocked(n: total - done),
+            size: FrostControlSize.compact,
+            onPressed: export,
+          ),
+        if (jobs.isEmpty || selecting)
+          FrostButton(
+            icon: AppIcons.generate,
+            label: generateLabel,
+            labelWidget: generateText,
+            size: FrostControlSize.compact,
+            onPressed: generate,
+          )
+        else
+          FrostButton.prominent(
+            icon: AppIcons.generate,
+            label: generateLabel,
+            labelWidget: generateText,
+            size: FrostControlSize.compact,
+            onPressed: generate,
+          ),
         FrostMenuAnchor(
           entries: _options(context),
           builder: (context, focus, toggle) => FrostButton.iconFilled(
@@ -314,6 +321,22 @@ class _Header extends StatelessWidget {
         ),
       ],
     );
+    return stacked
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              title,
+              const SizedBox(height: FrostGap.related),
+              Align(alignment: AlignmentDirectional.centerEnd, child: buttons),
+            ],
+          )
+        : Row(
+            children: [
+              Expanded(child: title),
+              const SizedBox(width: FrostGap.related),
+              buttons,
+            ],
+          );
   }
 
   List<FrostMenuEntry> _options(BuildContext context) {
@@ -479,168 +502,200 @@ class _ProjectMenu extends StatelessWidget {
   }
 }
 
-/// What the queue is doing, above the segments; nothing while it is idle.
-class _Strip extends ConsumerWidget {
+/// How the project stands and what the queue is doing, above the segments.
+/// Every state fills the same places.
+class _Strip extends StatelessWidget {
   const _Strip({required this.dubbing});
 
   final Dubbing dubbing;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = t.production;
     final icons = FrostIconSet.of(context);
+    final tokens = FrostThemeTokens.of(context);
     final batch = dubbing.batch;
+    final total = dubbing.lines.length;
     final remaining = dubbing.remaining.length;
     final review = dubbing.count(SegmentFilter.review);
     final failed = dubbing.failed;
+    final rest = total - dubbing.done;
+    Widget action(
+      FrostIconData icon,
+      String label,
+      VoidCallback? onPressed, [
+      String? other,
+    ]) => FrostButton.plain(
+      icon: icon,
+      label: label,
+      labelWidget: other == null
+          ? null
+          : SteadyLabel(
+              label,
+              others: [other],
+              alignment: AlignmentDirectional.centerStart,
+            ),
+      size: FrostControlSize.compact,
+      onPressed: onPressed,
+    );
+    Widget running() => Wrap(
+      alignment: WrapAlignment.end,
+      children: [
+        action(
+          icons.pause,
+          batch?.pausing ?? false ? l.pausing : l.pauseAfter,
+          batch == null || batch.pausing || batch.cancelled || batch.total == 1
+              ? null
+              : dubbing.pause,
+          batch?.pausing ?? false ? l.pauseAfter : l.pausing,
+        ),
+        action(
+          icons.close,
+          batch?.cancelled ?? false ? l.cancelling : t.common.cancel,
+          batch?.cancelled ?? true ? null : dubbing.cancel,
+          batch?.cancelled ?? false ? t.common.cancel : l.cancelling,
+        ),
+      ],
+    );
+    Widget clear() => action(
+      icons.close,
+      l.clearQueue,
+      dubbing.busy ? null : () => attempt(dubbing.clearQueue),
+    );
+    Widget retry() => action(
+      icons.refresh,
+      l.retry,
+      dubbing.busy ? null : () => generateLines(context, dubbing, failed),
+    );
+    Widget onlyReview() => action(
+      icons.eye,
+      l.onlyReview,
+      () => dubbing.showOnly(SegmentFilter.review),
+    );
     final Widget leading;
     final String title, note;
-    final actions = <Widget>[];
+    Widget? actions;
     double? progress;
     if (batch != null) {
-      final number = batch.line == null
-          ? 1
-          : dubbing.lines.indexOf(batch.line!) + 1;
-      final loading = batch.loading;
+      final number = padFigures(
+        batch.line == null ? 1 : dubbing.lines.indexOf(batch.line!) + 1,
+        figures(total),
+      );
       leading = FrostActivityIndicator(
         size: FrostControlSize.small,
         semanticLabel: l.stateRunning,
       );
-      title = loading == null
-          ? l.generating(n: number)
-          : l.loadingEngine(name: loading, n: number);
-      note = l.batchNote(step: max(1, batch.step), total: batch.total);
-      progress = max(0, batch.step - 1) / batch.total;
-      if (batch.total > 1 && !batch.cancelled) {
-        actions.add(
-          FrostButton.plain(
-            icon: icons.pause,
-            label: batch.pausing ? l.pausing : l.pauseAfter,
-            size: FrostControlSize.compact,
-            onPressed: batch.pausing ? null : dubbing.pause,
-          ),
-        );
-      }
-      actions.add(
-        FrostButton.plain(
-          icon: icons.close,
-          label: batch.cancelled ? l.cancelling : t.common.cancel,
-          size: FrostControlSize.compact,
-          onPressed: batch.cancelled ? null : dubbing.cancel,
-        ),
+      title = switch (batch.loading) {
+        null => l.generating(n: number),
+        final name => l.loadingEngine(name: name, n: number),
+      };
+      note = l.batchNote(
+        step: padFigures(max(1, batch.step), figures(batch.total)),
+        total: batch.total,
       );
+      progress = max(0, batch.step - 1) / batch.total;
+      actions = running();
     } else if (remaining > 0) {
       leading = FrostIcon(icons.pause, size: 16);
       title = l.paused;
       note = l.pausedNote(n: remaining);
-      actions.add(
-        FrostButton.plain(
-          icon: icons.close,
-          label: l.clearQueue,
-          size: FrostControlSize.compact,
-          onPressed: dubbing.busy ? null : () => attempt(dubbing.clearQueue),
-        ),
-      );
+      actions = clear();
     } else if (failed.isNotEmpty) {
-      leading = FrostIcon(
-        icons.error,
-        size: 16,
-        color: FrostThemeTokens.of(context).negativeInk,
-      );
+      leading = FrostIcon(icons.error, size: 16, color: tokens.negativeInk);
       title = l.someFailed(n: failed.length);
       note = l.someFailedNote;
-      actions.add(
-        FrostButton.plain(
-          icon: icons.refresh,
-          label: l.retry,
-          size: FrostControlSize.compact,
-          onPressed: dubbing.busy
-              ? null
-              : () => generateLines(context, dubbing, failed),
-        ),
-      );
-    } else if (dubbing.finished) {
-      leading = FrostIcon(
-        icons.success,
-        size: 16,
-        color: FrostThemeTokens.of(context).positiveInk,
-      );
+      actions = retry();
+    } else if (rest > 0) {
+      leading = FrostIcon(icons.clock, size: 16, color: tokens.textSecondary);
+      title = l.rest(n: rest);
+      note = l.restNote;
+    } else {
+      leading = FrostIcon(icons.success, size: 16, color: tokens.positiveInk);
       title = l.finished;
       note = review == 0 ? l.finishedClean : l.finishedReview(n: review);
-      if (review > 0 && dubbing.filter != SegmentFilter.review) {
-        actions.add(
-          FrostButton.plain(
-            label: l.onlyReview,
-            size: FrostControlSize.compact,
-            onPressed: () =>
-                dubbing.update(() => dubbing.filter = SegmentFilter.review),
-          ),
-        );
+      if (review > 0 &&
+          (dubbing.filter != SegmentFilter.review || dubbing.filterOutdated)) {
+        actions = onlyReview();
       }
-    } else {
-      return const SizedBox.shrink();
     }
-    final text = Row(
-      children: [
-        SizedBox(width: 20, child: Center(child: leading)),
-        const SizedBox(width: FrostGap.related),
-        Expanded(
-          child: Wrap(
-            spacing: FrostGap.related,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              FrostText(
-                title,
-                role: FrostTextRole.callout,
-                weight: FrostTextWeight.semibold,
-              ),
-              Note(note),
-            ],
-          ),
-        ),
-      ],
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: FrostGap.group),
-      child: Panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: FrostGap.group,
-                vertical: FrostGap.related,
-              ),
-              child: LayoutBuilder(
-                builder: (context, box) =>
-                    box.maxWidth < 620 * textScale(context)
+    return Panel(
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: FrostGap.group,
+              vertical: FrostGap.related,
+            ),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final scale = textScale(context);
+                final stacked = box.maxWidth < 560 * scale;
+                final text = Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: 20,
+                      child: Center(child: leading),
+                    ),
+                    const SizedBox(width: FrostGap.related),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FrostText.rich(
+                            FigureText.span(title),
+                            role: FrostTextRole.callout,
+                            weight: FrostTextWeight.semibold,
+                            tabular: true,
+                            semanticsLabel: plainFigures(title),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          FrostTooltip(
+                            message: plainFigures(note),
+                            child: FigureText(note),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+                final buttons = Steady(
+                  alignment: AlignmentDirectional.centerEnd,
+                  reserve: [running(), clear(), retry(), onlyReview()],
+                  child: actions,
+                );
+                return stacked
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           text,
-                          FrostWrap(children: actions),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: buttons,
+                          ),
                         ],
                       )
                     : Row(
                         children: [
                           Expanded(child: text),
-                          ...actions,
+                          const SizedBox(width: FrostGap.group),
+                          buttons,
                         ],
-                      ),
+                      );
+              },
+            ),
+          ),
+          if (progress != null)
+            Positioned(
+              left: FrostGap.group,
+              right: FrostGap.group,
+              bottom: 1,
+              child: FrostProgressBar(
+                value: progress,
+                semanticLabel: t.production.stateRunning,
               ),
             ),
-            if (progress != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  FrostGap.group,
-                  0,
-                  FrostGap.group,
-                  FrostGap.related,
-                ),
-                child: FrostProgressBar(value: progress, semanticLabel: title),
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -648,10 +703,17 @@ class _Strip extends ConsumerWidget {
 
 /// The project's roles with their voices; many of them fold into a few.
 class _Roles extends ConsumerStatefulWidget {
-  const _Roles({required this.dubbing, required this.narrow});
+  const _Roles({
+    required this.dubbing,
+    required this.narrow,
+    required this.stacked,
+  });
 
   final Dubbing dubbing;
   final bool narrow;
+
+  /// Whether the roles go below their buttons.
+  final bool stacked;
 
   @override
   ConsumerState<_Roles> createState() => _RolesState();
@@ -669,18 +731,37 @@ class _RolesState extends ConsumerState<_Roles> {
     final roles = dubbing.roles;
     final limit = widget.narrow ? _shownNarrow : _shown;
     final folds = roles.length > limit;
-    final scale = textScale(context);
-    final chips = [
-      FrostText(l.roles, tone: FrostTextTone.secondary),
-      const SizedBox(width: FrostGap.inline),
-      for (final MapEntry(key: role, value: lines)
-          in _all || !folds ? roles.entries : roles.entries.take(limit))
-        _RoleChip(dubbing: dubbing, role: role, lines: lines, library: library),
-    ];
+    final label = FrostText(l.roles, tone: FrostTextTone.secondary);
+    final chips = ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: 128 * textScale(context)),
+      child: SingleChildScrollView(
+        child: FrostWrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (!widget.stacked) label,
+            for (final MapEntry(key: role, value: lines)
+                in _all || !folds ? roles.entries : roles.entries.take(limit))
+              _RoleChip(
+                dubbing: dubbing,
+                role: role,
+                lines: lines,
+                library: library,
+              ),
+          ],
+        ),
+      ),
+    );
     final actions = [
       if (folds)
         FrostButton.plain(
           label: _all ? l.fewerRoles : l.allRoles(n: roles.length),
+          labelWidget: SteadyLabel(
+            _all ? l.fewerRoles : l.allRoles(n: roles.length),
+            others: [
+              l.fewerRoles,
+              l.allRoles(n: roles.length),
+            ],
+          ),
           size: FrostControlSize.compact,
           onPressed: () => setState(() => _all = !_all),
         ),
@@ -697,22 +778,28 @@ class _RolesState extends ConsumerState<_Roles> {
               },
       ),
     ];
-    Widget wrap(List<Widget> children) => FrostWrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: children,
-    );
-    if (!folds || !_all) return wrap([...chips, ...actions]);
-    // The roles scroll, the buttons stay in view.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: 128 * scale),
-          child: SingleChildScrollView(child: wrap(chips)),
-        ),
-        wrap(actions),
-      ],
-    );
+    // The buttons stay where they are; more roles only open below.
+    return widget.stacked
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: label),
+                  ...actions,
+                ],
+              ),
+              chips,
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: chips),
+              const SizedBox(width: FrostGap.related),
+              ...actions,
+            ],
+          );
   }
 }
 

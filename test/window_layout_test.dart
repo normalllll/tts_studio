@@ -14,7 +14,11 @@ import 'package:frost_ui/frost_ui.dart'
         FrostCheckbox,
         FrostEmptyState,
         FrostErrorContent,
-        FrostShellTaskButton;
+        FrostGroupedSection,
+        FrostPicker,
+        FrostProgressBar,
+        FrostShellTaskButton,
+        FrostSwitch;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tts_studio/app/app.dart';
 import 'package:tts_studio/app/links.dart';
@@ -23,10 +27,14 @@ import 'package:tts_studio/app/navigation.dart';
 import 'package:tts_studio/app/shell.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/engines/selection.dart';
+import 'package:tts_studio/guide/cards.dart';
+import 'package:tts_studio/guide/logic.dart';
+import 'package:tts_studio/guide/view.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/locale_preferences.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/import_dialog.dart';
+import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/library/page.dart';
 import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/production/logic.dart';
@@ -36,6 +44,7 @@ import 'package:tts_studio/production/segment_list.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/shared/problem.dart';
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/engines.dart';
 import 'package:tts_studio/src/rust/api/jianying.dart';
@@ -48,6 +57,9 @@ import 'package:tts_studio/synthesis/logic.dart';
 import 'package:tts_studio/synthesis/styles.dart';
 import 'package:tts_studio/training/import_dialog.dart';
 import 'package:tts_studio/training/voice.dart';
+import 'package:tts_studio/ui/custom/setup_steps.dart';
+
+part 'steady_states.dart';
 
 const _longEngineName = '带有较长名称的测试语音合成引擎（多说话人、多语种、支持 LoRA 音色的版本）';
 const _longPath =
@@ -67,6 +79,8 @@ void main() {
     RustLib.initMock(api: api);
   });
   tearDown(RustLib.dispose);
+
+  _steadyStates(() => api);
 
   testWidgets(
     'a missing preset clip can be relinked without replacing its mix',
@@ -718,6 +732,8 @@ void main() {
   ) async {
     await _openStudio(tester, const Size(1360, 900));
     await _navigate(tester, Destination.jianying);
+    await tester.tap(find.byKey(const ValueKey('dismiss-notice')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('默认参考音色用于合成'));
     await tester.pumpAndSettle();
 
@@ -847,6 +863,8 @@ void main() {
   ) async {
     await _openStudio(tester, const Size(1360, 900));
     await _navigate(tester, Destination.jianying);
+    await tester.tap(find.byKey(const ValueKey('dismiss-notice')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text(t.params.noAsset));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.params.noAsset));
@@ -931,8 +949,9 @@ void main() {
       'C:/runs',
     );
     await tester.pumpAndSettle();
+    Finder count(int n) => _figures(t.training.selected(n: n));
     // The recommended result is ticked; nothing else is until it can be used.
-    expect(find.text(t.training.importSelected(n: 1)), findsOneWidget);
+    expect(count(1), findsOneWidget);
     expect(
       tester
           .widgetList<FrostCheckbox>(find.byType(FrostCheckbox))
@@ -953,9 +972,9 @@ void main() {
       find.text(t.problem.structureMismatch(detail: 'Irodori-TTS v4 Large')),
       findsOneWidget,
     );
-    expect(find.text(t.training.importSelected(n: 1)), findsOneWidget);
+    expect(count(1), findsOneWidget);
     await choose('Irodori-TTS v5 Small');
-    expect(find.text(t.training.importSelected(n: 2)), findsOneWidget);
+    expect(count(2), findsOneWidget);
 
     // A PyTorch result becomes importable after its export.
     await tester.ensureVisible(find.text(t.training.export));
@@ -965,7 +984,8 @@ void main() {
     expect(find.text('Python 3.11, PyTorch 2.7'), findsOneWidget);
     await tester.tap(find.text(t.training.startExport));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(t.training.importSelected(n: 3)));
+    expect(count(3), findsOneWidget);
+    await tester.tap(find.text(t.library.import).last);
     await tester.pumpAndSettle();
 
     expect(await dialog, hasLength(3));
@@ -984,9 +1004,9 @@ void main() {
   testWidgets('the models page drives installations', (tester) async {
     await _openStudio(tester, const Size(1360, 1000));
     await _navigate(tester, Destination.models);
-    expect(find.textContaining('1.0 GB of 2.0 GB'), findsNWidgets(2));
+    expect(_figures('1.00 / 2.00 GB'), findsNWidgets(2));
     expect(find.text(t.problem.network), findsOneWidget);
-    expect(find.text(t.models.damaged), findsOneWidget);
+    expect(find.textContaining(t.models.damaged), findsOneWidget);
     await tester.tap(find.text(t.models.pause));
     await tester.tap(find.text(t.models.resume));
     await tester.tap(find.text(t.models.cancel).last);
@@ -1017,9 +1037,13 @@ void main() {
     expect(find.text(t.guide.title), findsWidgets);
     await tester.tap(find.text('Irodori-TTS v5 Small'));
     await tester.pumpAndSettle();
-    // The later steps are lines that cannot be opened yet.
-    expect(find.text('3. ${t.guide.stepListen}'), findsOneWidget);
-    expect(find.text(t.guide.change), findsNothing);
+    // The later steps cannot be opened yet.
+    final next = find.byKey(const ValueKey('guide-next'));
+    bool enabled() => tester.widget<FrostButton>(next).onPressed != null;
+    expect(enabled(), isFalse);
+    await tester.tap(find.text(t.guide.stepListen));
+    await tester.pumpAndSettle();
+    expect(find.text('1. ${t.guide.stepModel}'), findsOneWidget);
     await tester.tap(find.text(t.models.install));
     expect(api.modelActions, ['install irodori-v5-small']);
 
@@ -1029,21 +1053,17 @@ void main() {
     expect(jsonDecode(api.savedSettings.last)['engines']['test']['settings'], {
       'model': 'C:/Studio/models/irodori-tts-v5-small.gguf',
     });
-    // The finished step folds to a line and the next one opens.
-    expect(
-      find.text(
-        t.guide.stepDone(
-          step: t.guide.stepModel,
-          value: 'Irodori-TTS v5 Small',
-        ),
-      ),
-      findsOneWidget,
-    );
+    // The step stays on screen until the user goes on.
+    expect(find.text('1. ${t.guide.stepModel}'), findsOneWidget);
+    expect(enabled(), isTrue);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
     expect(find.text(t.training.fromProject).hitTestable(), findsOneWidget);
-    await tester.tap(find.text(t.guide.change));
+    // The finished step names its choice and can be opened again.
+    await tester.tap(find.text(t.guide.stepModel));
     await tester.pumpAndSettle();
     expect(find.text('Qwen3-TTS 1.7B').hitTestable(), findsOneWidget);
-    await tester.tap(find.text(t.guide.next));
+    await tester.tap(next);
     await tester.pumpAndSettle();
     expect(find.text(t.training.fromProject).hitTestable(), findsOneWidget);
 
@@ -1279,7 +1299,7 @@ void main() {
       await tester.tap(find.text(t.synthesis.generate));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text(t.synthesis.loadingModel(seconds: 0)), findsOneWidget);
+      expect(find.text(t.synthesis.loadingModel(time: '0:00')), findsOneWidget);
     }
 
     await generate();
@@ -1572,6 +1592,11 @@ final _training = TrainingScan(
   ],
 );
 
+/// Progress text, without the room kept for more figures.
+Finder _figures(String text) => find.byWidgetPredicate(
+  (widget) => widget is FigureText && plainFigures(widget.text) == text,
+);
+
 Future<void> _openStudio(
   WidgetTester tester,
   Size size, {
@@ -1767,6 +1792,7 @@ class _StudioApi implements RustLibApi {
     phase: GatewayPhase.failed,
     error: '测试网关错误',
   );
+  final gatewayEvents = StreamController<GatewayStatus>.broadcast();
   final started = <String>[];
   final stopped = <String>[];
   final engineEvents = StreamController<EngineSnapshot>.broadcast();
@@ -1778,6 +1804,7 @@ class _StudioApi implements RustLibApi {
   var snapshots = [_snapshot(EnginePhase.ready)];
   var shutdowns = 0;
   var historyError = false;
+  final historyEvents = StreamController<HistoryEntry>.broadcast();
   String engines =
       '''
     [{"directory":"$_longPath","manifest":{
@@ -1883,8 +1910,10 @@ class _StudioApi implements RustLibApi {
   @override
   List<BaseModel> crateApiTrainingBaseModels() => const [
     BaseModel(id: 'qwen3-tts-12hz-1.7b-base', name: 'Qwen3-TTS 1.7B'),
+    BaseModel(id: 'qwen3-tts-12hz-0.6b-base', name: 'Qwen3-TTS 0.6B'),
     BaseModel(id: 'index-tts-2.5', name: 'IndexTTS 2.5'),
     BaseModel(id: 'irodori-v5-small', name: 'Irodori-TTS v5 Small'),
+    BaseModel(id: 'irodori-v4.1-small', name: 'Irodori-TTS v4 / v4.1 Small'),
     BaseModel(id: 'irodori-v4-large', name: 'Irodori-TTS v4 Large'),
   ];
 
@@ -2039,13 +2068,13 @@ class _StudioApi implements RustLibApi {
   ];
 
   @override
-  Stream<GatewayStatus> crateApiStudioWatchGateway() => const Stream.empty();
+  Stream<GatewayStatus> crateApiStudioWatchGateway() => gatewayEvents.stream;
 
   @override
   Stream<EngineSnapshot> crateApiEnginesWatchEngines() => engineEvents.stream;
 
   @override
-  Stream<HistoryEntry> crateApiStudioWatchHistory() => const Stream.empty();
+  Stream<HistoryEntry> crateApiStudioWatchHistory() => historyEvents.stream;
 
   @override
   Stream<LogLine> crateApiStudioWatchLogs() => const Stream.empty();

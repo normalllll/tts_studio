@@ -36,7 +36,7 @@ final class ModelsProvider
   Models create() => Models();
 }
 
-String _$modelsHash() => r'451b8acf424624b9d6d8ffba864a543242f2582a';
+String _$modelsHash() => r'f8d96d7929148e715843d5bdb79f5bd98b924db4';
 
 /// The downloadable base models and the state of each installation.
 
@@ -183,7 +183,7 @@ final class BetterEngineProvider
   }
 }
 
-String _$betterEngineHash() => r'662a315e21cac7f1145d79191bb29daf0c514783';
+String _$betterEngineHash() => r'57a085b8e81ca3d69e6df6b5c04a70034b871308';
 
 /// The engine to speak with instead of [current], or null to keep it: a
 /// missing or unusable choice gives way to the first engine that can speak.

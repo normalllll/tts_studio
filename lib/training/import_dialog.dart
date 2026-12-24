@@ -8,6 +8,7 @@ import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/shared/problem.dart';
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/training.dart';
@@ -202,15 +203,14 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
       title: t.training.title,
       size: FrostDialogSize.wide,
       scrollable: false,
-      leadingAction: scan == null && _error == null || _importing
-          ? null
-          : FrostDialogAction(
-              label: t.training.chooseAgain,
-              onPressed: () async {
-                await _chooseAgain();
-                return false;
-              },
-            ),
+      leadingAction: FrostDialogAction(
+        label: t.training.chooseAgain,
+        enabled: (scan != null || _error != null) && !_importing,
+        onPressed: () async {
+          await _chooseAgain();
+          return false;
+        },
+      ),
       actions: [
         FrostDialogAction(
           label: t.common.cancel,
@@ -221,19 +221,22 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
             return false;
           },
         ),
-        if (scan != null && scan.items.isNotEmpty)
-          FrostDialogAction(
-            label: chosen == 0
-                ? t.library.import
-                : t.training.importSelected(n: chosen),
-            isDefault: true,
-            enabled: chosen > 0 && !_importing,
-            onPressed: _import,
-          ),
+        FrostDialogAction(
+          label: t.library.import,
+          isDefault: true,
+          enabled: chosen > 0 && !_importing,
+          onPressed: _import,
+        ),
       ],
       content: _content(scan),
     );
   }
+
+  Widget _hint(String text) => FrostText(
+    text,
+    role: FrostTextRole.callout,
+    tone: FrostTextTone.secondary,
+  );
 
   Widget _content(TrainingScan? scan) {
     if (_error case final error?) {
@@ -289,32 +292,53 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                FrostText(
-                  _voices.any((voice) => voice.checked)
-                      ? t.training.hintSingle
-                      : t.training.hint,
-                  role: FrostTextRole.callout,
-                  tone: FrostTextTone.secondary,
+                Steady(
+                  alignment: AlignmentDirectional.topStart,
+                  reserve: [
+                    _hint(t.training.hint),
+                    _hint(t.training.hintSingle),
+                  ],
+                  child: _hint(
+                    _voices.any((voice) => voice.checked)
+                        ? t.training.hintSingle
+                        : t.training.hint,
+                  ),
                 ),
-                if (_voices.where((voice) => voice.ready).length > 1) ...[
+                if (_voices.length > 1) ...[
                   const SizedBox(height: FrostGap.related),
                   Row(
                     children: [
-                      for (final (label, value) in [
-                        (t.training.selectAll, true),
-                        (t.training.selectNone, false),
-                      ])
-                        FrostButton.plain(
-                          label: label,
-                          size: FrostControlSize.compact,
-                          onPressed: _importing
-                              ? null
-                              : () => setState(() {
-                                  for (final voice in _voices) {
-                                    if (voice.ready) voice.checked = value;
-                                  }
-                                }),
+                      Expanded(
+                        child: FrostWrap(
+                          children: [
+                            for (final (label, value) in [
+                              (t.training.selectAll, true),
+                              (t.training.selectNone, false),
+                            ])
+                              FrostButton.plain(
+                                label: label,
+                                size: FrostControlSize.compact,
+                                onPressed: _importing
+                                    ? null
+                                    : () => setState(() {
+                                        for (final voice in _voices) {
+                                          if (voice.ready) {
+                                            voice.checked = value;
+                                          }
+                                        }
+                                      }),
+                              ),
+                          ],
                         ),
+                      ),
+                      const SizedBox(width: FrostGap.related),
+                      FigureText(
+                        padCount(
+                          t.training.selected(n: _chosen.length),
+                          _chosen.length,
+                          _voices.length,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -375,6 +399,20 @@ class VoiceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final problem = voice.problem;
+    final (message, tone) = switch (voice.failure ??
+        (problem == null ? null : problemText(problem))) {
+      final failure? => (
+        failure,
+        voice.state == TrainingState.needsExport
+            ? FrostTextTone.caution
+            : FrostTextTone.negative,
+      ),
+      _ when voice.state == TrainingState.imported => (
+        t.training.stateImported,
+        FrostTextTone.positive,
+      ),
+      _ => (voice.summary, FrostTextTone.secondary),
+    };
     final muted = switch (voice.state) {
       TrainingState.imported || TrainingState.unusable => true,
       _ => false,
@@ -403,60 +441,64 @@ class VoiceRow extends StatelessWidget {
                   tone: muted ? FrostTextTone.secondary : FrostTextTone.primary,
                 ),
                 const SizedBox(height: FrostGap.inline),
-                FrostText(
-                  voice.summary,
-                  role: FrostTextRole.footnote,
-                  tone: FrostTextTone.secondary,
+                // What happened to it takes the place of what it is.
+                Steady(
+                  alignment: AlignmentDirectional.topStart,
+                  reserve: const [FigureText('\n', maxLines: 2)],
+                  child: FrostTooltip(
+                    message: message,
+                    child: FrostText(
+                      message,
+                      role: FrostTextRole.footnote,
+                      tone: tone,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
-                if (voice.state == TrainingState.imported)
-                  FrostText(
-                    t.training.stateImported,
-                    role: FrostTextRole.footnote,
-                    tone: FrostTextTone.positive,
-                  ),
-                if (voice.failure ??
-                        (problem == null ? null : problemText(problem))
-                    case final message?)
-                  FrostText(
-                    message,
-                    role: FrostTextRole.footnote,
-                    tone: voice.state == TrainingState.needsExport
-                        ? FrostTextTone.caution
-                        : FrostTextTone.negative,
-                  ),
-                if (voice.state == TrainingState.needsBase) ...[
+                // Both stay once they were used, so the list keeps its place.
+                if (voice.item.state == TrainingState.needsBase) ...[
                   const SizedBox(height: FrostGap.related),
-                  FrostText(
-                    t.training.baseUnknown,
-                    role: FrostTextRole.footnote,
-                    tone: FrostTextTone.caution,
+                  Visibility.maintain(
+                    visible: voice.base == null,
+                    child: FrostText(
+                      t.training.baseUnknown,
+                      role: FrostTextRole.footnote,
+                      tone: FrostTextTone.caution,
+                    ),
                   ),
                   const SizedBox(height: FrostGap.inline),
                   BasePicker(
-                    value: null,
-                    onChanged: enabled && !voice.checking ? onBase : null,
+                    value: voice.base,
+                    onChanged:
+                        enabled &&
+                            !voice.checking &&
+                            voice.state != TrainingState.imported
+                        ? onBase
+                        : null,
                   ),
                 ],
-                if (voice.state == TrainingState.needsExport) ...[
+                if (voice.item.state == TrainingState.needsExport) ...[
                   const SizedBox(height: FrostGap.related),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: FrostButton.outlined(
                       label: t.training.export,
-                      onPressed: enabled ? onExport : null,
+                      onPressed:
+                          enabled && voice.state == TrainingState.needsExport
+                          ? onExport
+                          : null,
                     ),
                   ),
                 ],
               ],
             ),
           ),
-          if (voice.ready) ...[
-            const SizedBox(width: FrostGap.related),
-            FrostButton.plain(
-              label: t.training.adjust,
-              onPressed: enabled ? onAdjust : null,
-            ),
-          ],
+          const SizedBox(width: FrostGap.related),
+          FrostButton.plain(
+            label: t.training.adjust,
+            onPressed: enabled && voice.ready ? onAdjust : null,
+          ),
         ],
       ),
     );

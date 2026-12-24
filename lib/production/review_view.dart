@@ -13,6 +13,7 @@ import 'package:tts_studio/production/lab.dart';
 import 'package:tts_studio/production/logic.dart';
 import 'package:tts_studio/production/segment_list.dart';
 import 'package:tts_studio/production/widgets.dart';
+import 'package:tts_studio/shared/steady.dart';
 
 /// Results of checking the recordings, beside the segments rather than among
 /// them.
@@ -36,7 +37,7 @@ class ReviewView extends ConsumerWidget {
         final rows = inspection.rows;
         final folder = inspection.folderRows != null;
         final doubtful = rows.where(suspect).toList();
-        final shown = inspection.onlyDoubtful ? doubtful : rows;
+        final shown = inspection.shown;
         final running = inspection.running;
         final idle = !running && !dubbing.busy;
         final marked = rows.where((row) => row['bad'] != null).toList();
@@ -57,14 +58,9 @@ class ReviewView extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: FrostGap.group,
-                runSpacing: FrostGap.related,
-                children: [
-                  Wrap(
-                    spacing: FrostGap.group,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+              LayoutBuilder(
+                builder: (context, box) {
+                  final title = Row(
                     children: [
                       FrostButton.plain(
                         icon: icons.back,
@@ -72,22 +68,34 @@ class ReviewView extends ConsumerWidget {
                         size: FrostControlSize.compact,
                         onPressed: () => dubbing.show(DubbingView.project),
                       ),
+                      const SizedBox(width: FrostGap.group),
                       FrostText(l.qcTitle, role: FrostTextRole.headline),
-                      Note(
-                        running
-                            ? l.checking
-                            : rows.isEmpty
-                            ? l.qcIdle
-                            : folder
-                            ? l.qcFolderSummary(
-                                n: rows.length,
-                                bad: doubtful.length,
-                              )
-                            : l.qcSummary(n: rows.length, bad: doubtful.length),
+                      const SizedBox(width: FrostGap.group),
+                      Expanded(
+                        child: _Summary(
+                          rows.isEmpty
+                              ? running
+                                    ? l.checking
+                                    : l.qcIdle
+                              : folder
+                              ? l.qcFolderSummary(
+                                  n: rows.length,
+                                  bad: doubtful.length,
+                                )
+                              : l.qcSummary(
+                                  n: rows.length,
+                                  bad: padFigures(
+                                    doubtful.length,
+                                    figures(rows.length),
+                                  ),
+                                ),
+                        ),
                       ),
                     ],
-                  ),
-                  FrostWrap(
+                  );
+                  final buttons = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: FrostGap.related,
                     children: [
                       FrostButton(
                         icon: AppIcons.settings,
@@ -143,12 +151,40 @@ class ReviewView extends ConsumerWidget {
                             : rows.isEmpty || folder
                             ? l.check
                             : l.checkAgain,
+                        labelWidget: SteadyLabel(
+                          running
+                              ? l.checking
+                              : rows.isEmpty || folder
+                              ? l.check
+                              : l.checkAgain,
+                          others: [l.checking, l.check, l.checkAgain],
+                          alignment: AlignmentDirectional.centerStart,
+                        ),
                         size: FrostControlSize.compact,
                         onPressed: idle ? check : null,
                       ),
                     ],
-                  ),
-                ],
+                  );
+                  return box.maxWidth < 760 * textScale(context)
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            title,
+                            const SizedBox(height: FrostGap.related),
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: buttons,
+                            ),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(child: title),
+                            const SizedBox(width: FrostGap.group),
+                            buttons,
+                          ],
+                        );
+                },
               ),
               const SizedBox(height: FrostGap.group),
               if (rows.isEmpty)
@@ -304,6 +340,19 @@ class ReviewView extends ConsumerWidget {
   }
 }
 
+/// What the check found, or the recording heard while going through them.
+class _Summary extends ConsumerWidget {
+  const _Summary(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final playing = ref.watch(playbackProvider.select((s) => s.review));
+    return FigureText(playing ?? text);
+  }
+}
+
 class _Tools extends ConsumerWidget {
   const _Tools({
     required this.dubbing,
@@ -323,8 +372,20 @@ class _Tools extends ConsumerWidget {
     final l = t.production;
     final icons = FrostIconSet.of(context);
     final inspection = dubbing.inspection;
-    final playing = ref.watch(playbackProvider.select((s) => s.review));
-    final chosen = dubbing.selected.length;
+    final playing = ref.watch(playbackProvider.select((s) => s.review != null));
+    final chosen = dubbing.selected.length, most = dubbing.lines.length;
+    Widget play(VoidCallback? onPressed) => FrostButton.plain(
+      icon: icons.play,
+      label: l.playAll,
+      size: FrostControlSize.compact,
+      onPressed: onPressed,
+    );
+    Widget stop(VoidCallback? onPressed) => FrostButton.plain(
+      icon: AppIcons.stop,
+      label: l.stopPlaying,
+      size: FrostControlSize.compact,
+      onPressed: onPressed,
+    );
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -341,7 +402,7 @@ class _Tools extends ConsumerWidget {
               options: [
                 FrostPickerOption(
                   value: true,
-                  label: '${l.doubtful} $doubtful',
+                  label: countLabel(l.doubtful, doubtful, total),
                 ),
                 FrostPickerOption(value: false, label: '${l.all} $total'),
               ],
@@ -351,48 +412,48 @@ class _Tools extends ConsumerWidget {
         ),
         FrostWrap(
           children: [
-            if (playing == null)
-              FrostButton.plain(
-                icon: icons.play,
-                label: l.playAll,
-                size: FrostControlSize.compact,
-                onPressed: shown.isEmpty
-                    ? null
-                    : () => ref.read(playbackProvider.notifier).review([
-                        for (final row in shown) reviewClip(row),
-                      ]),
-              )
-            else
-              FrostButton.plain(
-                icon: AppIcons.stop,
-                label: '${l.stopPlaying} · $playing',
-                size: FrostControlSize.compact,
-                onPressed: () => ref.read(playbackProvider.notifier).stop(),
+            Steady(
+              reserve: [play(null), stop(null)],
+              child: playing
+                  ? stop(() => ref.read(playbackProvider.notifier).stop())
+                  : play(
+                      shown.isEmpty
+                          ? null
+                          : () => ref.read(playbackProvider.notifier).review([
+                              for (final row in shown) reviewClip(row),
+                            ]),
+                    ),
+            ),
+            FrostButton.plain(
+              icon: icons.check,
+              label: l.acceptBatch,
+              size: FrostControlSize.compact,
+              onPressed:
+                  folder ||
+                      dubbing.busy ||
+                      !dubbing.lines.any((line) => line.canAlign)
+                  ? null
+                  : () => acceptBoundaries(context, dubbing),
+            ),
+            FrostButton.prominent(
+              icon: AppIcons.generate,
+              label: l.redoChosen(n: chosen),
+              labelWidget: SteadyLabel(
+                padCount(l.redoChosen(n: chosen), chosen, most),
+                others: [l.redoChosen(n: most)],
+                alignment: AlignmentDirectional.centerStart,
               ),
-            if (!folder && dubbing.lines.any((line) => line.canAlign))
-              FrostButton.plain(
-                icon: icons.check,
-                label: l.acceptBatch,
-                size: FrostControlSize.compact,
-                onPressed: dubbing.busy
-                    ? null
-                    : () => acceptBoundaries(context, dubbing),
-              ),
-            if (chosen > 0)
-              FrostButton.prominent(
-                icon: AppIcons.generate,
-                label: l.redoChosen(n: chosen),
-                size: FrostControlSize.compact,
-                onPressed: dubbing.busy
-                    ? null
-                    : () {
-                        final jobs = dubbing.selected;
-                        dubbing
-                          ..setSelected(const [])
-                          ..show(DubbingView.project);
-                        generateLines(context, dubbing, jobs);
-                      },
-              ),
+              size: FrostControlSize.compact,
+              onPressed: chosen == 0 || dubbing.busy
+                  ? null
+                  : () {
+                      final jobs = dubbing.selected;
+                      dubbing
+                        ..setSelected(const [])
+                        ..show(DubbingView.project);
+                      generateLines(context, dubbing, jobs);
+                    },
+            ),
           ],
         ),
       ],
@@ -431,6 +492,17 @@ class _Result extends StatelessWidget {
       p.basename(row['path'] as String),
     ].join('\n');
     final number = row['number'];
+    Widget use(VoidCallback? onPressed) => FrostButton(
+      icon: icons.check,
+      label: l.useCuts,
+      size: FrostControlSize.compact,
+      onPressed: onPressed,
+    );
+    Widget see(VoidCallback? onPressed) => FrostButton(
+      label: l.goSee,
+      size: FrostControlSize.compact,
+      onPressed: onPressed,
+    );
     return Panel(
       padding: const EdgeInsets.all(FrostGap.panelInset),
       child: Column(
@@ -496,6 +568,11 @@ class _Result extends StatelessWidget {
                     FrostButton.plain(
                       icon: line.ignored ? icons.eye : icons.eyeOff,
                       label: line.ignored ? l.unignore : l.ignoreShort,
+                      labelWidget: SteadyLabel(
+                        line.ignored ? l.unignore : l.ignoreShort,
+                        others: [l.unignore, l.ignoreShort],
+                        alignment: AlignmentDirectional.centerStart,
+                      ),
                       size: FrostControlSize.compact,
                       onPressed: enabled ? () => inspection.ignore(line) : null,
                     ),
@@ -549,24 +626,23 @@ class _Result extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (line != null && line.canAlign)
-                  FrostButton(
-                    icon: icons.check,
-                    label: l.useCuts,
-                    size: FrostControlSize.compact,
-                    onPressed: enabled
-                        ? () => attempt(
-                            () => dubbing.change(line.acceptAlignment),
+                if (line != null)
+                  Steady(
+                    alignment: AlignmentDirectional.centerEnd,
+                    reserve: [use(null), see(null)],
+                    child: line.canAlign
+                        ? use(
+                            enabled
+                                ? () => attempt(
+                                    () => dubbing.change(line.acceptAlignment),
+                                  )
+                                : null,
                           )
-                        : null,
-                  )
-                else if (line != null)
-                  FrostButton(
-                    label: l.goSee,
-                    size: FrostControlSize.compact,
-                    onPressed: () => dubbing
-                      ..select(dubbing.lines.indexOf(line), open: true)
-                      ..show(DubbingView.project),
+                        : see(
+                            () => dubbing
+                              ..select(dubbing.lines.indexOf(line), open: true)
+                              ..show(DubbingView.project),
+                          ),
                   ),
               ],
             ),

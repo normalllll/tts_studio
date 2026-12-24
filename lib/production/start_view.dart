@@ -7,6 +7,7 @@ import 'package:tts_studio/production/actions.dart';
 import 'package:tts_studio/production/logic.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/production/widgets.dart';
+import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/synthesis/logic.dart';
 
 /// Where a dubbing project begins: paste a script or open an earlier one.
@@ -22,12 +23,18 @@ class StartView extends ConsumerStatefulWidget {
 class _StartViewState extends ConsumerState<StartView> {
   static const _width = 760.0;
   Script? _last;
+  var _looked = false;
 
   @override
   void initState() {
     super.initState();
     widget.dubbing.last().then((script) {
-      if (mounted) setState(() => _last = script);
+      if (mounted) {
+        setState(() {
+          _last = script;
+          _looked = true;
+        });
+      }
     });
   }
 
@@ -108,8 +115,8 @@ class _StartViewState extends ConsumerState<StartView> {
                   label: l.script,
                   placeholder: l.placeholder,
                   autofocus: true,
-                  minLines: 8,
-                  maxLines: 16,
+                  minLines: 10,
+                  maxLines: 10,
                 ),
               ),
               const SizedBox(height: FrostGap.panelInset),
@@ -166,50 +173,65 @@ class _StartViewState extends ConsumerState<StartView> {
                       l.resume,
                       trailing: FrostButton.plain(
                         icon: icons.folder,
-                        label: last == null ? l.open : l.openOther,
+                        label: l.open,
                         size: FrostControlSize.compact,
                         onPressed: () => openProject(context, dubbing),
                       ),
                     ),
-                    if (last != null) ...[
-                      const SizedBox(height: FrostGap.related),
-                      Row(
-                        children: [
-                          FrostIcon(AppIcons.production, size: 20),
-                          const SizedBox(width: FrostGap.group),
-                          Expanded(
-                            child: Wrap(
-                              spacing: FrostGap.group,
-                              crossAxisAlignment: WrapCrossAlignment.center,
+                    const SizedBox(height: FrostGap.related),
+                    Row(
+                      children: [
+                        FrostIcon(AppIcons.production, size: 20),
+                        const SizedBox(width: FrostGap.group),
+                        Expanded(
+                          child: Steady(
+                            reserve: const [
+                              Column(
+                                children: [
+                                  FrostText(' ', role: FrostTextRole.callout),
+                                  FigureText(' '),
+                                ],
+                              ),
+                            ],
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 FrostText(
-                                  last.title,
+                                  last?.title ?? (_looked ? l.noRecent : ''),
                                   role: FrostTextRole.callout,
-                                  weight: FrostTextWeight.semibold,
+                                  weight: last == null
+                                      ? null
+                                      : FrostTextWeight.semibold,
+                                  tone: last == null
+                                      ? FrostTextTone.secondary
+                                      : null,
                                   content: true,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                Note(
-                                  l.lastOpened(
-                                    n: last.lines.length,
-                                    done: last.lines
-                                        .where((line) => line.done)
-                                        .length,
+                                if (last != null)
+                                  FigureText(
+                                    l.lastOpened(
+                                      n: last.lines.length,
+                                      done: last.lines
+                                          .where((line) => line.done)
+                                          .length,
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: FrostGap.group),
-                          FrostButton(
-                            label: l.continueProject,
-                            size: FrostControlSize.compact,
-                            onPressed: () => openLast(context, dubbing),
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                        const SizedBox(width: FrostGap.group),
+                        FrostButton(
+                          label: l.continueProject,
+                          size: FrostControlSize.compact,
+                          onPressed: last == null
+                              ? null
+                              : () => openLast(context, dubbing),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
