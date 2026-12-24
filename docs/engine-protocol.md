@@ -113,7 +113,7 @@ Studio sends a cancellation when the user cancels, when the caller disconnects, 
 
 ### `POST /shutdown`
 
-Optional. On receipt the engine releases its resources and exits.
+Optional. On receipt the engine releases its resources and exits. Studio ends the process as soon as it has the response, so remove temporary files before answering.
 
 ## Parameter declarations
 

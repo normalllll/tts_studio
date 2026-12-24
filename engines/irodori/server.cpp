@@ -1,5 +1,6 @@
 #include "synth.h"
 #include "libraries.h"
+#include "engine/framework/assets/sidecar_directory.h"
 #include "httplib.h"
 
 #include <algorithm>
@@ -289,6 +290,8 @@ int main(int argc, char **argv) {
         });
         server.Post("/shutdown", [&](const auto &, auto &response) {
             worker.stop();
+            // Studio ends the process right after the response.
+            engine::assets::release_sidecar_directory();
             send_json(response, Json::make_object({{"status", Json::make_string("stopping")}}));
             server.stop();
         });

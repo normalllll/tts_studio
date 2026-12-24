@@ -1,5 +1,6 @@
 #include "events.h"
 
+#include "engine/framework/assets/sidecar_directory.h"
 #include "engine/framework/io/json.h"
 
 #include <ggml.h>
@@ -40,6 +41,7 @@ void end_with_parent() {
     }
     std::thread([parent] {
         WaitForSingleObject(parent, INFINITE);
+        engine::assets::release_sidecar_directory();
         TerminateProcess(GetCurrentProcess(), 1);
     }).detach();
 }
