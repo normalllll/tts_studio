@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
@@ -22,6 +24,9 @@ String errorText(Object error) {
       return problemText(error);
     case UserMessage(:final text):
       return text;
+    // Windows reports a full disk with either code.
+    case FileSystemException(osError: OSError(errorCode: 39 || 112)):
+      return t.problem.diskFullPlain;
   }
   logFailure(error is Problem ? error.detail : error.toString());
   return t.problem.other;

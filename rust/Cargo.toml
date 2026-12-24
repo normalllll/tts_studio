@@ -9,13 +9,17 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 flutter_rust_bridge = "=2.14.0-beta.2"
 anyhow = "1"
+audioadapter-buffers = "5"
 axum = "0.8"
 bytes = "1"
+ebur128 = "0.1"
 hound = "3"
+libsonic = "0.1"
 rand = "0.9"
 # native-tls is Schannel on Windows, which trusts the certificates the system trusts.
 reqwest = { version = "0.12", default-features = false, features = ["json", "native-tls", "system-proxy"] }
 roxmltree = "0.20"
+rubato = "5"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
@@ -39,3 +43,13 @@ windows-sys = { version = "0.61", features = [
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)', 'cfg(jianying_injector)'] }
+
+# Unoptimized, the inner loops of these take seconds for a sentence.
+[profile.dev.package.libsonic]
+opt-level = 3
+[profile.dev.package.realfft]
+opt-level = 3
+[profile.dev.package.rubato]
+opt-level = 3
+[profile.dev.package.rustfft]
+opt-level = 3

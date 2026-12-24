@@ -645,7 +645,6 @@ production:
   audition: "Choose audition clip"
   saveStyle: "Also save a style preset"
   duplicate: "Name already in use"
-  noFfmpeg: "This needs FFmpeg. Install it, add it to PATH and open TTS Studio again."
   missingTake: "Segment $n has no audio, or its text changed after it was made"
   badTiming: "The duration or speed set for segment $n cannot be reached. Adjust it."
   uncertainSplit: "The caption boundaries are uncertain. Set the time between the captions before splitting."

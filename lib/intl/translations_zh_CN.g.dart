@@ -1584,8 +1584,6 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get duplicate => '名称已存在，请换一个名称';
   @override
-  String get noFfmpeg => '这项功能需要 FFmpeg。请安装它并加入 PATH，然后重新打开 TTS Studio。';
-  @override
   String missingTake({required Object n}) => '第 ${n} 段还没有音频，或台词改过没有重做';
   @override
   String badTiming({required Object n}) => '第 ${n} 段的时长或变速设置无法实现，请调整';
@@ -3184,8 +3182,6 @@ extension on TranslationsZhCn {
           'production.audition' => '选择试听片段',
           'production.saveStyle' => '同时保存为风格预设',
           'production.duplicate' => '名称已存在，请换一个名称',
-          'production.noFfmpeg' =>
-            '这项功能需要 FFmpeg。请安装它并加入 PATH，然后重新打开 TTS Studio。',
           'production.missingTake' => ({
             required Object n,
           }) => '第 ${n} 段还没有音频，或台词改过没有重做',

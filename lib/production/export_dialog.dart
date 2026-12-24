@@ -21,7 +21,7 @@ Future<void> showExport(BuildContext context, Dubbing dubbing) async {
   await showFrostDialog<void>(
     context: context,
     builder: (context) {
-      var running = false;
+      var running = false, cancelled = false;
       return StatefulBuilder(
         builder: (context, update) => FrostDialog(
           title: l.exportTitle,
@@ -29,7 +29,7 @@ Future<void> showExport(BuildContext context, Dubbing dubbing) async {
             FrostDialogAction<Object?>(
               label: t.common.cancel,
               role: FrostButtonRole.cancel,
-              enabled: !running,
+              onPressed: () => cancelled = true,
             ),
             FrostDialogAction<Object?>(
               label: l.export,
@@ -37,13 +37,18 @@ Future<void> showExport(BuildContext context, Dubbing dubbing) async {
               onPressed: () async {
                 update(() => running = true);
                 try {
-                  final track = await dubbing.export(folder);
+                  final track = await dubbing.export(
+                    folder,
+                    cancelled: () => cancelled,
+                  );
                   FrostToast.success(
                     l.exported,
                     description: track,
                     actionLabel: l.openFolder,
                     onAction: () => revealInExplorer(track),
                   );
+                  return true;
+                } on ExportCancelled {
                   return true;
                 } catch (error) {
                   FrostToast.error(errorText(error));

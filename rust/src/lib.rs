@@ -13,6 +13,7 @@ mod logs;
 mod models;
 mod recording;
 mod settings;
+mod speech;
 mod training;
 
 use std::sync::OnceLock;

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -8,51 +7,11 @@ import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/shared/problem.dart';
+import 'package:tts_studio/src/rust/api/speech.dart';
 
 const rate = 48000;
 double setting(Json values, String key, [double fallback = 0]) =>
     (values[key] as num?)?.toDouble() ?? fallback;
-
-Future<T> _ffmpeg<T>(Future<T> Function() run) async {
-  try {
-    return await run();
-  } on ProcessException {
-    throw UserMessage(t.production.noFfmpeg);
-  }
-}
-
-Future<Uint8List> pcm(
-  String path, {
-  List<String> filters = const [],
-  double start = 0,
-  double? duration,
-}) async {
-  final result = await _ffmpeg(
-    () => Process.run('ffmpeg', [
-      '-nostdin',
-      '-v',
-      'error',
-      '-i',
-      File(path).absolute.path,
-      if (start > 0) ...['-ss', '$start'],
-      if (duration != null) ...['-t', '$duration'],
-      '-vn',
-      '-ac',
-      '1',
-      '-ar',
-      '$rate',
-      if (filters.isNotEmpty) ...['-af', filters.join(',')],
-      '-f',
-      's16le',
-      'pipe:1',
-    ], stdoutEncoding: null),
-  );
-  final bytes = result.stdout as Uint8List;
-  if (result.exitCode != 0 || bytes.isEmpty) {
-    throw FormatException('$path: ${result.stderr}');
-  }
-  return bytes;
-}
 
 Uint8List header(int bytes) {
   if (bytes > 0xffffffff - 36) throw RangeError('WAV > 4 GiB');
@@ -73,10 +32,13 @@ Uint8List header(int bytes) {
 }
 
 Future<void> wave(String path, Uint8List bytes) async {
-  final sink = File(path).openWrite();
-  sink.add(header(bytes.length));
-  sink.add(bytes);
-  await sink.close();
+  final file = await File(path).open(mode: FileMode.write);
+  try {
+    await file.writeFrom(header(bytes.length));
+    await file.writeFrom(bytes);
+  } finally {
+    await file.close();
+  }
 }
 
 String stamp(int samples) {
@@ -246,79 +208,14 @@ typedef Rendered = ({
   int sentence,
 });
 
-/// FFmpeg's tempo filter uses overlapping windows and is not sample exact.
-/// Feed silence past the last phoneme, remove only quiet padding and retry
-/// from the original if the voiced portion would overrun a target.
+/// [clip] with exactly [frames] samples.
 Future<Uint8List> _stretch(Uint8List clip, int frames, double pitch) async {
-  final input = clip.length ~/ 2;
   if (frames < 48) throw const FormatException('Caption too short');
-  if (input == frames && pitch == 1) return clip;
-  var tempo = input / frames / pitch;
-  for (var attempt = 0; attempt < 3; attempt++) {
-    final filters = [
-      if (pitch != 1) ...[
-        'asetrate=${(rate * pitch).round()}',
-        'aresample=$rate',
-      ],
-      if (tempo < .5) ...[
-        'atempo=0.5',
-        'atempo=${tempo * 2}',
-      ] else
-        'atempo=$tempo',
-      'alimiter=limit=0.97:level=0:latency=1',
-    ];
-    final ff = await _ffmpeg(
-      () => Process.start('ffmpeg', [
-        '-v',
-        'error',
-        '-f',
-        's16le',
-        '-ar',
-        '$rate',
-        '-ac',
-        '1',
-        '-i',
-        'pipe:0',
-        '-af',
-        filters.join(','),
-        '-f',
-        's16le',
-        'pipe:1',
-      ]),
-    );
-    final data = BytesBuilder(copy: false);
-    final read = ff.stdout.forEach(data.add);
-    final errors = ff.stderr.transform(utf8.decoder).join();
-    ff.stdin.add(clip);
-    ff.stdin.add(Uint8List(rate * 2 ~/ 10));
-    await ff.stdin.close();
-    await read;
-    final status = await ff.exitCode;
-    final message = await errors;
-    if (status != 0 || data.isEmpty) throw FormatException('FFmpeg: $message');
-    final out = data.takeBytes();
-    final samples = Int16List.view(
-      out.buffer,
-      out.offsetInBytes,
-      out.length ~/ 2,
-    );
-    var end = samples.length;
-    while (end > frames && samples[end - 1].abs() <= 8) {
-      end--;
-    }
-    if (end <= frames) {
-      if (samples.length >= frames) {
-        return Uint8List.sublistView(out, 0, frames * 2);
-      }
-      return Uint8List(frames * 2)..setAll(0, out);
-    }
-    // Compensate window rounding, not a genuinely impossible time target.
-    if (end - frames > rate ~/ 20) break;
-    tempo *= (end + 48) / frames;
-  }
-  throw const FormatException(
-    'Audio exceeds target; adjust the cut or duration',
-  );
+  if (clip.length ~/ 2 == frames && pitch == 1) return clip;
+  return await fitSpeech(samples: clip, frames: frames, pitch: pitch) ??
+      (throw const FormatException(
+        'Audio exceeds target; adjust the cut or duration',
+      ));
 }
 
 Future<Rendered> renderLine(Line line, {bool last = false}) async {
@@ -331,16 +228,9 @@ Future<Rendered> renderLine(Line line, {bool last = false}) async {
     last: last,
   );
   final pitch = pow(2, setting(fx, 'pitch') / 12).toDouble();
-  final raw = await pcm(
-    take.path,
-    filters: [
-      'aresample=$rate',
-      if (fx['normalize'] == true) ...[
-        'loudnorm=I=-18:TP=-2:LRA=11',
-        'aresample=$rate',
-        'alimiter=limit=0.97:level=0:latency=1',
-      ],
-    ],
+  final raw = await speechSamples(
+    path: take.path,
+    evenLevel: fx['normalize'] == true,
   );
   // Cuts live on the original clock. Change tempo between confirmed edges,
   // not across them: stretching the whole file can move a phoneme into the next cue.
@@ -378,7 +268,7 @@ Future<List<({String path, double seconds})>> splitAudio(
   int at = 1,
 }) async {
   final take = line.take!;
-  final data = await pcm(take.path);
+  final data = await speechSamples(path: take.path, evenLevel: false);
   final a = align(data, line.captions, line.cuts, take.duration);
   if (a.uncertain) {
     throw UserMessage(t.production.uncertainSplit);
@@ -404,11 +294,16 @@ Future<List<({String path, double seconds})>> splitAudio(
 
 /// Write the mix incrementally; one frame counter drives WAVs and SRT.
 /// Pauses are added exactly once outside the adjacent captions.
+///
+/// Stops with [ExportCancelled] before the next segment once [cancelled]
+/// returns true. An export that does not finish removes the files and folders
+/// it made, and nothing else.
 Future<({String path, List<int> review})> exportMix(
   List<Line> lines,
   Directory out, {
   bool parts = true,
   bool includesEnd = true,
+  bool Function()? cancelled,
 }) async {
   if (lines.isEmpty) throw StateError('Empty script');
   for (final (i, line) in lines.indexed) {
@@ -428,74 +323,112 @@ Future<({String path, List<int> review})> exportMix(
       throw UserMessage(t.production.badTiming(n: i + 1));
     }
   }
-  await out.create(recursive: true);
   final track = File(p.join(out.path, 'mix.wav'));
   if (await track.exists()) throw StateError('Output already exists');
-  final stream = await track.open(mode: FileMode.write);
-  final srt = StringBuffer();
-  final review = <int>[];
-  var cursor = 0, number = 0;
+  // Innermost first, the order they can be removed in.
+  final folders = <Directory>[];
+  for (
+    var folder = out.absolute;
+    !await folder.exists() && folder.path != folder.parent.path;
+    folder = folder.parent
+  ) {
+    folders.add(folder);
+  }
+  final files = <File>[];
+  Future<void> part(String name, Uint8List bytes) {
+    final file = File(p.join(out.path, name));
+    files.add(file);
+    return wave(file.path, bytes);
+  }
+
   try {
-    await stream.writeFrom(header(0));
-    for (final (i, line) in lines.indexed) {
-      final Rendered rendered;
-      try {
-        rendered = await renderLine(
-          line,
-          last: includesEnd && i == lines.length - 1,
-        );
-      } on Object catch (error) {
-        throw error is UserMessage
-            ? error
-            : UserMessage('#${i + 1} · ${errorText(error)}');
-      }
-      final edges = rendered.alignment.edges;
-      if (rendered.alignment.uncertain) review.add(i + 1);
-      final role = line.role.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1f]'), '_');
-      final prefix =
-          '${(i + 1).toString().padLeft(4, "0")}-${String.fromCharCodes(role.runes.take(48))}';
-      final block = BytesBuilder(copy: false);
-      for (final (j, text) in line.captions.indexed) {
-        if (j > 0) {
-          final gap = rendered.sentence;
-          block.add(Uint8List(gap * 2));
-          cursor += gap;
-        }
-        final clip = Uint8List.sublistView(
-          rendered.bytes,
-          edges[j] * 2,
-          edges[j + 1] * 2,
-        );
-        final start = cursor;
-        cursor += clip.length ~/ 2;
-        block.add(clip);
-        srt.writeln(++number);
-        srt.writeln('${stamp(start)} --> ${stamp(cursor)}');
-        srt.writeln(text.trim().replaceAll(RegExp(r'[\r\n]+'), ' '));
-        srt.writeln();
-        if (parts && line.captions.length > 1) {
-          await wave(
-            p.join(
-              out.path,
-              '$prefix-${(j + 1).toString().padLeft(3, "0")}.wav',
-            ),
-            clip,
+    await out.create(recursive: true);
+    files.add(track);
+    final stream = await track.open(mode: FileMode.write);
+    final srt = StringBuffer();
+    final review = <int>[];
+    var cursor = 0, number = 0;
+    try {
+      await stream.writeFrom(header(0));
+      for (final (i, line) in lines.indexed) {
+        if (cancelled?.call() ?? false) throw const ExportCancelled();
+        final Rendered rendered;
+        try {
+          rendered = await renderLine(
+            line,
+            last: includesEnd && i == lines.length - 1,
           );
+        } on Object catch (error) {
+          throw error is UserMessage
+              ? error
+              : UserMessage('#${i + 1} · ${errorText(error)}');
         }
+        final edges = rendered.alignment.edges;
+        if (rendered.alignment.uncertain) review.add(i + 1);
+        final role = line.role.replaceAll(
+          RegExp(r'[<>:"/\\|?*\x00-\x1f]'),
+          '_',
+        );
+        final prefix =
+            '${(i + 1).toString().padLeft(4, "0")}-${String.fromCharCodes(role.runes.take(48))}';
+        final block = BytesBuilder(copy: false);
+        for (final (j, text) in line.captions.indexed) {
+          if (j > 0) {
+            final gap = rendered.sentence;
+            block.add(Uint8List(gap * 2));
+            cursor += gap;
+          }
+          final clip = Uint8List.sublistView(
+            rendered.bytes,
+            edges[j] * 2,
+            edges[j + 1] * 2,
+          );
+          final start = cursor;
+          cursor += clip.length ~/ 2;
+          block.add(clip);
+          srt.writeln(++number);
+          srt.writeln('${stamp(start)} --> ${stamp(cursor)}');
+          srt.writeln(text.trim().replaceAll(RegExp(r'[\r\n]+'), ' '));
+          srt.writeln();
+          if (parts && line.captions.length > 1) {
+            await part(
+              '$prefix-${(j + 1).toString().padLeft(3, "0")}.wav',
+              clip,
+            );
+          }
+        }
+        final segment = block.takeBytes();
+        if (parts) await part('$prefix.wav', segment);
+        await stream.writeFrom(segment);
+        await stream.writeFrom(Uint8List(rendered.gap * 2));
+        cursor += rendered.gap;
       }
-      final segment = block.takeBytes();
-      if (parts) await wave(p.join(out.path, '$prefix.wav'), segment);
-      await stream.writeFrom(segment);
-      await stream.writeFrom(Uint8List(rendered.gap * 2));
-      cursor += rendered.gap;
+      await stream.setPosition(0);
+      await stream.writeFrom(header(cursor * 2));
+    } finally {
+      await stream.close();
     }
-    await stream.setPosition(0);
-    await stream.writeFrom(header(cursor * 2));
-  } finally {
-    await stream.close();
+    if (parts) {
+      final captions = File(p.join(out.path, 'mix.srt'));
+      files.add(captions);
+      await captions.writeAsString(srt.toString());
+    }
+    if (cancelled?.call() ?? false) throw const ExportCancelled();
+    return (path: track.path, review: review);
+  } on Object {
+    // A folder someone else has put a file into stays.
+    for (final made in <FileSystemEntity>[...files, ...folders]) {
+      try {
+        await made.delete();
+      } on FileSystemException {
+        continue;
+      }
+    }
+    rethrow;
   }
-  if (parts) {
-    await File(p.join(out.path, 'mix.srt')).writeAsString(srt.toString());
-  }
-  return (path: track.path, review: review);
+}
+
+/// The user stopped an export.
+class ExportCancelled implements Exception {
+  const ExportCancelled();
 }

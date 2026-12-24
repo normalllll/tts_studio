@@ -11,8 +11,42 @@ import 'package:tts_studio/production/draft.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/shared/problem.dart';
+import 'package:tts_studio/src/rust/api/problem.dart';
+import 'package:tts_studio/src/rust/frb_generated.dart';
+
+/// Stands in for the signal processing: the sound of a WAV file written by
+/// [wave], cut or padded to the length asked for.
+class _SpeechApi implements RustLibApi {
+  int? failFrom;
+  var _read = 0;
+
+  @override
+  Future<Uint8List> crateApiSpeechSpeechSamples({
+    required String path,
+    required bool evenLevel,
+  }) async {
+    if (failFrom case final first? when _read++ >= first) {
+      throw const Problem(code: ProblemCode.audioUnreadable, detail: 'take');
+    }
+    return (await File(path).readAsBytes()).sublist(44);
+  }
+
+  @override
+  Future<Uint8List?> crateApiSpeechFitSpeech({
+    required List<int> samples,
+    required int frames,
+    required double pitch,
+  }) async => Uint8List(frames * 2)..setAll(0, samples.take(frames * 2));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
+  late _SpeechApi api;
+  setUp(() => RustLib.initMock(api: api = _SpeechApi()));
+  tearDown(RustLib.dispose);
+
   test('mixed language groups retain source characters and quoted stops', () {
     const source = 'Dr. Chen measured 3.14 kg. Next?\n「本当？」真的！\n再试试。';
     final groups = segment(source);
@@ -515,10 +549,62 @@ void main() {
       final pair = await splitAudio(longer, dir, at: 2);
       expect(pair.map((clip) => clip.seconds), [.75, .25]);
     },
-    skip: const bool.fromEnvironment('STUDIO_AUDIO_TEST')
-        ? false
-        : 'Requires FFmpeg',
   );
+
+  test('an unfinished export removes only what it wrote', () async {
+    final dir = await Directory.systemTemp.createTemp('studio-export');
+    addTearDown(() => dir.delete(recursive: true));
+    final src = p.join(dir.path, 'original.wav');
+    await wave(src, Uint8List(rate * 2));
+    final lines = [
+      for (final id in ['a', 'b'])
+        Line(['One.', 'Two.'], id, 'A', {})
+          ..takes.add(Take(src, 'One.Two.', 1, {}, {}))
+          ..choose(0)
+          ..cuts = [.5],
+    ];
+    List<String> left() => [
+      for (final entry in dir.listSync(recursive: true))
+        p.relative(entry.path, from: dir.path).replaceAll(r'\', '/'),
+    ]..sort();
+
+    // Stopped after the first segment.
+    var asked = 0;
+    final target = Directory(p.join(dir.path, 'exports', 'today'));
+    await expectLater(
+      exportMix(lines, target, cancelled: () => asked++ > 0),
+      throwsA(isA<ExportCancelled>()),
+    );
+    expect(asked, 2);
+    expect(left(), ['original.wav']);
+
+    // The folder for exports was there before.
+    target.parent.createSync();
+    api.failFrom = 1;
+    await expectLater(exportMix(lines, target), throwsA(isA<UserMessage>()));
+    expect(left(), ['exports', 'original.wav']);
+    api.failFrom = null;
+
+    // A file cannot be written, next to files of someone else.
+    target.createSync();
+    File(p.join(target.path, 'notes.txt')).createSync();
+    Directory(p.join(target.path, '0002-A.wav')).createSync();
+    await expectLater(
+      exportMix(lines, target),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(left(), [
+      'exports',
+      'exports/today',
+      'exports/today/0002-A.wav',
+      'exports/today/notes.txt',
+      'original.wav',
+    ]);
+
+    final done = Directory(p.join(dir.path, 'exports', 'done'));
+    await exportMix(lines, done);
+    expect(done.listSync(), hasLength(8));
+  });
 
   test('only real doubts need review, an estimated boundary does not', () {
     Line line(Json meta) {

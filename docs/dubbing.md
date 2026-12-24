@@ -57,4 +57,4 @@ Every doubt gives its reason; click its time to hear the place. Places come from
 
 ## Export
 
-Before exporting, a summary lists the files and the segments whose caption boundaries are estimated. Every export goes into a new folder: `mix.wav` (48 kHz mono), `mix.srt`, and a WAV for each segment and caption named by order and role. Boundaries that are not set are estimated from the text and low-energy places; listen to them. Exporting and listening to processed audio need FFmpeg on PATH.
+Before exporting, a summary lists the files and the segments whose caption boundaries are estimated. Every export goes into a new folder: `mix.wav` (48 kHz mono), `mix.srt`, and a WAV for each segment and caption named by order and role. Boundaries that are not set are estimated from the text and low-energy places; listen to them. Cancelling an export, or one that fails, removes the files it has written.

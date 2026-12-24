@@ -162,6 +162,12 @@ impl Decoder {
     }
 }
 
+/// Hands the sound of the recording to `take`, block by block: interleaved
+/// samples, sample rate and channel count, until `take` returns false.
+pub fn read(path: &Path, take: impl FnMut(&[f32], u32, usize) -> Result<bool>) -> Result<()> {
+    Decoder::open(path)?.read(path, take)
+}
+
 fn unreadable(path: &Path) -> Problem {
     Problem::new(ProblemCode::AudioUnreadable, file_name(path))
 }

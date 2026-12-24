@@ -634,7 +634,6 @@ production:
   audition: "选择试听片段"
   saveStyle: "同时保存为风格预设"
   duplicate: "名称已存在，请换一个名称"
-  noFfmpeg: "这项功能需要 FFmpeg。请安装它并加入 PATH，然后重新打开 TTS Studio。"
   missingTake: "第 $n 段还没有音频，或台词改过没有重做"
   badTiming: "第 $n 段的时长或变速设置无法实现，请调整"
   uncertainSplit: "字幕分界还不确定。请先在台词之间设定分界时间，再拆开"

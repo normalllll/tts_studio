@@ -693,15 +693,21 @@ class Dubbing extends ChangeNotifier {
     return exportFolder();
   }
 
-  /// Writes the whole project below [folder] and returns the track.
-  Future<String> export(String folder) => _work(() async {
-    final now = DateTime.now();
-    String two(int n) => n.toString().padLeft(2, '0');
-    final stamp =
-        '${now.year}-${two(now.month)}-${two(now.day)} '
-        '${two(now.hour)}${two(now.minute)}${two(now.second)}';
-    return (await exportMix(lines, _free(folder, stamp))).path;
-  });
+  /// Writes the whole project below [folder] and returns the track. Stops with
+  /// [ExportCancelled] once [cancelled] returns true.
+  Future<String> export(String folder, {bool Function()? cancelled}) =>
+      _work(() async {
+        final now = DateTime.now();
+        String two(int n) => n.toString().padLeft(2, '0');
+        final stamp =
+            '${now.year}-${two(now.month)}-${two(now.day)} '
+            '${two(now.hour)}${two(now.minute)}${two(now.second)}';
+        return (await exportMix(
+          lines,
+          _free(folder, stamp),
+          cancelled: cancelled,
+        )).path;
+      });
 
   // ---- Generating --------------------------------------------------------
 

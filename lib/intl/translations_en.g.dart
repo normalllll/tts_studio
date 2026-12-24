@@ -2203,10 +2203,6 @@ class Translations$production$en {
   /// en: 'Name already in use'
   String get duplicate => 'Name already in use';
 
-  /// en: 'This needs FFmpeg. Install it, add it to PATH and open TTS Studio again.'
-  String get noFfmpeg =>
-      'This needs FFmpeg. Install it, add it to PATH and open TTS Studio again.';
-
   /// en: 'Segment $n has no audio, or its text changed after it was made'
   String missingTake({required Object n}) =>
       'Segment ${n} has no audio, or its text changed after it was made';
@@ -4253,7 +4249,6 @@ extension on Translations {
           'production.audition' => 'Choose audition clip',
           'production.saveStyle' => 'Also save a style preset',
           'production.duplicate' => 'Name already in use',
-          'production.noFfmpeg' => 'This needs FFmpeg. Install it, add it to PATH and open TTS Studio again.',
           'production.missingTake' => ({
             required Object n,
           }) => 'Segment ${n} has no audio, or its text changed after it was made',

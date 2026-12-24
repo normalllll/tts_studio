@@ -70,7 +70,7 @@ python tool/check.py
 
 ### 本地音频验收
 
-用质检环境的 Python 运行 `python -B test/studio_lab_test.py`，无需下载模型。把 `STUDIO_LAB_PYTHON` 环境变量设为该解释器的完整路径，并确保 PATH 中有 FFmpeg，再运行 `flutter test --dart-define=STUDIO_AUDIO_TEST=true`，即可覆盖内置分析脚本、分句 WAV 与字幕导出。
+用质检环境的 Python 运行 `python -B test/studio_lab_test.py`，无需下载模型。把 `STUDIO_LAB_PYTHON` 环境变量设为该解释器的完整路径，再运行 `flutter test test/lab_test.dart`，即可覆盖内置分析脚本。
 
 要在本机比较实际合成速度，先构建 Qwen3-TTS 引擎并备好默认模型。替换以下命令中的两个 LoRA 目录、参考音频 WAV 和参考文本，每次使用新的输出目录。
 

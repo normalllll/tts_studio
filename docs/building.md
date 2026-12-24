@@ -70,7 +70,7 @@ A change to the check script, either workflow or the CI actions, or to a file th
 
 ### Local audio acceptance
 
-Run `python -B test/studio_lab_test.py` in the review environment for model-free timing tests. Set `STUDIO_LAB_PYTHON` to the full path to that interpreter and place FFmpeg on PATH. Run `flutter test --dart-define=STUDIO_AUDIO_TEST=true` to exercise the bundled worker, sentence WAVs and subtitle export.
+Run `python -B test/studio_lab_test.py` in the review environment for model-free timing tests. Set `STUDIO_LAB_PYTHON` to the full path to that interpreter and run `flutter test test/lab_test.dart` to exercise the bundled worker.
 
 For real synthesis timings, build the Qwen3-TTS engine and provide its default model. Substitute two LoRA directories, a reference WAV and its reference text below. Use a new output directory for each run.
 
