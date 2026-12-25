@@ -106,7 +106,7 @@ Future<void> saveReference(
             };
             params['reference'] = asset.directory;
             params['ref_text'] = words.text.trim();
-            if ((params['voice'] ?? '') != '') {
+            if ((params['lora'] ?? '') != '') {
               params['semantic_reference'] = true;
             }
             final settings = ref.read(settingsProvider);

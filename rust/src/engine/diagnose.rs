@@ -71,10 +71,10 @@ pub fn diagnose(text: &str) -> Option<Problem> {
         .or_else(|| between(text, "belongs to ", ", but this engine requires"));
     if let Some(owner) = owner {
         let name = bases::find(owner).map_or(owner, |base| base.name);
-        return Some(Problem::new(ProblemCode::VoiceMismatch, name));
+        return Some(Problem::new(ProblemCode::BaseModelMismatch, name));
     }
     if lower.contains("lora does not match the model architecture") {
-        return Some(Problem::new(ProblemCode::VoiceMismatch, ""));
+        return Some(Problem::new(ProblemCode::BaseModelMismatch, ""));
     }
     None
 }
@@ -210,20 +210,20 @@ mod tests {
     }
 
     #[test]
-    fn names_the_base_model_a_voice_needs() {
+    fn names_the_base_model_an_asset_needs() {
         let problem = diagnose(
             "the engine rejected the request: asset \"A\" was trained for \
              qwen3-tts-12hz-0.6b-base, but the base model is qwen3-tts-12hz-1.7b-base",
         )
         .unwrap();
-        assert_eq!(problem.code, ProblemCode::VoiceMismatch);
+        assert_eq!(problem.code, ProblemCode::BaseModelMismatch);
         assert_eq!(problem.detail, "Qwen3-TTS 0.6B");
         assert_eq!(
             code(
                 "the LoRA does not match the model architecture: A Small LoRA only fits a Small \
                  model and a Large one only a Large model. tensor shape mismatch"
             ),
-            Some(ProblemCode::VoiceMismatch)
+            Some(ProblemCode::BaseModelMismatch)
         );
     }
 

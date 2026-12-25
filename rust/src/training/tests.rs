@@ -118,7 +118,7 @@ fn imports_a_qwen3_checkpoint_as_the_export_script_did() {
     let folder = "runs/sherry/checkpoints/checkpoint-epoch-2";
     qwen3_checkpoint(&temp, folder, 2048);
     let item = only(&temp, "runs");
-    assert_eq!(item.kind, "qwen3_voice");
+    assert_eq!(item.kind, "qwen3_lora");
     assert_eq!(item.name, "sherry");
     assert_eq!((item.stage, item.number), (TrainingStage::Epoch, Some(2)));
     assert_eq!(item.base_model.as_deref(), Some("qwen3-tts-12hz-1.7b-base"));

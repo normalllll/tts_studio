@@ -11,7 +11,7 @@ The interface does not show the word asset or the kind names; they correspond as
 | Interface | API and files |
 |---|---|
 | LoRA / Reference audio | The asset library: the setting `asset_dir`, the folder `library/`, `GET /assets`, `list_assets` |
-| LoRA model | An asset whose `kind` is `qwen3_voice`, `lora` or `s2mel_lora` |
+| LoRA model | An asset whose `kind` is `qwen3_lora`, `lora` or `s2mel_lora` |
 | Condition vector | An asset whose `kind` is `gpt_condition` |
 | Speaker embedding | An asset whose `kind` is `speaker_embedding` |
 | Reference audio | An asset whose `kind` is `reference` |
@@ -57,13 +57,13 @@ Weights in an asset are safetensors only and audio is WAV only. [Importing](#imp
 | `kind` | `family` | Keys and file names in `files` | Content |
 |---|---|---|---|
 | `reference` | none | `audio` | Reference audio (WAV), optionally with a transcript |
-| `qwen3_voice` | `qwen3_tts` | `adapter` = `adapter_model.safetensors`, `adapter_config` = `adapter_config.json`, `speaker_embedding` = `speaker_embedding.safetensors`, `tts_config` = `tts_config.json` | A Qwen3 LoRA model: LoRA, speaker embedding and a `custom_voice` config with a single speaker |
+| `qwen3_lora` | `qwen3_tts` | `adapter` = `adapter_model.safetensors`, `adapter_config` = `adapter_config.json`, `speaker_embedding` = `speaker_embedding.safetensors`, `tts_config` = `tts_config.json` | A Qwen3 LoRA model: LoRA, speaker embedding and a `custom_voice` config with a single speaker |
 | `lora` | `irodori_tts` | `adapter` = `adapter_model.safetensors`, `adapter_config` = `adapter_config.json` | PEFT LoRA |
 | `speaker_embedding` | `irodori_tts` | `embedding` | Speaker Inversion embedding, tensor `speaker_embedding`, two-dimensional |
 | `gpt_condition` | `index_tts2` | `condition` | IndexTTS GPT condition vector, tensor `cond`, F32 `[3,1280]` |
 | `s2mel_lora` | `index_tts2` | `adapter` | IndexTTS S2Mel LoRA, with `r` and `alpha` in its metadata |
 
-`qwen3_voice` and `lora` are loaded as folders and their file names are fixed; for the other kinds `files` decides the file names.
+`qwen3_lora` and `lora` are loaded as folders and their file names are fixed; for the other kinds `files` decides the file names.
 
 ## Base model identifiers
 
@@ -87,7 +87,7 @@ Reference audio is a WAV, MP3, M4A/AAC, FLAC or OGG file plus a transcript and l
 
 | `kind` | Recognized from | Base model |
 |---|---|---|
-| `qwen3_voice` | A checkpoint of the Qwen3-TTS LoRA trainer (`adapter_model.safetensors`, `adapter_config.json`, `speaker_embedding.safetensors`, optionally `inference.json`), or a folder already in asset format | The training configuration and tensor shapes |
+| `qwen3_lora` | A checkpoint of the Qwen3-TTS LoRA trainer (`adapter_model.safetensors`, `adapter_config.json`, `speaker_embedding.safetensors`, optionally `inference.json`), or a folder already in asset format | The training configuration and tensor shapes |
 | `lora` | A PEFT folder from Irodori-TTS or Irodori-TTS Desktop, or a version saved by the latter | The training configuration, or the project's record of it |
 | `speaker_embedding` | A safetensors file with the tensor `speaker_embedding` | Cannot be read from the file |
 | `gpt_condition` | A safetensors file with the tensor `cond` | IndexTTS 2.5 |

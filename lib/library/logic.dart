@@ -49,7 +49,7 @@ class AssetLibraryContent extends _$AssetLibraryContent {
 /// What a kind is called; kinds with the same name are listed together, in
 /// this order.
 Map<String, String> get assetKinds => {
-  'qwen3_voice': t.library.kindLora,
+  'qwen3_lora': t.library.kindLora,
   'lora': t.library.kindLora,
   's2mel_lora': t.library.kindLora,
   'gpt_condition': t.library.kindGptCondition,

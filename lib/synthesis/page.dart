@@ -639,7 +639,7 @@ class _ParamsSectionState extends ConsumerState<_ParamsSection> {
         if (!description.params.any((s) => s.key == key)) issues.add(key);
       }
       if (widget.engineId == 'qwen3tts' &&
-          values['voice'] != '' &&
+          values['lora'] != '' &&
           !values.containsKey('semantic_reference')) {
         issues.add(t.params.unsupportedReference);
       }

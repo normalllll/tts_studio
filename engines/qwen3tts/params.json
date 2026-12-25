@@ -3,7 +3,7 @@
   "max_text_chars": 5000,
   "groups": [
     {
-      "key": "voice",
+      "key": "speaker",
       "label": {
         "zh": "LoRA / 参考音频",
         "en": "LoRA / Reference audio"
@@ -26,10 +26,10 @@
   ],
   "params": [
     {
-      "key": "voice",
+      "key": "lora",
       "type": "asset",
       "kinds": [
-        "qwen3_voice"
+        "qwen3_lora"
       ],
       "family": "qwen3_tts",
       "default": "",
@@ -41,7 +41,7 @@
         "zh": "不使用时按参考音频合成（zero-shot）。",
         "en": "Without one, speech follows the reference audio (zero-shot)."
       },
-      "group": "voice"
+      "group": "speaker"
     },
     {
       "key": "semantic_reference",
@@ -55,9 +55,9 @@
         "zh": "说话人来自 LoRA，语气和节奏来自参考音频。",
         "en": "The speaker comes from the LoRA, the tone and rhythm from the reference audio."
       },
-      "group": "voice",
+      "group": "speaker",
       "visible_when": {
-        "voice": {
+        "lora": {
           "not": ""
         }
       },
@@ -78,11 +78,11 @@
         "zh": "3–15 秒，单人，最好与合成文本同一种语言。",
         "en": "3–15 s, one speaker, ideally in the language of the text."
       },
-      "group": "voice",
+      "group": "speaker",
       "visible_when": {
         "$or": [
           {
-            "voice": ""
+            "lora": ""
           },
           {
             "semantic_reference": true
@@ -104,11 +104,11 @@
         "zh": "与参考音频逐字一致，相似度更高。不用 LoRA 时可留空，合成其他语言时建议留空；与 LoRA 一起使用时必填。",
         "en": "Word for word what the reference audio says, for a closer match. Optional without a LoRA, best left empty to synthesize another language, and required with a LoRA."
       },
-      "group": "voice",
+      "group": "speaker",
       "visible_when": {
         "$or": [
           {
-            "voice": ""
+            "lora": ""
           },
           {
             "semantic_reference": true
@@ -126,7 +126,7 @@
         "zh": "语言",
         "en": "Language"
       },
-      "group": "voice",
+      "group": "speaker",
       "nullable": true,
       "options": [
         {"value": null, "label": {"zh": "自动", "en": "Automatic"}},
@@ -154,13 +154,13 @@
         "zh": "相似度不够时调高，发音不清或失真时调低。「自动」使用 LoRA 自带的强度。",
         "en": "Raise it for a closer match, lower it when speech is unclear or distorted. Automatic uses the scale saved with the LoRA."
       },
-      "group": "voice",
+      "group": "speaker",
       "nullable": true,
       "min": 0,
       "max": 1.5,
       "step": 0.05,
       "visible_when": {
-        "voice": {
+        "lora": {
           "not": ""
         }
       },

@@ -188,7 +188,7 @@ impl Found {
     /// The default LoRA strength and its limit, for kinds that have one.
     pub fn scale(&self) -> Option<(f64, f64)> {
         let limit = match self.manifest.kind {
-            AssetKind::Qwen3Voice => QWEN3_SCALE,
+            AssetKind::Qwen3Lora => QWEN3_SCALE,
             AssetKind::Lora | AssetKind::S2melLora => SCALE,
             _ => return None,
         };
@@ -237,7 +237,7 @@ fn stage(name: &str) -> (TrainingStage, Option<u64>) {
 }
 
 /// Whether a file or folder name is one every training run uses, so it says
-/// nothing about the voice.
+/// nothing about the speaker.
 pub fn generic(name: &str) -> bool {
     let name = name.to_lowercase();
     let exact = [
@@ -572,9 +572,9 @@ fn language(name: &str) -> Option<&'static str> {
 
 /// A checkpoint of the Qwen3-TTS LoRA trainer. Beside the adapter it has the
 /// model configuration with the trained speaker, and the speaker's embedding,
-/// without which the LoRA has no voice.
+/// without which the LoRA has no speaker.
 fn qwen3(found: &mut Found, config: Option<Value>) {
-    let mut manifest = Manifest::new(AssetKind::Qwen3Voice);
+    let mut manifest = Manifest::new(AssetKind::Qwen3Lora);
     manifest.source = std::mem::take(&mut found.manifest.source);
     found.manifest = manifest;
     let inference = optional_json(found, "inference.json").unwrap_or_default();
@@ -676,7 +676,7 @@ fn full_model(folder: &Path) -> Option<Found> {
     if config["model_type"] != "qwen3_tts" || speakers != 1 {
         return None;
     }
-    let mut found = Found::new(folder, AssetKind::Qwen3Voice, weights);
+    let mut found = Found::new(folder, AssetKind::Qwen3Lora, weights);
     found.record(bases::qwen3(&config), BaseEvidence::Config);
     found.fail(ProblemCode::FullModel, "");
     Some(found)
@@ -766,7 +766,7 @@ pub fn file(path: &Path) -> Option<Found> {
         // Loose LoRA weights lack the settings that say how to apply them.
         Some(_) => {
             let kind = match structure {
-                Some(Structure::Qwen3 { .. }) => AssetKind::Qwen3Voice,
+                Some(Structure::Qwen3 { .. }) => AssetKind::Qwen3Lora,
                 _ => AssetKind::Lora,
             };
             let mut found = single(kind);
@@ -797,7 +797,7 @@ pub fn loose_pytorch(path: &Path) -> Found {
         Structure::IndexTts => {
             found.fail(ProblemCode::UnsupportedPytorchFile, file_name(path));
         }
-        Structure::Qwen3 { .. } => found.manifest = Manifest::new(AssetKind::Qwen3Voice),
+        Structure::Qwen3 { .. } => found.manifest = Manifest::new(AssetKind::Qwen3Lora),
         _ => {}
     }
     found.fail(ProblemCode::MissingFile, ADAPTER_CONFIG);

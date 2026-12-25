@@ -11,7 +11,7 @@
 | 界面 | 接口与磁盘 |
 |---|---|
 | LoRA / 参考音频 | 资产库：设置 `asset_dir`、文件夹 `library/`、`GET /assets`、`list_assets` |
-| LoRA 模型 | `kind` 为 `qwen3_voice`、`lora` 或 `s2mel_lora` 的资产 |
+| LoRA 模型 | `kind` 为 `qwen3_lora`、`lora` 或 `s2mel_lora` 的资产 |
 | 条件向量 | `kind` 为 `gpt_condition` 的资产 |
 | 说话人嵌入 | `kind` 为 `speaker_embedding` 的资产 |
 | 参考音频 | `kind` 为 `reference` 的资产 |
@@ -57,13 +57,13 @@
 | `kind` | `family` | `files` 的键与文件名 | 内容 |
 |---|---|---|---|
 | `reference` | 无 | `audio` | 参考音频（WAV），可带转写 |
-| `qwen3_voice` | `qwen3_tts` | `adapter` = `adapter_model.safetensors`、`adapter_config` = `adapter_config.json`、`speaker_embedding` = `speaker_embedding.safetensors`、`tts_config` = `tts_config.json` | Qwen3 LoRA 模型：LoRA、说话人向量和只含一个说话人的 `custom_voice` 配置 |
+| `qwen3_lora` | `qwen3_tts` | `adapter` = `adapter_model.safetensors`、`adapter_config` = `adapter_config.json`、`speaker_embedding` = `speaker_embedding.safetensors`、`tts_config` = `tts_config.json` | Qwen3 LoRA 模型：LoRA、说话人向量和只含一个说话人的 `custom_voice` 配置 |
 | `lora` | `irodori_tts` | `adapter` = `adapter_model.safetensors`、`adapter_config` = `adapter_config.json` | PEFT LoRA |
 | `speaker_embedding` | `irodori_tts` | `embedding` | Speaker Inversion 嵌入，张量 `speaker_embedding`，二维 |
 | `gpt_condition` | `index_tts2` | `condition` | IndexTTS GPT 条件向量，张量 `cond`，F32 `[3,1280]` |
 | `s2mel_lora` | `index_tts2` | `adapter` | IndexTTS S2Mel LoRA，元数据带 `r` 和 `alpha` |
 
-`qwen3_voice` 和 `lora` 按文件夹加载，文件名固定；其余类型的文件名由 `files` 决定。
+`qwen3_lora` 和 `lora` 按文件夹加载，文件名固定；其余类型的文件名由 `files` 决定。
 
 ## 底模标识
 
@@ -87,7 +87,7 @@
 
 | `kind` | 识别依据 | 底模 |
 |---|---|---|
-| `qwen3_voice` | Qwen3-TTS LoRA 训练脚本的检查点（`adapter_model.safetensors`、`adapter_config.json`、`speaker_embedding.safetensors`，可带 `inference.json`），或已经是资产格式的文件夹 | 训练配置和张量形状 |
+| `qwen3_lora` | Qwen3-TTS LoRA 训练脚本的检查点（`adapter_model.safetensors`、`adapter_config.json`、`speaker_embedding.safetensors`，可带 `inference.json`），或已经是资产格式的文件夹 | 训练配置和张量形状 |
 | `lora` | Irodori-TTS 或 Irodori-TTS Desktop 的 PEFT 文件夹，或后者保存的版本 | 训练配置，或项目里的记录 |
 | `speaker_embedding` | 含张量 `speaker_embedding` 的 safetensors | 文件里读不到 |
 | `gpt_condition` | 含张量 `cond` 的 safetensors | IndexTTS 2.5 |

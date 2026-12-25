@@ -48,7 +48,7 @@ class GuideState {
       done: json['done'] == true,
       purpose: GuidePurpose.values.asNameMap()[json['purpose']],
       base: json['base'] as String?,
-      voice: json['voice'] as String?,
+      voice: json['lora'] as String?,
       reference: json['reference'] as String?,
     );
   }
@@ -58,7 +58,7 @@ class GuideState {
     'done': done,
     'purpose': purpose?.name,
     'base': base,
-    'voice': voice,
+    'lora': voice,
     'reference': reference,
   };
 }

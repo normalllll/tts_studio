@@ -375,7 +375,7 @@ fn studio_mcp_over_stdio() {
                 assert_eq!(a["ready"], true);
                 assert_eq!(b["ready"], false);
                 let params = a["params"].as_array().expect("params of a ready engine");
-                assert_eq!(names(&a["params"], "key"), set(&["speed", "mode", "voice"]));
+                assert_eq!(names(&a["params"], "key"), set(&["speed", "mode", "lora"]));
                 let param = |key: &str| params.iter().find(|p| p["key"] == key).unwrap();
                 let speed = param("speed");
                 assert_eq!(speed["type"], "float");
@@ -408,6 +408,25 @@ fn studio_mcp_over_stdio() {
                 let folder = norm(s.root.join("user").join("outputs").join("mcp"));
                 assert!(norm(path).starts_with(&format!("{folder}/")), "{path}");
                 assert!(path.ends_with(".wav"), "{path}");
+            }
+        );
+
+        case!(
+            cases,
+            "synthesize_with_an_undeclared_parameter_lists_the_declared_ones",
+            studio,
+            mcp,
+            |_s, m| {
+                let result = m
+                    .call(
+                        "synthesize",
+                        json!({"text": "hello", "params": {"loar": "x"}}),
+                    )
+                    .await;
+                assert!(result.is_error, "{}", result.text);
+                for word in ["'loar'", "speed, mode, lora"] {
+                    assert!(result.text.contains(word), "{}", result.text);
+                }
             }
         );
 
@@ -504,17 +523,17 @@ fn studio_mcp_over_stdio() {
             mcp,
             |s, m| {
                 let all = m.call("list_assets", json!({})).await.json();
-                assert_eq!(names(&all, "id"), set(&["voice1", "lora1"]));
-                let voice = all
+                assert_eq!(names(&all, "id"), set(&["qwen1", "lora1"]));
+                let qwen = all
                     .as_array()
                     .unwrap()
                     .iter()
-                    .find(|a| a["id"] == "voice1")
+                    .find(|a| a["id"] == "qwen1")
                     .unwrap();
-                assert_eq!(voice["kind"], "qwen3_voice");
+                assert_eq!(qwen["kind"], "qwen3_lora");
                 assert_eq!(
-                    norm(voice["path"].as_str().unwrap()),
-                    norm(s.asset_dir("voice1"))
+                    norm(qwen["path"].as_str().unwrap()),
+                    norm(s.asset_dir("qwen1"))
                 );
                 let kind = m.call("list_assets", json!({"kind": "lora"})).await.json();
                 assert_eq!(names(&kind, "id"), set(&["lora1"]));
@@ -528,7 +547,7 @@ fn studio_mcp_over_stdio() {
             mcp,
             |s, m| {
                 let list = m.call("list_assets", json!({"engine": A})).await.json();
-                assert_eq!(names(&list, "id"), set(&["voice1"]));
+                assert_eq!(names(&list, "id"), set(&["qwen1"]));
                 let unknown = m
                     .call("list_assets", json!({"engine": "no-such-engine"}))
                     .await;

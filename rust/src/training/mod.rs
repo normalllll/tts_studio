@@ -1,4 +1,4 @@
-//! Importing trained voices: finding them in a folder the user chose,
+//! Importing training results: finding them in a folder the user chose,
 //! recognizing what they are and copying them into the asset library. The
 //! training project is only read.
 

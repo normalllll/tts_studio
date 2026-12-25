@@ -127,7 +127,7 @@ pub fn wav_bytes() -> Vec<u8> {
 }
 
 /// The synthesis parameters the fake declares: a bounded float, an enum and an
-/// asset slot for Qwen3 voices.
+/// asset slot for Qwen3 LoRAs.
 pub fn describe_json() -> Value {
     json!({
         "protocol": 1,
@@ -141,7 +141,7 @@ pub fn describe_json() -> Value {
                 {"value": "slow", "label": {"en": "Slow"}}
              ],
              "label": {"en": "Mode"}},
-            {"key": "voice", "type": "asset", "kinds": ["qwen3_voice"],
+            {"key": "lora", "type": "asset", "kinds": ["qwen3_lora"],
              "family": "qwen3_tts", "default": ""}
         ]
     })
@@ -271,7 +271,7 @@ pub enum Library {
     Missing,
     /// An existing folder with no assets.
     Empty,
-    /// `voice1` (qwen3_voice, family qwen3_tts) and `lora1` (lora, family
+    /// `qwen1` (qwen3_lora, family qwen3_tts) and `lora1` (lora, family
     /// irodori_tts).
     Two,
 }
@@ -351,19 +351,19 @@ fn write(path: &Path, content: impl AsRef<[u8]>) {
 fn write_library(root: &Path) {
     let library = root.join("library");
     std::fs::create_dir_all(&library).unwrap();
-    let voice = library.join("voice1");
+    let qwen = library.join("qwen1");
     for name in [
         "adapter_model.safetensors",
         "adapter_config.json",
         "speaker_embedding.safetensors",
         "tts_config.json",
     ] {
-        write(&voice.join(name), "{}");
+        write(&qwen.join(name), "{}");
     }
     write(
-        &voice.join("asset.json"),
+        &qwen.join("asset.json"),
         json!({
-            "format": 1, "kind": "qwen3_voice", "name": "Voice One", "family": "qwen3_tts",
+            "format": 1, "kind": "qwen3_lora", "name": "Qwen One", "family": "qwen3_tts",
             "model": "qwen3-tts-12hz-1.7b-base", "language": "zh",
             "files": {
                 "adapter": "adapter_model.safetensors",

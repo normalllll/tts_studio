@@ -56,7 +56,7 @@ class VoiceChoice {
 
 /// Kinds of library entries that are LoRA models; the rest besides reference
 /// audio are condition vectors and speaker embeddings.
-const loraKinds = {'qwen3_voice', 'lora', 's2mel_lora'};
+const loraKinds = {'qwen3_lora', 'lora', 's2mel_lora'};
 
 /// An entry of the voice library, with the engines that can speak it.
 class LibraryVoice {

@@ -26,7 +26,7 @@ pub struct ModelEntry {
     /// Purpose, as JSON text keyed by language.
     pub description_json: String,
     pub engine_id: String,
-    /// Base model identifier of the voices trained on it.
+    /// Base model identifier of the LoRAs and other assets trained on it.
     pub base_model: String,
     pub languages: Vec<String>,
     /// Bytes to download, without parts other models already brought.

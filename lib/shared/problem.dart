@@ -133,8 +133,10 @@ String problemText(Problem problem) {
       detail: detail,
     ),
     ProblemCode.precisionUnsupported => l.precisionUnsupported,
-    ProblemCode.voiceMismatch =>
-      detail.isEmpty ? l.voiceMismatchPlain : l.voiceMismatch(detail: detail),
+    ProblemCode.baseModelMismatch =>
+      detail.isEmpty
+          ? l.baseModelMismatchPlain
+          : l.baseModelMismatch(detail: detail),
     ProblemCode.portInUse => l.portInUse(detail: detail),
     ProblemCode.engineMissing => l.engineMissing,
     ProblemCode.engineSdkMissing => l.engineSdkMissing(detail: detail),

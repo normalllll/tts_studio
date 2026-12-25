@@ -14,11 +14,11 @@ void main() {
   final desc = EngineDescription.fromJson(
     jsonDecode(File('engines/qwen3tts/params.json').readAsStringSync()),
   );
-  const voice = AssetEntry(
+  const lora = AssetEntry(
     id: 'v',
     name: 'C',
-    directory: 'voices/C',
-    kind: 'qwen3_voice',
+    directory: 'library/C',
+    kind: 'qwen3_lora',
   );
   const asset = AssetEntry(
     id: 'r',
@@ -27,9 +27,9 @@ void main() {
     kind: 'reference',
     text: '是在问我吗？',
   );
-  const assets = [voice, asset];
+  const assets = [lora, asset];
   const raw = {
-    'voice': 'voices/C',
+    'lora': 'library/C',
     'seed': 42,
     'semantic_reference': true,
     'reference': 'refs/q',
@@ -60,7 +60,7 @@ void main() {
     expect(
       resolveStyle(
         engine,
-        {'voice': voice.directory, 'semantic_reference': true},
+        {'lora': lora.directory, 'semantic_reference': true},
         desc,
         assets,
       ).issues,
@@ -72,44 +72,41 @@ void main() {
       isEmpty,
     );
   });
-  test(
-    'switching characters and legacy voice-only presets discard hidden context',
-    () {
-      final old = {
-        ...raw,
-        'semantic_reference': false,
-        'seed': -1,
-        'continuation': 'codes',
-        '_project_context': {},
-        'obsolete': 42,
-      };
-      final values = resolveStyle(engine, old, desc, assets).values;
-      expect(values['seed'], isNull);
-      for (final key in [
-        'reference',
-        'ref_text',
-        'continuation',
-        '_project_context',
-        'obsolete',
-      ]) {
-        expect(values, isNot(contains(key)));
-      }
-      final next = changeStyle(
-        engine,
-        {...raw, 'lora_scale': .6, '_preview': 'clip'},
-        'voice',
-        'other',
-      );
-      expect(next, {'voice': 'other', 'seed': 42});
-      expect(raw['ref_text'], 'wrong');
-    },
-  );
+  test('switching characters and LoRA-only presets discard hidden context', () {
+    final old = {
+      ...raw,
+      'semantic_reference': false,
+      'seed': -1,
+      'continuation': 'codes',
+      '_project_context': {},
+      'obsolete': 42,
+    };
+    final values = resolveStyle(engine, old, desc, assets).values;
+    expect(values['seed'], isNull);
+    for (final key in [
+      'reference',
+      'ref_text',
+      'continuation',
+      '_project_context',
+      'obsolete',
+    ]) {
+      expect(values, isNot(contains(key)));
+    }
+    final next = changeStyle(
+      engine,
+      {...raw, 'lora_scale': .6, '_preview': 'clip'},
+      'lora',
+      'other',
+    );
+    expect(next, {'lora': 'other', 'seed': 42});
+    expect(raw['ref_text'], 'wrong');
+  });
   test('two styles round-trip through settings, draft and a labelled project without leaking UI fields', () {
     final settings = const StudioSettings({}).withPresets(engine, [
       const Preset(name: 'question', params: raw),
       const Preset(
         name: 'neutral',
-        params: {'voice': 'voices/C', '_role': 'C', 'seed': null},
+        params: {'lora': 'library/C', '_role': 'C', 'seed': null},
       ),
     ]);
     final list = StudioSettings.fromJson(jsonDecode(jsonEncode(settings)))

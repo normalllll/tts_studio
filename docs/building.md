@@ -74,7 +74,7 @@ For real synthesis timings, build the Qwen3-TTS engine and provide its default m
 
 ```powershell
 cargo build --release --locked --manifest-path rust/Cargo.toml --bin studio-server --bin studio-mcp
-python tool/studio_benchmark.py VOICE_A VOICE_B REFERENCE.wav "TRANSCRIPT" --release --schedule --repeat 3 --output build/acceptance
+python tool/studio_benchmark.py LORA_A LORA_B REFERENCE.wav "TRANSCRIPT" --release --schedule --repeat 3 --output build/acceptance
 ```
 
 The benchmark uses isolated local gateway settings. `--schedule` starts both alternating and grouped queues with the same active LoRA, checks seeds and WAVs by script position, and reports first response, total time and audio seconds per wall second. In `metrics.json`, `activate_ms` measures engine activation, not the full request. `gpu.csv` samples the whole device. Add `--irodori` to test installed v4/v5 or `--irodori-binary PATH` to test a candidate without replacing the installation.

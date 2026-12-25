@@ -261,7 +261,7 @@ Json engineValues(Json values) =>
 Json cleanStyle(String engine, Json values) {
   final next = {...values}..remove('_project_context');
   if (engine == 'qwen3tts') {
-    if ((next['voice'] ?? '') == '') {
+    if ((next['lora'] ?? '') == '') {
       next.remove('semantic_reference');
       next.remove('lora_scale');
     } else if (next['semantic_reference'] != true) {
@@ -277,20 +277,20 @@ Json cleanStyle(String engine, Json values) {
 Json changeStyle(String engine, Json previous, String key, Object? value) {
   final next = {...previous, key: value};
   if (previous[key] == value) return next;
-  final voice = const ['voice', 'lora', 'speaker_embedding'].contains(key);
-  if (voice || key == 'reference' || key == 'semantic_reference') {
+  final speaker = const ['lora', 'speaker_embedding'].contains(key);
+  if (speaker || key == 'reference' || key == 'semantic_reference') {
     next.remove('_preview');
     next.remove('_style');
-    if (voice || (key == 'reference' && (next['voice'] ?? '') == '')) {
+    if (speaker || (key == 'reference' && (next['lora'] ?? '') == '')) {
       next.remove('_role');
       next.remove('_mix');
     }
     if (engine == 'qwen3tts') {
-      if (voice) {
+      if (speaker) {
         next.remove('semantic_reference');
         next.remove('lora_scale');
       }
-      if (voice || key == 'semantic_reference') next.remove('reference');
+      if (speaker || key == 'semantic_reference') next.remove('reference');
       next.remove('continuation');
       next.remove('ref_text');
     }
@@ -306,8 +306,8 @@ Json requestParams(List<ParamSpec> specs, Json edited) {
   return values;
 }
 
-/// How an engine takes the voice it speaks with, as its parameters declare it.
-extension VoiceSources on List<ParamSpec> {
+/// What an engine needs to know who speaks, as its parameters declare it.
+extension SpeakerSources on List<ParamSpec> {
   AssetParam? get _reference =>
       whereType<AssetParam>().where((spec) => spec.acceptsWav).firstOrNull;
 

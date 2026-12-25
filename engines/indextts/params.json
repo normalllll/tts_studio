@@ -3,7 +3,7 @@
   "name": "IndexTTS 2.5",
   "max_text_chars": 5000,
   "groups": [
-    {"key": "voice", "label": {"zh": "LoRA / 参考音频", "en": "LoRA / Reference audio"}},
+    {"key": "speaker", "label": {"zh": "LoRA / 参考音频", "en": "LoRA / Reference audio"}},
     {"key": "emotion", "label": {"zh": "情感", "en": "Emotion"}},
     {"key": "pacing", "label": {"zh": "节奏与随机", "en": "Pacing"}},
     {"key": "sampling", "label": {"zh": "采样", "en": "Sampling"}}
@@ -15,7 +15,7 @@
       "kinds": ["reference"],
       "default": "",
       "required": true,
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "参考音频", "en": "Reference audio"},
       "comment": {"zh": "3–15 秒，单人，超过 15 秒的部分不使用。使用 LoRA 或条件向量时仍需要。", "en": "3–15 s, one speaker; audio past 15 s is ignored. Still needed with a LoRA or condition vector."}
     },
@@ -25,7 +25,7 @@
       "kinds": ["gpt_condition"],
       "family": "index_tts2",
       "default": "",
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "条件向量", "en": "Condition vector"},
       "comment": {"zh": "选择后情感设置不起作用。", "en": "With one selected, the emotion settings have no effect."}
     },
@@ -35,7 +35,7 @@
       "kinds": ["s2mel_lora"],
       "family": "index_tts2",
       "default": "",
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "LoRA 模型（S2Mel）", "en": "LoRA model (S2Mel)"},
       "comment": {"zh": "可与条件向量一起使用。更换时要重新加载模型。", "en": "Usable together with a condition vector. Changing it reloads the model."}
     },
@@ -47,7 +47,7 @@
       "min": 0.0,
       "max": 2.0,
       "step": 0.05,
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "LoRA 强度", "en": "LoRA scale"},
       "comment": {"zh": "只对 LoRA 起作用。「自动」使用 LoRA 自带的强度。", "en": "Applies only to the LoRA. Automatic uses the scale saved with it."}
     },
@@ -56,7 +56,7 @@
       "type": "enum",
       "default": null,
       "nullable": true,
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "语言", "en": "Language"},
       "options": [
         {"value": null, "label": {"zh": "自动", "en": "Auto"}, "comment": {"zh": "含假名为日语，含汉字为中文，否则英语", "en": "Kana means Japanese, Han characters Chinese, otherwise English"}},

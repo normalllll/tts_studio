@@ -527,8 +527,9 @@ struct ListAssetsRequest {
     /// Keep only assets this engine can use. The engine must be running;
     /// start it with `start_engine` first.
     engine: Option<String>,
-    /// Keep only one asset kind: reference, qwen3_voice, lora,
-    /// speaker_embedding, gpt_condition or s2mel_lora.
+    /// Keep only one asset kind: reference, qwen3_lora (a
+    /// Qwen3-TTS LoRA), lora (an Irodori-TTS LoRA), speaker_embedding,
+    /// gpt_condition or s2mel_lora.
     kind: Option<String>,
 }
 
@@ -568,10 +569,10 @@ its parameters. Call this first, then start_engine for the engine you want, then
     }
 
     #[tool(
-        description = "List the voices and other assets in the Studio library (id, kind, name, \
-family, base_model, language, path). Pass the path of an asset as the value of an asset parameter \
+        description = "List the LoRAs, reference audio, speaker embeddings and other assets in \
+the Studio library (id, kind, name, family, base_model, language, path). Pass the path of an asset as the value of an asset parameter \
 of synthesize. With engine, only assets that engine can use are returned and the engine must be \
-running (start_engine)."
+running (start_engine). Renamed since 0.1.0: kind qwen3_voice is now qwen3_lora."
     )]
     async fn list_assets(
         &self,
@@ -608,7 +609,9 @@ engines. Stopping an engine that is not running does nothing."
         description = "Synthesize speech into a WAV file and return its path, duration_secs, \
 sample_rate, the engine, the validated params and the engine's metadata. Call list_engines and \
 start_engine first: the engine must be running, and engine may be omitted only when exactly one \
-engine is. Parameters must match the declarations from list_engines; use list_assets for voices."
+engine is. Parameters must match the declarations from list_engines; undeclared ones are \
+rejected. Use list_assets for LoRAs and reference audio. Renamed since 0.1.0: the Qwen3-TTS \
+parameter voice is now lora."
     )]
     async fn synthesize(
         &self,
@@ -860,7 +863,11 @@ impl ServerHandler for Studio {
             .with_server_info(Implementation::new("tts-studio", env!("CARGO_PKG_VERSION")))
             .with_instructions(
                 "Local text-to-speech. Call list_engines, start_engine for the engine you want, \
-then synthesize; list_assets shows voices to pass as parameters.",
+then synthesize; list_assets shows the LoRAs, reference audio and speaker embeddings to pass \
+as parameters. Interface names changed since 0.1.0 and the old ones are no longer accepted: the \
+Qwen3-TTS parameter and metadata key voice is now lora, the asset kind qwen3_voice is now \
+qwen3_lora, and the error code voice_mismatch is now base_model_mismatch. Update saved scripts, \
+prompts and notes that use the old names.",
             )
     }
 }

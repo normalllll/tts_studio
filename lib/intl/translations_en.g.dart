@@ -1367,11 +1367,11 @@ class Translations$problem$en {
       'This graphics card does not support the chosen precision (BF16 and TF32 need an RTX 30 series card or newer). Restore the default precision and start again.';
 
   /// en: 'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on $detail. Switch the engine to that base model on the Models page, or choose another one.'
-  String voiceMismatch({required Object detail}) =>
+  String baseModelMismatch({required Object detail}) =>
       'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on ${detail}. Switch the engine to that base model on the Models page, or choose another one.';
 
   /// en: 'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on a different one. Switch to the matching base model on the Models page, or choose another one.'
-  String get voiceMismatchPlain =>
+  String get baseModelMismatchPlain =>
       'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on a different one. Switch to the matching base model on the Models page, or choose another one.';
 
   /// en: 'Port in use: $detail is taken by another program or reserved by Windows. Use another port, or close that program and try again.'
@@ -4207,10 +4207,10 @@ extension on Translations {
             required Object detail,
           }) => '${detail} is damaged or from another version, so the engine cannot start. Quit TTS Studio and extract the package into its folder again, replacing the existing files.',
           'problem.precisionUnsupported' => 'This graphics card does not support the chosen precision (BF16 and TF32 need an RTX 30 series card or newer). Restore the default precision and start again.',
-          'problem.voiceMismatch' => ({
+          'problem.baseModelMismatch' => ({
             required Object detail,
           }) => 'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on ${detail}. Switch the engine to that base model on the Models page, or choose another one.',
-          'problem.voiceMismatchPlain' => 'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on a different one. Switch to the matching base model on the Models page, or choose another one.',
+          'problem.baseModelMismatchPlain' => 'The base model does not match: the selected LoRA, condition vector or speaker embedding was trained on a different one. Switch to the matching base model on the Models page, or choose another one.',
           'problem.portInUse' => ({
             required Object detail,
           }) => 'Port in use: ${detail} is taken by another program or reserved by Windows. Use another port, or close that program and try again.',

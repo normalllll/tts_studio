@@ -9,6 +9,9 @@
 
 ## 升级
 
+- **HTTP 和 MCP 接口里的一些名字改了，旧名不再接受。** Qwen3-TTS 的参数 `voice` 改为 `lora`，资产类型 `qwen3_voice` 改为 `qwen3_lora`，错误代码 `voice_mismatch` 改为 `base_model_mismatch`。见[0.1.0 之后改过的名字](../agents_zh.md#010-之后改过的名字)。
+- 发给网关或 MCP 服务器的请求里有引擎没有声明的参数时，现在会报错，不再忽略。
+- 用 0.1.0 导入的 Qwen3-TTS LoRA 模型不能识别。请重新导入，或把每个模型的 `asset.json` 里的 `"kind": "qwen3_voice"` 改成 `"kind": "qwen3_lora"`，然后在合成页、预设、剪映页和配音项目里重新选择 LoRA。
 - 引擎程序现在都放在 `bin/engines/`，共用一份 CUDA 动态库，安装包和安装后的体积都小了很多。
 - 把这个版本解压覆盖到旧版本后，可以删除 `bin/qwen3tts/`、`bin/indextts/` 和 `bin/irodori/` 三个文件夹。它们已不再使用，CUDA 版中约占 2 GB。设置、LoRA 模型、参考音频、历史记录和底模都不在里面。
 - 从 CUDA 版换成 CPU 版时，请先删除 `bin/engines/` 再解压，否则旧版本的 CUDA 动态库会留在那里。

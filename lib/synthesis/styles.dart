@@ -16,13 +16,7 @@ import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 
 String roleOf(Json values) {
-  for (final key in [
-    '_role',
-    'voice',
-    'speaker_embedding',
-    'lora',
-    'reference',
-  ]) {
+  for (final key in ['_role', 'speaker_embedding', 'lora', 'reference']) {
     if (values[key] case final String value when value.trim().isNotEmpty) {
       return key == '_role' ? value.trim() : p.basename(value);
     }
@@ -56,7 +50,7 @@ String styleLabel(Preset preset) {
         };
   final issues = <String>[];
   if (specs == null && engine == 'qwen3tts') {
-    for (final key in ['voice', 'reference']) {
+    for (final key in ['lora', 'reference']) {
       if (values[key] case final String path when path.isNotEmpty) {
         if (!Directory(path).existsSync() &&
             !(key == 'reference' && File(path).existsSync())) {
@@ -104,7 +98,7 @@ String styleLabel(Preset preset) {
   }
   if (engine == 'qwen3tts') {
     final joint = values['semantic_reference'] == true;
-    if ((joint || (values['voice'] ?? '') == '') &&
+    if ((joint || (values['lora'] ?? '') == '') &&
         (values['reference'] ?? '') == '') {
       issues.add(t.production.reference);
     }
@@ -204,12 +198,12 @@ Future<Preset?> openStyle(
                         values: withDefaults(desc.params, values),
                         onChanged: (key, v) => update(() {
                           final mix = values['_mix'];
-                          // Repairing a moved voice is not a change of character.
-                          if (key == 'voice' &&
+                          // Repairing a moved LoRA is not a change of character.
+                          if (key == 'lora' &&
                               v != '' &&
                               state.issues.isNotEmpty &&
-                              (values['voice'] ?? '') != '') {
-                            values['voice'] = v;
+                              (values['lora'] ?? '') != '') {
+                            values['lora'] = v;
                           } else {
                             values = changeStyle(engine, values, key, v);
                           }

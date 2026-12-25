@@ -38,7 +38,7 @@ Future<void> checkTrainingBase({
 Future<AssetEntry> importTraining({required TrainingImport request}) =>
     RustLib.instance.api.crateApiTrainingImportTraining(request: request);
 
-/// The clip a voice was trained with, when its training project tells.
+/// The clip a LoRA was trained with, when its training project tells.
 Future<String?> trainingAudio({required String path, String? inner}) => RustLib
     .instance
     .api
@@ -68,14 +68,14 @@ enum BaseEvidence {
   /// The configuration the training wrote beside the weights.
   config,
 
-  /// The record of the program that saved the voice.
+  /// The record of the program that saved the result.
   record,
 
   /// Names and shapes of the tensors.
   tensors,
 }
 
-/// A base model a voice can belong to.
+/// A base model a training result can belong to.
 class BaseModel {
   final String id;
   final String name;
@@ -249,7 +249,7 @@ class TrainingScan {
 
 /// The point of the training a result was saved at.
 enum TrainingStage {
-  /// Kept as a voice by the training program, or exported.
+  /// Kept as a finished result by the training program, or exported.
   saved,
   final_,
   best,

@@ -9,6 +9,9 @@
 
 ## Upgrading
 
+- **Names in the HTTP and MCP interfaces changed, and the old ones are not accepted.** The Qwen3-TTS parameter `voice` is now `lora`, the asset kind `qwen3_voice` is `qwen3_lora`, and the error code `voice_mismatch` is `base_model_mismatch`. See [Renamed since 0.1.0](../agents.md#renamed-since-010).
+- A request to the gateway or MCP server with a parameter the engine does not declare now fails instead of ignoring it.
+- Qwen3-TTS LoRA models imported with 0.1.0 are not recognized. Import them again, or replace `"kind": "qwen3_voice"` with `"kind": "qwen3_lora"` in the `asset.json` of each. Then choose the LoRA again in Synthesis, the presets, the Jianying page and dubbing projects.
 - The engine programs are now together in `bin/engines/` and share one copy of the CUDA libraries, which makes the packages and the installed program much smaller.
 - After extracting this version over an older one, delete the folders `bin/qwen3tts/`, `bin/indextts/` and `bin/irodori/`. Nothing uses them any more, and they take about 2 GB in the CUDA version. Settings, LoRA models, reference audio, history and models are not in them.
 - To change from the CUDA package to the CPU package, delete `bin/engines/` before extracting, or the CUDA libraries of the old version remain there.

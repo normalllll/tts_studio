@@ -102,7 +102,7 @@ fn gateway_health_and_assets() {
                 |s: Studio| async move {
                     let (status, body) = s.get("/assets").await;
                     assert_eq!(status, 200);
-                    assert_eq!(ids(&body), set(&["voice1", "lora1"]));
+                    assert_eq!(ids(&body), set(&["qwen1", "lora1"]));
                     assert_eq!(body["assets"].as_array().unwrap().len(), 2);
                 },
             )
@@ -114,16 +114,16 @@ fn gateway_health_and_assets() {
                 &studio,
                 |s: Studio| async move {
                     let (_, body) = s.get("/assets").await;
-                    let voice = find(&body, "voice1");
-                    assert_eq!(voice["kind"], "qwen3_voice");
-                    assert_eq!(voice["name"], "Voice One");
-                    assert_eq!(voice["family"], "qwen3_tts");
-                    assert_eq!(voice["base_model"], "qwen3-tts-12hz-1.7b-base");
-                    assert_eq!(voice["language"], "zh");
-                    absent_or_null(voice, "description");
-                    let path = voice["path"].as_str().expect("path");
+                    let qwen = find(&body, "qwen1");
+                    assert_eq!(qwen["kind"], "qwen3_lora");
+                    assert_eq!(qwen["name"], "Qwen One");
+                    assert_eq!(qwen["family"], "qwen3_tts");
+                    assert_eq!(qwen["base_model"], "qwen3-tts-12hz-1.7b-base");
+                    assert_eq!(qwen["language"], "zh");
+                    absent_or_null(qwen, "description");
+                    let path = qwen["path"].as_str().expect("path");
                     assert!(std::path::Path::new(path).is_absolute(), "{path}");
-                    assert_eq!(norm(path), norm(s.asset_dir("voice1")));
+                    assert_eq!(norm(path), norm(s.asset_dir("qwen1")));
                     assert!(std::path::Path::new(path).join("asset.json").is_file());
 
                     let lora = find(&body, "lora1");
@@ -147,7 +147,7 @@ fn gateway_health_and_assets() {
                 |s: Studio| async move {
                     let (status, body) = s.get("/assets?engine=fake-tts").await;
                     assert_eq!(status, 200);
-                    assert_eq!(ids(&body), set(&["voice1"]));
+                    assert_eq!(ids(&body), set(&["qwen1"]));
                 },
             )
             .await;
@@ -156,7 +156,7 @@ fn gateway_health_and_assets() {
             .run("assets_filtered_by_kind", &studio, |s: Studio| async move {
                 for (kind, expected) in [
                     ("lora", set(&["lora1"])),
-                    ("qwen3_voice", set(&["voice1"])),
+                    ("qwen3_lora", set(&["qwen1"])),
                     ("reference", set(&[])),
                 ] {
                     let (status, body) = s.get(&format!("/assets?kind={kind}")).await;
@@ -171,8 +171,8 @@ fn gateway_health_and_assets() {
                 "engine_and_kind_filters_combine",
                 &studio,
                 |s: Studio| async move {
-                    let (_, body) = s.get("/assets?engine=fake-tts&kind=qwen3_voice").await;
-                    assert_eq!(ids(&body), set(&["voice1"]));
+                    let (_, body) = s.get("/assets?engine=fake-tts&kind=qwen3_lora").await;
+                    assert_eq!(ids(&body), set(&["qwen1"]));
                     let (status, body) = s.get("/assets?engine=fake-tts&kind=lora").await;
                     assert_eq!(status, 200);
                     assert_eq!(body, json!({"assets": []}));

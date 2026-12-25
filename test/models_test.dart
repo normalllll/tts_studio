@@ -13,7 +13,7 @@ void main() {
     LocaleSettings.setLocaleSync(AppLocale.en);
   });
 
-  test('Qwen voice and clone modes send only their active inputs', () {
+  test('Qwen LoRA and clone modes send only their active inputs', () {
     final specs = EngineDescription.fromJson(
       jsonDecode(File('engines/qwen3tts/params.json').readAsStringSync()),
     ).params;
@@ -21,16 +21,16 @@ void main() {
     expect(clone['reference'], 'clip.wav');
     expect(clone.containsKey('lora_scale'), isFalse);
     expect(clone.containsKey('semantic_reference'), isFalse);
-    final legacy = {
-      'voice': 'trained',
+    final edited = {
+      'lora': 'trained',
       'reference': 'clip.wav',
       'ref_text': 'old',
     };
-    final pure = requestParams(specs, legacy);
+    final pure = requestParams(specs, edited);
     expect(pure['semantic_reference'], isFalse);
     expect(pure.containsKey('reference'), isFalse);
     expect(pure.containsKey('ref_text'), isFalse);
-    final joint = requestParams(specs, {...legacy, 'semantic_reference': true});
+    final joint = requestParams(specs, {...edited, 'semantic_reference': true});
     expect(joint['reference'], 'clip.wav');
     final text = specs.firstWhere((s) => s.key == 'ref_text');
     expect(validateValue(text, '', joint), isNotNull);
@@ -42,8 +42,8 @@ void main() {
     'max_text_chars': 100,
     'groups': [
       {
-        'key': 'voice',
-        'label': {'zh': '音色', 'en': 'Voice'},
+        'key': 'speaker',
+        'label': {'zh': '参考音频', 'en': 'Reference audio'},
       },
     ],
     'params': [
@@ -51,7 +51,7 @@ void main() {
         'key': 'mode',
         'type': 'enum',
         'default': 'clone',
-        'group': 'voice',
+        'group': 'speaker',
         'options': [
           {'value': 'clone', 'label': 'Clone'},
           {'value': 'design'},
@@ -72,10 +72,10 @@ void main() {
   });
 
   test('engine texts follow the interface language, then English', () {
-    final both = LocalizedText.parse({'zh': '音色', 'en': 'Voice'})!;
-    expect(both.text, 'Voice');
+    final both = LocalizedText.parse({'zh': '参考音频', 'en': 'Reference audio'})!;
+    expect(both.text, 'Reference audio');
     LocaleSettings.setLocaleSync(AppLocale.zhCn);
-    expect(both.text, '音色');
+    expect(both.text, '参考音频');
     expect(LocalizedText.parse({'en': 'Seed', '': 'seed'})!.text, 'Seed');
     expect(LocalizedText.parse('plain')!.text, 'plain');
     expect(LocalizedText.parse({'ja': 'こえ'})!.text, 'こえ');
@@ -84,9 +84,9 @@ void main() {
   test('parses asset parameters and requires a choice when asked to', () {
     final params = parseParams([
       {
-        'key': 'voice',
+        'key': 'lora',
         'type': 'asset',
-        'kinds': ['qwen3_voice'],
+        'kinds': ['qwen3_lora'],
         'family': 'qwen3_tts',
         'default': '',
       },
@@ -98,11 +98,11 @@ void main() {
         'required': true,
       },
     ]);
-    final [voice as AssetParam, reference as AssetParam] = params;
-    expect(voice.family, 'qwen3_tts');
-    expect(voice.acceptsWav, isFalse);
+    final [lora as AssetParam, reference as AssetParam] = params;
+    expect(lora.family, 'qwen3_tts');
+    expect(lora.acceptsWav, isFalse);
     expect(reference.acceptsWav, isTrue);
-    expect(validateValue(voice, '', const {}), isNull);
+    expect(validateValue(lora, '', const {}), isNull);
     expect(validateValue(reference, '', const {}), t.params.required);
     expect(validateValue(reference, 'C:/clip.wav', const {}), isNull);
   });
@@ -117,7 +117,7 @@ void main() {
     expect(description.params[0], isA<EnumParam>());
     expect((description.params[1] as PathParam).isAudio, isTrue);
     expect((description.params[2] as NumberParam).hasRange, isTrue);
-    expect(description.groups.single.label!.text, 'Voice');
+    expect(description.groups.single.label!.text, 'Reference audio');
   });
 
   test('fills defaults without overriding edits', () {
@@ -170,14 +170,14 @@ void main() {
                   'value': 'clip:a',
                   'audio': 'a.wav',
                   'visible_when': {
-                    'voice': ['run/checkpoint-1', 'run/checkpoint-2'],
+                    'lora': ['run/checkpoint-1', 'run/checkpoint-2'],
                   },
                 },
               ],
             })!
             as EnumParam;
-    final onRun = {'voice': 'run/checkpoint-2'};
-    final onBase = {'voice': ''};
+    final onRun = {'lora': 'run/checkpoint-2'};
+    final onBase = {'lora': ''};
     expect(spec.options[1].audio, 'a.wav');
     expect(spec.offers('clip:a', onRun), isTrue);
     expect(spec.offers('clip:a', onBase), isFalse);

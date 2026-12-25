@@ -119,7 +119,7 @@ class ModelEntry {
   final String descriptionJson;
   final String engineId;
 
-  /// Base model identifier of the voices trained on it.
+  /// Base model identifier of the LoRAs and other assets trained on it.
   final String baseModel;
   final List<String> languages;
 

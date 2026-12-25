@@ -29,8 +29,8 @@ public:
                          const std::function<void(const std::vector<int32_t> &)> &on_frame = {});
 
 private:
-    // A qwen3_voice asset.
-    struct Voice {
+    // A qwen3_lora asset.
+    struct Lora {
         std::filesystem::path directory;
         std::array<std::filesystem::file_time_type, 4> stamp;
         std::string name;
@@ -39,8 +39,8 @@ private:
         float scale;
     };
 
-    Voice read_voice(const std::string &path) const;
-    qwen::Qwen3TTSSession &activate(const Voice *voice, float scale);
+    Lora read_lora(const std::string &path) const;
+    qwen::Qwen3TTSSession &activate(const Lora *lora, float scale);
 
     Json parameters_;
     std::string model_;

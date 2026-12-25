@@ -404,7 +404,7 @@ Synthesis Synthesizer::synthesize(const Json &request, const std::function<void(
         input.options.emplace("gpt_condition_file", condition.u8string());
         // The condition replaces the whole GPT prefix, which is where emotion enters.
         if (emotion != "reference") {
-            warnings.push_back("emotion settings have no effect with a condition vector voice");
+            warnings.push_back("emotion settings have no effect with a condition vector");
             emotion = "reference";
         }
     }

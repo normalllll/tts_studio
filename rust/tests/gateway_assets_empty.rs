@@ -52,7 +52,7 @@ fn gateway_assets_with_an_empty_library() {
                     for query in [
                         "engine=fake-tts",
                         "kind=reference",
-                        "engine=fake-tts&kind=qwen3_voice",
+                        "engine=fake-tts&kind=qwen3_lora",
                     ] {
                         let (status, body) = s.get(&format!("/assets?{query}")).await;
                         assert_eq!(status, 200, "{query}");

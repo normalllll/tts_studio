@@ -3,7 +3,7 @@
   "name": "Irodori-TTS v5",
   "max_text_chars": 5000,
   "groups": [
-    {"key": "voice", "label": {"zh": "LoRA / 参考音频", "en": "LoRA / Reference audio"}},
+    {"key": "speaker", "label": {"zh": "LoRA / 参考音频", "en": "LoRA / Reference audio"}},
     {"key": "sampling", "label": {"zh": "采样", "en": "Sampling"}},
     {"key": "length", "label": {"zh": "时长与分段", "en": "Length and chunking"}}
   ],
@@ -14,7 +14,7 @@
       "kinds": ["lora"],
       "family": "irodori_tts",
       "default": "",
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "LoRA 模型", "en": "LoRA model"},
       "comment": {"zh": "只能用于训练它的底模。", "en": "Only works with the base model it was trained on."}
     },
@@ -26,7 +26,7 @@
       "min": 0.0,
       "max": 2.0,
       "step": 0.05,
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "LoRA 强度", "en": "LoRA scale"},
       "comment": {"zh": "相似度不够时调高，发音不清或失真时调低。「自动」使用 LoRA 自带的强度。", "en": "Raise it for a closer match, lower it when speech is unclear or distorted. Automatic uses the scale saved with the LoRA."}
     },
@@ -36,7 +36,7 @@
       "kinds": ["speaker_embedding"],
       "family": "irodori_tts",
       "default": "",
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "说话人嵌入", "en": "Speaker embedding"},
       "comment": {"zh": "Speaker Inversion 嵌入，代替参考音频。", "en": "A Speaker Inversion embedding, used instead of reference audio."}
     },
@@ -45,7 +45,7 @@
       "type": "asset",
       "kinds": ["reference"],
       "default": "",
-      "group": "voice",
+      "group": "speaker",
       "visible_when": {"speaker_embedding": ""},
       "label": {"zh": "参考音频", "en": "Reference audio"},
       "comment": {"zh": "3–15 秒，单人。留空时由模型决定声音。", "en": "3–15 s, one speaker. When empty the model decides the voice."}
@@ -55,7 +55,7 @@
       "type": "string",
       "default": "",
       "multiline": true,
-      "group": "voice",
+      "group": "speaker",
       "visible_when": {"reference": "", "speaker_embedding": ""},
       "label": {"zh": "声音描述", "en": "Voice description"},
       "comment": {"zh": "用日语描述声音本身；不能与参考音频或说话人嵌入同时使用。", "en": "Describe the voice in Japanese. It cannot be combined with reference audio or a speaker embedding."},
@@ -66,7 +66,7 @@
       "type": "string",
       "default": "",
       "multiline": true,
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "风格描述", "en": "Style description"},
       "comment": {"zh": "用日语描述语气、情绪和语速。文本里还可以写 [笑い] 这样的事件标签和 <whisper>…</whisper> 这样的范围标签。", "en": "Describe tone, emotion and pace in Japanese. The text may also hold event tags such as [笑い] and scope tags such as <whisper>…</whisper>."},
       "placeholder": {"zh": "例如：明るく弾んだ声で、少し早口で話している。", "en": "e.g. 明るく弾んだ声で、少し早口で話している。"}
@@ -77,7 +77,7 @@
       "type": "asset",
       "kinds": ["reference"],
       "default": "",
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "续写", "en": "Continue from audio"},
       "comment": {"zh": "生成的语音接在这段参考音频之后，它必须有参考文本；分段生成时只作用于第一段。", "en": "The speech continues this reference audio, which needs a reference text. With chunked text it applies to the first chunk only."}
     },

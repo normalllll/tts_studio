@@ -15,7 +15,7 @@ import wave
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("voice", type=Path)
+    parser.add_argument("lora", type=Path)
     parser.add_argument("other", type=Path)
     parser.add_argument("reference", type=Path)
     parser.add_argument("transcript")
@@ -108,7 +108,7 @@ def main():
         # position is not a request identity: compare by original script index.
         other = str(args.other.resolve())
         timeline = ["这是第一段。", "听起来怎么样？", "第三段的语气变了吗？", "这就是最后一句。"]
-        jobs = [{**joint, "voice": other if i % 2 else joint["voice"], "seed": 1234+i}
+        jobs = [{**joint, "lora": other if i % 2 else joint["lora"], "seed": 1234+i}
                 for i in range(len(timeline))]
         expected = {}
         orders = [("alternating", [0, 1, 2, 3]), ("grouped", [0, 2, 1, 3])]
@@ -136,8 +136,8 @@ def main():
         rpc("tools/call",{"name":"start_engine","arguments":{"engine":"qwen3tts"}},2)
         print("load",time.perf_counter()-start)
         text = "这两段声音，你能听出区别吗？"
-        voice = {"voice":str(args.voice.resolve()),"language":"chinese","seed":1234}
-        joint = {**voice,"semantic_reference":True,"reference":str(args.reference.resolve()),
+        lora = {"lora":str(args.lora.resolve()),"language":"chinese","seed":1234}
+        joint = {**lora,"semantic_reference":True,"reference":str(args.reference.resolve()),
                  "ref_text":args.transcript}
         first, meta = measure("first","qwen3tts",text,joint,True)
         assert meta["engine"]["mode"] == "lora_icl" and meta["engine"]["reference_frames"]
@@ -161,7 +161,7 @@ def main():
                 measure(f"{name}-{temp}","qwen3tts",phrase,{**joint,"temperature":temp})
         baseline = {"back": first}
         for _ in range(args.repeat):
-            for case, params in [("other", {**joint, "voice": str(args.other.resolve())}),
+            for case, params in [("other", {**joint, "lora": str(args.other.resolve())}),
                                  ("back", joint), ("scale", {**joint, "lora_scale": .85})]:
                 wav, _ = measure(case, "qwen3tts", text, params)
                 assert wav == baseline.setdefault(case, wav), f"Adapter switch changed {case}"

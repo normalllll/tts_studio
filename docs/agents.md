@@ -4,6 +4,19 @@
 
 Agents can use TTS Studio in two ways: through `studio-mcp`, an MCP server, or directly through the local HTTP gateway. `studio-mcp` is a thin client of the gateway, so both reach the same engines, asset library and settings.
 
+## Renamed since 0.1.0
+
+The old names are no longer accepted. Update scripts, prompts and notes that use them.
+
+| Where | Old | New |
+|---|---|---|
+| Qwen3-TTS parameter, and the key in its metadata | `voice` | `lora`; the metadata holds `null` without a LoRA, no longer `"base"` |
+| Asset `kind`, in `list_assets`, `GET /assets` and `asset.json` | `qwen3_voice` | `qwen3_lora` |
+| Error code | `voice_mismatch` | `base_model_mismatch` |
+| Parameter group of every engine | `voice` | `speaker` |
+
+A synthesis request with a parameter the engine does not declare now fails, and the error lists the declared ones. Before, the parameter was ignored.
+
 ## MCP server
 
 `studio-mcp.exe` sits in the Studio folder next to `tts_studio.exe`. It speaks MCP over stdio; the protocol uses stdout and all diagnostics go to stderr.
@@ -57,7 +70,7 @@ A typical session:
 Details of `synthesize`:
 
 - `engine` can be omitted when exactly one engine is running. With none or several running, the error lists the candidates.
-- `params` are the keys declared by `list_engines` (see [Parameters](#parameters)); keys left out use their defaults. An asset parameter takes the `path` of an asset from `list_assets`.
+- `params` are the keys declared by `list_engines` (see [Parameters](#parameters)); keys left out use their defaults, and undeclared keys are an error. An asset parameter takes the `path` of an asset from `list_assets`.
 - `output_path` is a WAV file path, absolute or relative. A relative path resolves against the Studio folder and missing folders are created. By default the file is `user/outputs/mcp/<timestamp>.wav` in the Studio folder.
 - `record: true` also stores the result in the Studio history.
 
@@ -69,13 +82,13 @@ Reference audio, LoRAs, condition vectors and embeddings are library assets ([as
 
 | Engine | Asset parameters and the kinds they take |
 |---|---|
-| `qwen3tts` | `voice`: `qwen3_voice`; `reference`: `reference` |
+| `qwen3tts` | `lora`: `qwen3_lora`; `reference`: `reference` |
 | `indextts` | `reference`: `reference`; `gpt_condition`: `gpt_condition`; `s2mel_lora`: `s2mel_lora` |
 | `irodori` | `lora`: `lora`; `speaker_embedding`: `speaker_embedding`; `reference`: `reference` |
 | `irodori-v5` | `lora`: `lora`; `speaker_embedding`: `speaker_embedding`; `reference`: `reference`; `continuation`: `reference` |
 
-- One speaker can exist as several assets of different kinds, each for a different engine: for example a `qwen3_voice` for Qwen3-TTS, a `lora` and a `speaker_embedding` for Irodori-TTS. They are separate entries in `list_assets`; pick the one whose `kind` the engine's parameter accepts.
-- `language` is the language the asset speaks or was recorded in (see [asset format](assets.md) for the tags). Use it to choose an asset and compare it with the engine's `languages`. For a `qwen3_voice` it is also the default language: a request that leaves the `language` parameter empty speaks in it.
+- One speaker can exist as several assets of different kinds, each for a different engine: for example a `qwen3_lora` for Qwen3-TTS, a `lora` and a `speaker_embedding` for Irodori-TTS. They are separate entries in `list_assets`; pick the one whose `kind` the engine's parameter accepts.
+- `language` is the language the asset speaks or was recorded in (see [asset format](assets.md) for the tags). Use it to choose an asset and compare it with the engine's `languages`. For a `qwen3_lora` it is also the default language: a request that leaves the `language` parameter empty speaks in it.
 - `base_model` is the base model the asset was trained on. An asset that has one works only on an engine whose `model` is the same; an asset without one is not checked. `list_assets` with `engine` already leaves out assets for another model, so passing `engine` is the quickest way to get usable choices.
 - A `reference` parameter also takes the absolute path of a WAV file instead of an asset.
 
@@ -92,10 +105,10 @@ Each entry of `params` (MCP) or `describe.params` (gateway) declares one paramet
 | `options` | The allowed values of an `enum`, each with `value` and `label`. |
 | `kinds`, `family` | For an `asset`: the accepted asset kinds and the engine family they must belong to. |
 | `nullable` | `null` is a valid value and leaves the choice to the engine. |
-| `visible_when` | The parameter applies only while every listed parameter holds one of the given values, for example `{"voice": ""}`. While it does not apply, the parameter is not required and an asset value is not checked. |
+| `visible_when` | The parameter applies only while every listed parameter holds one of the given values, for example `{"lora": ""}`. While it does not apply, the parameter is not required and an asset value is not checked. |
 | `required` | Required only when visible. Hidden values are omitted if `omit_when_hidden` is true. |
 
-Qwen3-TTS requires `reference` without `voice`. With a LoRA, only explicit `"semantic_reference":true` uses a reference. This also requires its transcript (asset text takes priority; send `ref_text` with a WAV). Do not use the target line. `metadata.mode` is `clone`, `icl`, `lora` or `lora_icl`.
+Qwen3-TTS requires `reference` without `lora`. With a LoRA, only explicit `"semantic_reference":true` uses a reference. This also requires its transcript (asset text takes priority; send `ref_text` with a WAV). Do not use the target line. `metadata.mode` is `clone`, `icl`, `lora` or `lora_icl`.
 
 ## Gateway API
 
@@ -117,7 +130,7 @@ The gateway is started by the application (setting "Gateway", on by default) or 
 {"engine": "qwen3tts", "text": "Hello.", "params": {"seed": 1}, "record": false}
 ```
 
-`engine` and `text` are required. `params` is optional; the gateway validates it against the engine's declaration and fills in defaults. The response is `audio/wav`. The `X-TTS-Metadata` response header holds a JSON object (ASCII only) with the validated `params`, the engine's metadata (`engine`), `duration_secs` and `elapsed_secs`. With `record` true the result is also added to the history.
+`engine` and `text` are required. `params` is optional; the gateway validates it against the engine's declaration and fills in defaults; an undeclared parameter is an error. The response is `audio/wav`. The `X-TTS-Metadata` response header holds a JSON object (ASCII only) with the validated `params`, the engine's metadata (`engine`), `duration_secs` and `elapsed_secs`. With `record` true the result is also added to the history.
 
 Requests for one engine are processed one at a time; the rest wait in a queue. If the client disconnects, the request is cancelled. If the engine is not running, the request fails unless the engine has "Start on request" enabled, in which case it is started first.
 
@@ -171,7 +184,7 @@ For a known problem `error` has a `code`, so a program need not read the message
 | `driver_outdated` | The NVIDIA driver is older than the engine needs. With the device set to `auto` the engine starts on the CPU instead. |
 | `gpu_unavailable` | The CUDA device chosen in the settings cannot be used. |
 | `precision_unsupported` | The GPU does not support the chosen precision. |
-| `voice_mismatch` | A LoRA, condition vector or speaker embedding was trained on another base model than the loaded one. |
+| `base_model_mismatch` | A LoRA, condition vector or speaker embedding was trained on another base model than the loaded one. |
 | `port_in_use` | The engine's local port was taken; start it again. |
 | `engine_missing` | The engine's program file does not exist. |
 | `engine_exited` | The engine process ended unexpectedly while starting or speaking. |

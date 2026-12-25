@@ -1009,10 +1009,10 @@ class _Translations$problem$zh_CN extends Translations$problem$en {
   String get precisionUnsupported =>
       '这张显卡不支持所选的精度（BF16 和 TF32 需要 RTX 30 系及以后的显卡）。可以恢复默认精度后再启动。';
   @override
-  String voiceMismatch({required Object detail}) =>
+  String baseModelMismatch({required Object detail}) =>
       '底模不匹配：所选的 LoRA、条件向量或说话人嵌入是用 ${detail} 训练的。请在「模型」页把引擎换成这个底模，或改选其他的。';
   @override
-  String get voiceMismatchPlain =>
+  String get baseModelMismatchPlain =>
       '底模不匹配：所选的 LoRA、条件向量或说话人嵌入是用另一种底模训练的。请在「模型」页换成对应的底模，或改选其他的。';
   @override
   String portInUse({required Object detail}) =>
@@ -3051,10 +3051,10 @@ extension on TranslationsZhCn {
           }) => '${detail} 已损坏或来自其他版本，引擎无法启动。请退出软件，把安装包重新解压到软件文件夹并覆盖原有文件。',
           'problem.precisionUnsupported' =>
             '这张显卡不支持所选的精度（BF16 和 TF32 需要 RTX 30 系及以后的显卡）。可以恢复默认精度后再启动。',
-          'problem.voiceMismatch' => ({
+          'problem.baseModelMismatch' => ({
             required Object detail,
           }) => '底模不匹配：所选的 LoRA、条件向量或说话人嵌入是用 ${detail} 训练的。请在「模型」页把引擎换成这个底模，或改选其他的。',
-          'problem.voiceMismatchPlain' =>
+          'problem.baseModelMismatchPlain' =>
             '底模不匹配：所选的 LoRA、条件向量或说话人嵌入是用另一种底模训练的。请在「模型」页换成对应的底模，或改选其他的。',
           'problem.portInUse' => ({
             required Object detail,

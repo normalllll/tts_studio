@@ -60,7 +60,7 @@
 
 ## HTTP 接口
 
-所有 JSON 都使用 UTF-8。出错时返回非 2xx 状态码，响应体为 `{"error": {"message": "..."}}`，其中的 message 会原样显示给用户；显存不足（`CUDA ... out of memory`）、NVIDIA 驱动过旧、音色与底模不符等 Studio 能识别的问题除外，这时界面显示 Studio 自己的说明，引擎的原文留在日志里。引擎的输出也按同样的特征识别。
+所有 JSON 都使用 UTF-8。出错时返回非 2xx 状态码，响应体为 `{"error": {"message": "..."}}`，其中的 message 会原样显示给用户；显存不足（`CUDA ... out of memory`）、NVIDIA 驱动过旧、LoRA 等资产与底模不符等 Studio 能识别的问题除外，这时界面显示 Studio 自己的说明，引擎的原文留在日志里。引擎的输出也按同样的特征识别。
 
 ### `GET /health`
 
@@ -80,7 +80,7 @@
   "name": "Qwen3-TTS",
   "model": "qwen3-tts-12hz-1.7b-base",
   "max_text_chars": 5000,
-  "groups": [{"key": "voice", "label": {"zh": "音色", "en": "Voice"}}],
+  "groups": [{"key": "speaker", "label": {"zh": "LoRA / 参考音频", "en": "LoRA / Reference audio"}}],
   "params": [ /* 参数声明 */ ]
 }
 ```
@@ -141,7 +141,7 @@ Studio 对每个引擎同一时间只发出一个合成请求，其余请求在 
 | `advanced` | 默认折叠 |
 | `nullable` | `null` 表示交给引擎决定，界面显示「自动」开关 |
 | `required` | 字段显示时不能为空 |
-| `omit_when_hidden` | 默认 false。为 true 时不校验或发送隐藏值。`visible_when` 支持 `{"voice":{"not":""}}` 和 `{"$or":[{"voice":""},{"semantic_reference":true}]}`。 |
+| `omit_when_hidden` | 默认 false。为 true 时不校验或发送隐藏值。`visible_when` 支持 `{"lora":{"not":""}}` 和 `{"$or":[{"lora":""},{"semantic_reference":true}]}`。 |
 | `visible_when` | `{"mode": "clone"}` 或 `{"mode": ["clone", "auto"]}`：只有条件全部满足时才显示和校验 |
 
 各类型的附加字段：

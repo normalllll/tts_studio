@@ -3,7 +3,7 @@
   "name": "Irodori-TTS",
   "max_text_chars": 5000,
   "groups": [
-    {"key": "voice", "label": {"zh": "LoRA / 参考音频", "en": "LoRA / Reference audio"}},
+    {"key": "speaker", "label": {"zh": "LoRA / 参考音频", "en": "LoRA / Reference audio"}},
     {"key": "sampling", "label": {"zh": "采样", "en": "Sampling"}},
     {"key": "length", "label": {"zh": "时长与分段", "en": "Length and chunking"}}
   ],
@@ -14,7 +14,7 @@
       "kinds": ["lora"],
       "family": "irodori_tts",
       "default": "",
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "LoRA 模型", "en": "LoRA model"},
       "comment": {"zh": "只能用于训练它的底模。", "en": "Only works with the base model it was trained on."}
     },
@@ -26,7 +26,7 @@
       "min": 0.0,
       "max": 2.0,
       "step": 0.05,
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "LoRA 强度", "en": "LoRA scale"},
       "comment": {"zh": "相似度不够时调高，发音不清或失真时调低。「自动」使用 LoRA 自带的强度。", "en": "Raise it for a closer match, lower it when speech is unclear or distorted. Automatic uses the scale saved with the LoRA."}
     },
@@ -36,7 +36,7 @@
       "kinds": ["speaker_embedding"],
       "family": "irodori_tts",
       "default": "",
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "说话人嵌入", "en": "Speaker embedding"},
       "comment": {"zh": "Speaker Inversion 嵌入，代替参考音频。", "en": "A Speaker Inversion embedding, used instead of reference audio."}
     },
@@ -45,7 +45,7 @@
       "type": "asset",
       "kinds": ["reference"],
       "default": "",
-      "group": "voice",
+      "group": "speaker",
       "visible_when": {"speaker_embedding": ""},
       "label": {"zh": "参考音频", "en": "Reference audio"},
       "comment": {"zh": "3–15 秒，单人。留空时由模型决定声音。", "en": "3–15 s, one speaker. When empty the model decides the voice."}
@@ -55,7 +55,7 @@
       "type": "string",
       "default": "",
       "multiline": true,
-      "group": "voice",
+      "group": "speaker",
       "label": {"zh": "声音描述", "en": "Voice description"},
       "comment": {"zh": "用日语描述声音和说话方式。", "en": "Describe the voice and delivery in Japanese."},
       "placeholder": {"zh": "例如：落ち着いた大人の女性。ゆっくり丁寧に話している。", "en": "e.g. 落ち着いた大人の女性。ゆっくり丁寧に話している。"}

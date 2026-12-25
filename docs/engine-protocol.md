@@ -60,7 +60,7 @@ On Windows a managed process is placed in a job object, so it and its children e
 
 ## HTTP interface
 
-All JSON is UTF-8. On failure the engine returns a non-2xx status with the body `{"error": {"message": "..."}}`; the message is shown to the user unchanged, except when Studio recognizes a problem it can explain itself: a full GPU (`CUDA ... out of memory`), an outdated NVIDIA driver, or a voice trained on another base model. The engine's own text then stays in its log. Output lines are read for the same signs.
+All JSON is UTF-8. On failure the engine returns a non-2xx status with the body `{"error": {"message": "..."}}`; the message is shown to the user unchanged, except when Studio recognizes a problem it can explain itself: a full GPU (`CUDA ... out of memory`), an outdated NVIDIA driver, or an asset trained on another base model. The engine's own text then stays in its log. Output lines are read for the same signs.
 
 ### `GET /health`
 
@@ -80,7 +80,7 @@ Called only after the engine is ready; returns the declaration of the synthesis 
   "name": "Qwen3-TTS",
   "model": "qwen3-tts-12hz-1.7b-base",
   "max_text_chars": 5000,
-  "groups": [{"key": "voice", "label": {"en": "Voice", "zh": "音色"}}],
+  "groups": [{"key": "speaker", "label": {"en": "LoRA / Reference audio", "zh": "LoRA / 参考音频"}}],
   "params": [ /* parameter declarations */ ]
 }
 ```
@@ -141,7 +141,7 @@ Launch settings and synthesis parameters use the same format:
 | `advanced` | Collapsed by default |
 | `nullable` | `null` leaves the choice to the engine; the interface shows an "Auto" switch |
 | `required` | The field cannot be empty while it is shown |
-| `omit_when_hidden` | Default false. If true, hidden values are neither validated nor sent. `visible_when` supports `{"voice":{"not":""}}` and `{"$or":[{"voice":""},{"semantic_reference":true}]}`. |
+| `omit_when_hidden` | Default false. If true, hidden values are neither validated nor sent. `visible_when` supports `{"lora":{"not":""}}` and `{"$or":[{"lora":""},{"semantic_reference":true}]}`. |
 | `visible_when` | `{"mode": "clone"}` or `{"mode": ["clone", "auto"]}`: shown and validated only when all conditions hold |
 
 Additional fields per type:

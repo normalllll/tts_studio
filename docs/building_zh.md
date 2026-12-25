@@ -74,7 +74,7 @@ python tool/check.py
 
 ```powershell
 cargo build --release --locked --manifest-path rust/Cargo.toml --bin studio-server --bin studio-mcp
-python tool/studio_benchmark.py VOICE_A VOICE_B REFERENCE.wav "TRANSCRIPT" --release --schedule --repeat 3 --output build/acceptance
+python tool/studio_benchmark.py LORA_A LORA_B REFERENCE.wav "TRANSCRIPT" --release --schedule --repeat 3 --output build/acceptance
 ```
 
 测试使用独立的本地网关和设置。`--schedule` 以相同的初始 LoRA分别执行交替与分组队列，按脚本位置核对种子和 WAV，输出首句等待、总耗时和音频时长与耗时之比。`metrics.json` 中的 `activate_ms` 是引擎激活时间，不是完整请求耗时。`gpu.csv` 是整张显卡的采样。可加 `--irodori` 测试已安装的 v4/v5，或用 `--irodori-binary PATH` 测试候选可执行文件而不替换安装版本。

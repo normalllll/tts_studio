@@ -4,6 +4,19 @@
 
 Agent 有两种方式使用 TTS Studio：通过 MCP 服务器 `studio-mcp`，或直接调用本地 HTTP 网关。`studio-mcp` 只是网关的一个轻量客户端，两种方式访问的是同一批引擎、同一个资产库和同一份设置。
 
+## 0.1.0 之后改过的名字
+
+旧名不再接受。脚本、提示词和笔记里用到旧名的地方都需要改。
+
+| 位置 | 旧名 | 新名 |
+|---|---|---|
+| Qwen3-TTS 的参数，以及它返回的元数据里的键 | `voice` | `lora`；没有用 LoRA 时元数据里是 `null`，不再是 `"base"` |
+| 资产的 `kind`（`list_assets`、`GET /assets` 和 `asset.json`） | `qwen3_voice` | `qwen3_lora` |
+| 错误代码 | `voice_mismatch` | `base_model_mismatch` |
+| 各引擎的参数分组 | `voice` | `speaker` |
+
+合成请求里有引擎没有声明的参数时，现在会失败，错误信息列出可用的参数；以前这样的参数会被忽略。
+
 ## MCP 服务器
 
 `studio-mcp.exe` 位于 Studio 文件夹，与 `tts_studio.exe` 在一起。它通过 stdio 使用 MCP 协议：stdout 只传协议消息，所有诊断信息都写到 stderr。
@@ -57,7 +70,7 @@ command = "D:\\TTS-Studio\\studio-mcp.exe"
 `synthesize` 的细节：
 
 - 只有一个引擎在运行时可以省略 `engine`。没有或有多个引擎在运行时，错误信息会列出候选。
-- `params` 使用 `list_engines` 声明的键（见[参数](#参数)），没写的键取默认值。资产类参数填 `list_assets` 返回的资产 `path`。
+- `params` 使用 `list_engines` 声明的键（见[参数](#参数)），没写的键取默认值，没有声明的键会报错。资产类参数填 `list_assets` 返回的资产 `path`。
 - `output_path` 是 WAV 文件路径，可以是绝对路径或相对路径。相对路径以 Studio 文件夹为基准，缺少的文件夹会被创建。默认写到 Studio 文件夹的 `user/outputs/mcp/<时间戳>.wav`。
 - `record: true` 时，结果同时写入 Studio 历史。
 
@@ -69,13 +82,13 @@ command = "D:\\TTS-Studio\\studio-mcp.exe"
 
 | 引擎 | 资产类参数及其接受的类型 |
 |---|---|
-| `qwen3tts` | `voice`：`qwen3_voice`；`reference`：`reference` |
+| `qwen3tts` | `lora`：`qwen3_lora`；`reference`：`reference` |
 | `indextts` | `reference`：`reference`；`gpt_condition`：`gpt_condition`；`s2mel_lora`：`s2mel_lora` |
 | `irodori` | `lora`：`lora`；`speaker_embedding`：`speaker_embedding`；`reference`：`reference` |
 | `irodori-v5` | `lora`：`lora`；`speaker_embedding`：`speaker_embedding`；`reference`：`reference`；`continuation`：`reference` |
 
-- 同一个说话人可以有几个不同类型的资产，各给不同的引擎用：例如 Qwen3-TTS 用 `qwen3_voice`，Irodori-TTS 用 `lora` 和 `speaker_embedding`。它们在 `list_assets` 里是各自独立的条目，选引擎参数接受其 `kind` 的那一个。
-- `language` 是资产所说或录制的语言（标签见[资产格式](assets_zh.md)）。用它挑选资产，并与引擎的 `languages` 对照。对 `qwen3_voice` 来说它还是默认语言：请求中 `language` 参数留空时就用这种语言。
+- 同一个说话人可以有几个不同类型的资产，各给不同的引擎用：例如 Qwen3-TTS 用 `qwen3_lora`，Irodori-TTS 用 `lora` 和 `speaker_embedding`。它们在 `list_assets` 里是各自独立的条目，选引擎参数接受其 `kind` 的那一个。
+- `language` 是资产所说或录制的语言（标签见[资产格式](assets_zh.md)）。用它挑选资产，并与引擎的 `languages` 对照。对 `qwen3_lora` 来说它还是默认语言：请求中 `language` 参数留空时就用这种语言。
 - `base_model` 是资产训练所用的底模。带有 `base_model` 的资产只能用在 `model` 与之相同的引擎上；没有的不检查。带 `engine` 的 `list_assets` 已经去掉了对应其他模型的资产，所以传入 `engine` 是得到可用选项的最快办法。
 - `reference` 参数也可以填 WAV 文件的绝对路径，代替资产。
 
@@ -92,10 +105,10 @@ command = "D:\\TTS-Studio\\studio-mcp.exe"
 | `options` | `enum` 的允许取值，每项有 `value` 和 `label`。 |
 | `kinds`、`family` | 对 `asset`：接受的资产类型，以及资产必须属于的引擎家族。 |
 | `nullable` | `null` 是合法值，表示交给引擎决定。 |
-| `visible_when` | 只有列出的每个参数都取给定值之一时，该参数才适用，例如 `{"voice": ""}`。不适用时，该参数不是必填项，资产值也不做检查。 |
+| `visible_when` | 只有列出的每个参数都取给定值之一时，该参数才适用，例如 `{"lora": ""}`。不适用时，该参数不是必填项，资产值也不做检查。 |
 | `required` | 只在可见时要求有值。`omit_when_hidden` 为 true 时隐藏值不发送。 |
 
-Qwen3-TTS：没有 `voice` 时必须提供 `reference`。有 LoRA 时，只有显式设置 `"semantic_reference":true` 才使用参考，还必须有转写（优先使用资产转写，直接选 WAV 时传 `ref_text`）。不要填目标台词。`metadata.mode` 为 `clone`、`icl`、`lora` 或 `lora_icl`。
+Qwen3-TTS：没有 `lora` 时必须提供 `reference`。有 LoRA 时，只有显式设置 `"semantic_reference":true` 才使用参考，还必须有转写（优先使用资产转写，直接选 WAV 时传 `ref_text`）。不要填目标台词。`metadata.mode` 为 `clone`、`icl`、`lora` 或 `lora_icl`。
 
 ## 网关接口
 
@@ -117,7 +130,7 @@ Qwen3-TTS：没有 `voice` 时必须提供 `reference`。有 LoRA 时，只有�
 {"engine": "qwen3tts", "text": "你好。", "params": {"seed": 1}, "record": false}
 ```
 
-`engine` 和 `text` 必填。`params` 可选，网关按引擎的声明校验并补全默认值。响应是 `audio/wav`。响应头 `X-TTS-Metadata` 是一个纯 ASCII 的 JSON 对象，包含校验后的 `params`、引擎元数据（`engine`）、`duration_secs` 和 `elapsed_secs`。`record` 为 true 时，结果同时写入历史。
+`engine` 和 `text` 必填。`params` 可选，网关按引擎的声明校验并补全默认值，没有声明的参数会报错。响应是 `audio/wav`。响应头 `X-TTS-Metadata` 是一个纯 ASCII 的 JSON 对象，包含校验后的 `params`、引擎元数据（`engine`）、`duration_secs` 和 `elapsed_secs`。`record` 为 true 时，结果同时写入历史。
 
 同一个引擎的请求逐个处理，其余的排队等待。客户端断开连接时请求被取消。引擎没有运行时请求失败；如果该引擎打开了「收到请求时启动」，则先启动它。
 
@@ -171,7 +184,7 @@ $response.Headers['X-TTS-Metadata']
 | `driver_outdated` | NVIDIA 驱动低于引擎需要的版本。设备设为 `auto` 时引擎会改用 CPU 启动。 |
 | `gpu_unavailable` | 设置里选择的 CUDA 设备不可用。 |
 | `precision_unsupported` | 显卡不支持所选的精度。 |
-| `voice_mismatch` | LoRA、条件向量或说话人嵌入的底模与引擎加载的底模不同。 |
+| `base_model_mismatch` | LoRA、条件向量或说话人嵌入的底模与引擎加载的底模不同。 |
 | `port_in_use` | 引擎的本地端口被占用，请重新启动引擎。 |
 | `engine_missing` | 引擎的程序文件不存在。 |
 | `engine_exited` | 引擎进程在启动或合成途中意外退出。 |

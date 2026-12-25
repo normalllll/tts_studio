@@ -118,8 +118,8 @@ enum ProblemCode {
   engineLibraryMismatch,
   precisionUnsupported,
 
-  /// `detail` names the base model the voice was trained on, when known.
-  voiceMismatch,
+  /// `detail` names the base model the asset was trained on, when known.
+  baseModelMismatch,
 
   /// `detail` is the address.
   portInUse,

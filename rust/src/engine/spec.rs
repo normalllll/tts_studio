@@ -202,6 +202,21 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
+/// Rejects parameters the engine does not declare, naming those it does.
+pub fn reject_undeclared(specs: &[ParamSpec], input: &Map<String, Value>) -> Result<()> {
+    if let Some(key) = input
+        .keys()
+        .find(|key| !specs.iter().any(|spec| spec.key == **key))
+    {
+        let declared: Vec<_> = specs.iter().map(|spec| spec.key.as_str()).collect();
+        bail!(
+            "unknown parameter '{key}'; available: {}",
+            declared.join(", ")
+        );
+    }
+    Ok(())
+}
+
 /// Fills defaults, drops unknown keys and rejects values outside the declared
 /// type or range. Hidden fields keep their value but are not required.
 pub fn normalize(specs: &[ParamSpec], input: &Map<String, Value>) -> Result<Map<String, Value>> {
@@ -348,23 +363,23 @@ mod tests {
     #[test]
     fn semantic_reference_is_explicit_and_hidden_values_are_omitted() {
         let specs: Vec<ParamSpec> = serde_json::from_value(json!([
-            {"key":"voice","type":"string","default":""},
+            {"key":"lora","type":"string","default":""},
             {"key":"semantic_reference","type":"bool","default":false,
-             "visible_when":{"voice":{"not":""}}, "omit_when_hidden":true},
+             "visible_when":{"lora":{"not":""}}, "omit_when_hidden":true},
             {"key":"reference","type":"string","required":true,"default":"",
-             "visible_when":{"$or":[{"voice":""},{"semantic_reference":true}]},"omit_when_hidden":true}
+             "visible_when":{"$or":[{"lora":""},{"semantic_reference":true}]},"omit_when_hidden":true}
         ])).unwrap();
         let run = |input: Value| normalize(&specs, input.as_object().unwrap());
         assert!(run(json!({})).is_err());
-        assert!(run(json!({"voice":"x","semantic_reference":true})).is_err());
+        assert!(run(json!({"lora":"x","semantic_reference":true})).is_err());
         assert_eq!(
-            run(json!({"voice":"x","reference":"old"}))
+            run(json!({"lora":"x","reference":"old"}))
                 .unwrap()
                 .get("reference"),
             None
         );
         assert_eq!(
-            run(json!({"voice":"x","semantic_reference":true,"reference":"a"})).unwrap()
+            run(json!({"lora":"x","semantic_reference":true,"reference":"a"})).unwrap()
                 ["reference"],
             "a"
         );
@@ -420,28 +435,28 @@ mod tests {
     #[test]
     fn enforces_option_conditions() {
         let specs: Vec<ParamSpec> = serde_json::from_value(json!([
-            {"key":"voice","type":"enum","default":"a","options":[{"value":"a"},{"value":"b"}]},
+            {"key":"speaker","type":"enum","default":"a","options":[{"value":"a"},{"value":"b"}]},
             {"key":"clip","type":"enum","default":"auto","options":[
                 {"value":"auto"},
-                {"value":"a1","visible_when":{"voice":"a"}},
-                {"value":"b1","visible_when":{"voice":["b"]}}
+                {"value":"a1","visible_when":{"speaker":"a"}},
+                {"value":"b1","visible_when":{"speaker":["b"]}}
             ]}
         ]))
         .unwrap();
         check_specs(&specs).unwrap();
         normalize(
             &specs,
-            json!({"voice":"a","clip":"a1"}).as_object().unwrap(),
+            json!({"speaker":"a","clip":"a1"}).as_object().unwrap(),
         )
         .unwrap();
         normalize(
             &specs,
-            json!({"voice":"b","clip":"auto"}).as_object().unwrap(),
+            json!({"speaker":"b","clip":"auto"}).as_object().unwrap(),
         )
         .unwrap();
         assert!(normalize(
             &specs,
-            json!({"voice":"b","clip":"a1"}).as_object().unwrap()
+            json!({"speaker":"b","clip":"a1"}).as_object().unwrap()
         )
         .is_err());
     }
@@ -449,9 +464,9 @@ mod tests {
     #[test]
     fn validates_shown_asset_values() {
         let specs: Vec<ParamSpec> = serde_json::from_value(json!([
-            {"key":"voice","type":"asset","kinds":["qwen3_voice"],"family":"qwen3_tts","default":""},
+            {"key":"lora","type":"asset","kinds":["qwen3_lora"],"family":"qwen3_tts","default":""},
             {"key":"reference","type":"asset","kinds":["reference"],"default":"","required":true,
-             "visible_when":{"voice":""}}
+             "visible_when":{"lora":""}}
         ]))
         .unwrap();
         check_specs(&specs).unwrap();
@@ -474,7 +489,7 @@ mod tests {
         std::fs::remove_file(&wav).unwrap();
         values.unwrap();
         let unknown: Vec<ParamSpec> = serde_json::from_value(json!([
-            {"key":"voice","type":"asset","kinds":["checkpoint"],"default":""}
+            {"key":"lora","type":"asset","kinds":["checkpoint"],"default":""}
         ]))
         .unwrap();
         assert!(check_specs(&unknown).is_err());

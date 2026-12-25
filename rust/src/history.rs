@@ -101,7 +101,11 @@ pub async fn generate(
     } else {
         None
     };
-    let mut synthesis = crate::engine::synthesize(engine_id, text, params, project, cancel).await?;
+    // Saved settings can hold parameters of another model; a client that names
+    // one would otherwise not learn that it had no effect.
+    let declared_only = source == "gateway";
+    let mut synthesis =
+        crate::engine::synthesize(engine_id, text, params, declared_only, project, cancel).await?;
     let codes = project.and_then(|_| synthesis.metadata.as_object_mut()?.remove("_codec"));
     let mut saved = if record {
         let name = crate::engine::installed()

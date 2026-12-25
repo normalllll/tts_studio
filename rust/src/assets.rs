@@ -24,8 +24,8 @@ pub const FORMAT: u32 = 1;
 #[serde(rename_all = "snake_case")]
 pub enum AssetKind {
     Reference,
-    #[serde(rename = "qwen3_voice")]
-    Qwen3Voice,
+    #[serde(rename = "qwen3_lora")]
+    Qwen3Lora,
     Lora,
     SpeakerEmbedding,
     GptCondition,
@@ -36,7 +36,7 @@ pub enum AssetKind {
 impl AssetKind {
     pub const ALL: [Self; 6] = [
         Self::Reference,
-        Self::Qwen3Voice,
+        Self::Qwen3Lora,
         Self::Lora,
         Self::SpeakerEmbedding,
         Self::GptCondition,
@@ -46,7 +46,7 @@ impl AssetKind {
     pub fn id(self) -> &'static str {
         match self {
             Self::Reference => "reference",
-            Self::Qwen3Voice => "qwen3_voice",
+            Self::Qwen3Lora => "qwen3_lora",
             Self::Lora => "lora",
             Self::SpeakerEmbedding => "speaker_embedding",
             Self::GptCondition => "gpt_condition",
@@ -66,7 +66,7 @@ impl AssetKind {
     pub fn family(self) -> Option<&'static str> {
         match self {
             Self::Reference => None,
-            Self::Qwen3Voice => Some("qwen3_tts"),
+            Self::Qwen3Lora => Some("qwen3_tts"),
             Self::Lora | Self::SpeakerEmbedding => Some("irodori_tts"),
             Self::GptCondition | Self::S2melLora => Some("index_tts2"),
         }
@@ -77,7 +77,7 @@ impl AssetKind {
     pub fn files(self) -> &'static [(&'static str, &'static str)] {
         match self {
             Self::Reference => &[("audio", "audio.wav")],
-            Self::Qwen3Voice => &[
+            Self::Qwen3Lora => &[
                 ("adapter", "adapter_model.safetensors"),
                 ("adapter_config", "adapter_config.json"),
                 ("speaker_embedding", "speaker_embedding.safetensors"),
@@ -94,7 +94,7 @@ impl AssetKind {
     }
 
     fn fixed_names(self) -> bool {
-        matches!(self, Self::Qwen3Voice | Self::Lora)
+        matches!(self, Self::Qwen3Lora | Self::Lora)
     }
 
     /// The name of the file with the trained weights, or the audio.
@@ -473,11 +473,11 @@ mod tests {
         import_reference(library, source, Range::default(), name, "", "").unwrap()
     }
 
-    /// A Qwen3 voice whose files are placeholders.
-    fn voice(library: &Path) -> Asset {
-        let mut manifest = Manifest::new(AssetKind::Qwen3Voice);
+    /// A Qwen3 LoRA whose files are placeholders.
+    fn qwen3_lora(library: &Path) -> Asset {
+        let mut manifest = Manifest::new(AssetKind::Qwen3Lora);
         manifest.name = "Sherry".into();
-        let files: Vec<_> = AssetKind::Qwen3Voice
+        let files: Vec<_> = AssetKind::Qwen3Lora
             .files()
             .iter()
             .map(|(_, name)| (Content::Bytes(b"{}".to_vec()), (*name).to_owned()))
@@ -514,8 +514,8 @@ mod tests {
     fn assets_of_the_same_name_get_their_own_folders() {
         let temp = Temp::new();
         let library = temp.path("library");
-        assert_eq!(voice(&library).id, "Sherry");
-        assert_eq!(voice(&library).id, "Sherry-2");
+        assert_eq!(qwen3_lora(&library).id, "Sherry");
+        assert_eq!(qwen3_lora(&library).id, "Sherry-2");
     }
 
     #[test]
@@ -564,7 +564,7 @@ mod tests {
         let library = temp.path("library");
         let clip = wav(&temp, "clip.wav");
         let reference = reference(&library, &clip, "r");
-        let voice = voice(&library);
+        let lora = qwen3_lora(&library);
         let kinds = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
         let path = |p: &Path| p.display().to_string();
 
@@ -572,17 +572,17 @@ mod tests {
         check_value(&path(&reference.directory), &reference_kinds, None).unwrap();
         check_value(&path(&clip), &reference_kinds, None).unwrap();
         check_value(
-            &path(&voice.directory),
-            &kinds(&["qwen3_voice"]),
+            &path(&lora.directory),
+            &kinds(&["qwen3_lora"]),
             Some("qwen3_tts"),
         )
         .unwrap();
 
-        let wrong_kind = check_value(&path(&voice.directory), &reference_kinds, None).unwrap_err();
+        let wrong_kind = check_value(&path(&lora.directory), &reference_kinds, None).unwrap_err();
         assert!(wrong_kind.to_string().contains("has type"));
         let wrong_family = check_value(
-            &path(&voice.directory),
-            &kinds(&["qwen3_voice"]),
+            &path(&lora.directory),
+            &kinds(&["qwen3_lora"]),
             Some("irodori_tts"),
         )
         .unwrap_err();
@@ -592,13 +592,13 @@ mod tests {
         assert!(check_value("library/r", &reference_kinds, None).is_err());
 
         assert!(accepts(
-            &voice.manifest,
-            &kinds(&["qwen3_voice"]),
+            &lora.manifest,
+            &kinds(&["qwen3_lora"]),
             Some("qwen3_tts")
         ));
         assert!(!accepts(
-            &voice.manifest,
-            &kinds(&["qwen3_voice"]),
+            &lora.manifest,
+            &kinds(&["qwen3_lora"]),
             Some("index_tts2")
         ));
         assert!(accepts(

@@ -76,10 +76,10 @@ import 'package:tts_studio/ui/custom/setup_steps.dart';
 part 'reviews.dart';
 part 'steady_states.dart';
 
-const _longEngineName = '带有较长名称的测试语音合成引擎（多说话人、多语种、支持 LoRA 音色的版本）';
+const _longEngineName = '带有较长名称的测试语音合成引擎（多说话人、多语种、支持 LoRA 模型的版本）';
 const _longPath =
     'C:/Users/someone/AppData/Local/TTS Studio/engines/a-very-long-engine-folder-name/with/nested/directories/model.safetensors';
-const _longAssetName = '带有较长名称的参考音色资产（清晨朗读、近距离收音、第二版）';
+const _longAssetName = '带有较长名称的参考音频资产（清晨朗读、近距离收音、第二版）';
 const _assetPath =
     'C:/Users/someone/AppData/Local/TTS Studio/library/reference';
 
@@ -970,7 +970,7 @@ void main() {
         () => [t.engines.problem.defaultPrecision],
       ),
       (
-        ProblemCode.voiceMismatch,
+        ProblemCode.baseModelMismatch,
         'Qwen3-TTS 0.6B',
         () => [t.engines.problem.openModels],
       ),
@@ -1180,16 +1180,16 @@ void main() {
     await _navigate(tester, Destination.jianying);
     await tester.tap(find.byKey(const ValueKey('dismiss-notice')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('默认参考音色用于合成'));
+    await tester.tap(find.text('默认参考音频用于合成'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('另一种参考音色'));
+    await tester.tap(find.text('另一种参考音频'));
     await tester.pumpAndSettle();
-    expect(find.text('另一种参考音色'), findsOneWidget);
+    expect(find.text('另一种参考音频'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600));
     expect(
-      jsonDecode(api.savedSettings.single)['jianying']['params']['voice'],
+      jsonDecode(api.savedSettings.single)['jianying']['params']['speaker'],
       'b',
     );
   });
@@ -1528,7 +1528,7 @@ void main() {
     await _navigate(tester, Destination.library);
     for (final (kinds, title) in [
       (['lora'], t.training.titleVoice),
-      (['qwen3_voice', 'qwen3_voice'], t.training.titleVoice),
+      (['qwen3_lora', 'qwen3_lora'], t.training.titleVoice),
       (['gpt_condition'], t.training.titleCondition),
       (['speaker_embedding'], t.training.titleSpeaker),
       (['s2mel_lora', 'gpt_condition'], t.training.titleBoth),
@@ -2133,7 +2133,7 @@ void main() {
     await tester.tap(find.text(t.history.details).last);
     await tester.pumpAndSettle();
     expect(find.text('语速'), findsOneWidget);
-    expect(find.text('另一种参考音色'), findsOneWidget);
+    expect(find.text('另一种参考音频'), findsOneWidget);
     expect(find.text('1729'), findsOneWidget);
     expect(find.text(t.history.copyJson), findsOneWidget);
     expect(find.textContaining('{'), findsNothing);
@@ -2356,9 +2356,9 @@ const _precisionEngine = '''
 const _description = '''
         {"params":[
           {"key":"speed","type":"float","label":"语速","min":0.5,"max":2,"default":1},
-          {"key":"voice","type":"enum","label":"音色","default":"a","options":[
-            {"value":"a","label":"默认参考音色用于合成"},
-            {"value":"b","label":"另一种参考音色"}
+          {"key":"speaker","type":"enum","label":"说话人","default":"a","options":[
+            {"value":"a","label":"默认参考音频用于合成"},
+            {"value":"b","label":"另一种参考音频"}
           ]},
           {"key":"style","type":"string","label":"风格","suggestions":[
             {"value":"温柔"},{"value":"活泼"},{"value":"沉稳而缓慢的叙述语气"}
@@ -2533,9 +2533,9 @@ class _StudioApi implements RustLibApi {
         engineId: 'test',
         engineName: _longEngineName,
         text: '春天的早晨，阳光透过薄薄的晨雾洒在湖面上。' * 8,
-        paramsJson: '{"speed":1.2,"voice":"b","reference":"$_longPath"}',
+        paramsJson: '{"speed":1.2,"speaker":"b","reference":"$_longPath"}',
         metadataJson:
-            '{"seed":1729,"summary":"识别一致","warning":"参考音频较短，音色可能不稳定"}',
+            '{"seed":1729,"summary":"识别一致","warning":"参考音频较短，相似度可能不稳定"}',
         audioPath: _longPath,
         sampleRate: 24000,
         durationSecs: 6.8,

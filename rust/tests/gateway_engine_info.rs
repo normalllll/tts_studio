@@ -36,9 +36,9 @@ fn def(id: &'static str) -> EngineDef {
     }
 }
 
-/// A `qwen3_voice` asset that records no base model.
-fn add_modelless_voice(s: &Studio) {
-    let folder = s.asset_dir("voice2");
+/// A `qwen3_lora` asset that records no base model.
+fn add_modelless_lora(s: &Studio) {
+    let folder = s.asset_dir("qwen2");
     std::fs::create_dir_all(&folder).unwrap();
     for name in [
         "adapter_model.safetensors",
@@ -51,7 +51,7 @@ fn add_modelless_voice(s: &Studio) {
     std::fs::write(
         folder.join("asset.json"),
         json!({
-            "format": 1, "kind": "qwen3_voice", "name": "Voice Two", "family": "qwen3_tts",
+            "format": 1, "kind": "qwen3_lora", "name": "Qwen Two", "family": "qwen3_tts",
             "files": {
                 "adapter": "adapter_model.safetensors",
                 "adapter_config": "adapter_config.json",
@@ -98,7 +98,7 @@ fn engine_listing_asset_filter_and_rejections() {
             ],
         )
         .await;
-        add_modelless_voice(&studio);
+        add_modelless_lora(&studio);
         let mut cases = Cases::default();
 
         cases
@@ -127,13 +127,13 @@ fn engine_listing_asset_filter_and_rejections() {
                         assert_eq!(status, 200, "{body}");
                     }
                     let (_, body) = s.get(&format!("/assets?engine={MATCHING}")).await;
-                    assert_eq!(ids(&body), set(&["voice1", "voice2"]), "{body}");
+                    assert_eq!(ids(&body), set(&["qwen1", "qwen2"]), "{body}");
                     let (_, body) = s.get(&format!("/assets?engine={OTHER}")).await;
-                    assert_eq!(ids(&body), set(&["voice2"]), "{body}");
+                    assert_eq!(ids(&body), set(&["qwen2"]), "{body}");
                     let (_, body) = s.get(&format!("/assets?engine={SILENT}")).await;
-                    assert_eq!(ids(&body), set(&["voice1", "voice2"]), "{body}");
+                    assert_eq!(ids(&body), set(&["qwen1", "qwen2"]), "{body}");
                     let (_, body) = s.get("/assets").await;
-                    assert_eq!(ids(&body), set(&["voice1", "voice2", "lora1"]), "{body}");
+                    assert_eq!(ids(&body), set(&["qwen1", "qwen2", "lora1"]), "{body}");
                 },
             )
             .await;

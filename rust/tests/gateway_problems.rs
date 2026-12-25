@@ -10,7 +10,7 @@ use serde_json::json;
 const ABSENT: &str = "absent-model";
 const OLD_GPU: &str = "old-gpu";
 const FULL: &str = "full-gpu";
-const VOICE: &str = "other-voice";
+const MISMATCH: &str = "other-model";
 const PLAIN: &str = "plain-failure";
 
 fn def(id: &'static str, fail: Option<&'static str>) -> EngineDef {
@@ -39,7 +39,7 @@ fn known_failures_have_codes() {
                     Some("This GPU does not support BF16 or TF32 (an RTX 30 series GPU or newer is needed)."),
                 ),
                 def(FULL, None),
-                def(VOICE, None),
+                def(MISMATCH, None),
                 def(PLAIN, Some("model exploded")),
             ],
             0,
@@ -55,7 +55,7 @@ fn known_failures_have_codes() {
                 ),
                 (FULL, failing("CUDA error: out of memory")),
                 (
-                    VOICE,
+                    MISMATCH,
                     failing("asset \"A\" was trained for qwen3-tts-12hz-0.6b-base, but the base model is qwen3-tts-12hz-1.7b-base"),
                 ),
             ],
@@ -118,7 +118,7 @@ fn known_failures_have_codes() {
                 |s: Studio| async move {
                     for (engine, code, text) in [
                         (FULL, "out_of_memory", "out of memory"),
-                        (VOICE, "voice_mismatch", "Qwen3-TTS 0.6B"),
+                        (MISMATCH, "base_model_mismatch", "Qwen3-TTS 0.6B"),
                     ] {
                         let request = json!({"engine": engine, "text": "hello"});
                         let (status, body) = post_json(&s.url("/tts"), Some(request)).await;

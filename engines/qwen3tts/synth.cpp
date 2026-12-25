@@ -213,8 +213,8 @@ Synthesizer::Synthesizer(const Json &settings, Json parameters)
     activate(nullptr, 1.0F);
 }
 
-Synthesizer::Voice Synthesizer::read_voice(const std::string &path) const {
-    const auto asset = read_asset(path, "qwen3_voice", "qwen3_tts", model_);
+Synthesizer::Lora Synthesizer::read_lora(const std::string &path) const {
+    const auto asset = read_asset(path, "qwen3_lora", "qwen3_tts", model_);
     // The adapter folder is loaded by its PEFT and sidecar file names.
     const auto adapter = asset.file("adapter");
     const auto config_file = asset.file("adapter_config");
@@ -222,7 +222,7 @@ Synthesizer::Voice Synthesizer::read_voice(const std::string &path) const {
     const auto config = json::parse_file(asset.file("tts_config"));
     const auto &speakers = config.require("talker_config").require("spk_id").as_object();
     if (speakers.size() != 1) {
-        throw std::invalid_argument("tts_config.json of voice \"" + asset.name + "\" must list exactly one speaker");
+        throw std::invalid_argument("tts_config.json of LoRA \"" + asset.name + "\" must list exactly one speaker");
     }
     // Assets record language tags; the model names its languages in English.
     static const std::map<std::string, std::string> languages{
@@ -261,18 +261,18 @@ Json Synthesizer::describe() const {
     return Json::make_object(std::move(description));
 }
 
-qwen::Qwen3TTSSession &Synthesizer::activate(const Voice *voice, float scale) {
-    const auto directory = voice ? voice->directory : fs::path{};
-    const auto stamp = voice ? voice->stamp : decltype(active_stamp_){};
+qwen::Qwen3TTSSession &Synthesizer::activate(const Lora *lora, float scale) {
+    const auto directory = lora ? lora->directory : fs::path{};
+    const auto stamp = lora ? lora->stamp : decltype(active_stamp_){};
     if (session_ && directory == active_directory_ && stamp == active_stamp_ && scale == active_scale_) {
         return *session_;
     }
     auto options = options_;
-    if (voice) {
+    if (lora) {
         options.options.emplace("qwen3_tts.lora", directory.u8string());
         options.options.emplace("qwen3_tts.lora_scale", json::stringify_number(scale));
     }
-    // The base weights stay mapped; release the previous GPU session before loading a new voice.
+    // The base weights stay mapped; release the previous GPU session before loading a new LoRA.
     session_.reset();
     auto session = std::make_unique<qwen::Qwen3TTSSession>(
         runtime::TaskSpec{runtime::VoiceTaskKind::Tts, runtime::RunMode::Offline},
@@ -301,15 +301,15 @@ Synthesis Synthesizer::synthesize(
     const auto chunks = split_text(text, static_cast<std::size_t>(limit));
     if (chunks.empty()) throw std::invalid_argument("text is empty");
 
-    const auto voice_path = strip_utf8(json::optional_nullable_string(params, "voice", ""));
-    std::optional<Voice> chosen;
-    if (!voice_path.empty()) chosen = read_voice(voice_path);
-    const auto *voice = chosen ? &*chosen : nullptr;
-    const auto language = json::optional_nullable_string(params, "language", voice ? voice->language : "auto");
+    const auto lora_path = strip_utf8(json::optional_nullable_string(params, "lora", ""));
+    std::optional<Lora> chosen;
+    if (!lora_path.empty()) chosen = read_lora(lora_path);
+    const auto *lora = chosen ? &*chosen : nullptr;
+    const auto language = json::optional_nullable_string(params, "language", lora ? lora->language : "auto");
     if (language != "auto" && !assets_->config.talker.codec_language_id.count(language)) {
         throw std::invalid_argument("the model does not support this language");
     }
-    const auto scale = json::optional_nullable_f32(params, "lora_scale", voice ? voice->scale : 1.0F);
+    const auto scale = json::optional_nullable_f32(params, "lora_scale", lora ? lora->scale : 1.0F);
     if (!(scale >= 0.0F && scale <= 1.5F)) throw std::invalid_argument("LoRA scale is out of range");
     auto seed = json::optional_nullable_i64(params, "seed", -1);
     if (seed == -1) seed = std::random_device{}() & 0x7fffffffU;
@@ -317,7 +317,7 @@ Synthesis Synthesizer::synthesize(
 
     Json::Object metadata{
         {"seed", Json::make_number(static_cast<double>(seed))},
-        {"voice", Json::make_string(voice ? voice->name : "base")},
+        {"lora", lora ? Json::make_string(lora->name) : Json::make_null()},
         {"language", Json::make_string(language)}};
     runtime::TaskRequest input;
     input.options.emplace("seed", std::to_string(seed));
@@ -331,17 +331,17 @@ Synthesis Synthesizer::synthesize(
         if (value && !value->is_null()) input.options.emplace(name, value->as_bool() ? "true" : "false");
     }
     const bool joint = json::optional_bool(params, "semantic_reference", false);
-    if (joint && !voice) throw std::invalid_argument("semantic reference requires a trained voice");
+    if (joint && !lora) throw std::invalid_argument("semantic reference requires a LoRA");
     const auto continuation = json::optional_nullable_string(params, "continuation", "off");
     if (continuation != "off" && continuation != "audio" && continuation != "codes") {
         throw std::invalid_argument("invalid continuation mode");
     }
-    if (voice) {
-        input.options.emplace("voice_id", voice->speaker);
+    if (lora) {
+        input.options.emplace("voice_id", lora->speaker);
         metadata.emplace("lora_scale", Json::make_number(scale));
         metadata.emplace("mode", Json::make_string(joint ? "lora_icl" : "lora"));
     }
-    if (!voice || joint) {
+    if (!lora || joint) {
         const auto path = strip_utf8(json::optional_nullable_string(params, "reference", ""));
         if (path.empty()) throw std::invalid_argument(joint ? "semantic reference needs reference audio"
                                                               : "the base model needs a reference audio");
@@ -381,7 +381,7 @@ Synthesis Synthesizer::synthesize(
     }
     checkpoint();
     const auto start = std::chrono::steady_clock::now();
-    auto &session = activate(voice, voice ? scale : 1.0F);
+    auto &session = activate(lora, lora ? scale : 1.0F);
     qwen::Qwen3TTSGenerationControl control(static_cast<uint32_t>(seed));
     const auto ready = std::chrono::steady_clock::now();
     const auto *project = request.find("project");
@@ -391,10 +391,10 @@ Synthesis Synthesizer::synthesize(
         Scope scope;
         scope.add(model_revision_);
         scope.add(language);
-        if (voice) {
-            scope.add(fs::canonical(voice->directory).u8string());
+        if (lora) {
+            scope.add(fs::canonical(lora->directory).u8string());
             scope.add(json::stringify_number(scale));
-            for (auto stamp : voice->stamp) scope.add(std::to_string(stamp.time_since_epoch().count()));
+            for (auto stamp : lora->stamp) scope.add(std::to_string(stamp.time_since_epoch().count()));
         }
         if (input.voice) {
             const auto &wav = *input.voice->speaker->audio;
@@ -409,7 +409,7 @@ Synthesis Synthesizer::synthesize(
         if (const auto *previous = project->find("previous")) {
             used = "reset";
             if (revision == json::require_string(*previous, "scope") &&
-                (voice || !input.options.at("reference_text").empty())) {
+                (lora || !input.options.at("reference_text").empty())) {
                 control.previous_text = strip_utf8(json::require_string(*previous, "text"));
                 if (control.previous_text.empty() || codepoints(control.previous_text).size() > max_text)
                     throw std::invalid_argument("invalid previous text");

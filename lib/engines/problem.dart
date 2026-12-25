@@ -227,7 +227,7 @@ class EngineProblemBanner extends ConsumerWidget {
             ),
           ),
         ];
-      case ProblemCode.voiceMismatch ||
+      case ProblemCode.baseModelMismatch ||
           ProblemCode.notFound ||
           ProblemCode.notAModel ||
           ProblemCode.foreignModel ||

@@ -150,13 +150,13 @@ void main() {
     expect(parts.map((part) => part.role), ['旁白', 'Coco', 'Sherry', 'Coco']);
     expect(spoken(parts.last.captions), '12:30 https://example.com');
     final line = Line(parts[1].captions, 'q', 'Coco', {})..namedRole = true;
-    line.assign('q', 'style', {'voice': 'C'});
+    line.assign('q', 'style', {'lora': 'C'});
     expect(line.role, 'Coco');
-    expect(line.params['voice'], 'C');
+    expect(line.params['lora'], 'C');
   });
-  test('scheduling groups independent voices without changing script order or seeds', () {
-    Line job(String voice, int seed) =>
-        Line(['a'], 'qwen3tts', voice, {'voice': voice, 'seed': seed});
+  test('scheduling groups independent LoRAs without changing script order or seeds', () {
+    Line job(String lora, int seed) =>
+        Line(['a'], 'qwen3tts', lora, {'lora': lora, 'seed': seed});
     final script = [
       job('A', 1),
       job('B', 2),
@@ -169,7 +169,7 @@ void main() {
     expect(script.map((l) => l.params['seed']), [1, 2, 3, 4, 5, 6]);
   });
   test('one-shot context stays local to the same healthy speaker', () {
-    Line make() => Line(['A.'], 'qwen3tts', 'actor', {'voice': 'one'});
+    Line make() => Line(['A.'], 'qwen3tts', 'actor', {'lora': 'one'});
     final a = make()..locked = true, b = make();
     final prior = Take('prior.wav', a.text, 4, a.params, {});
     a.takes.add(prior);
@@ -185,9 +185,9 @@ void main() {
     prior.meta['warning'] = 'capped';
     expect(b.assistedBy(a), isNull);
     prior.meta.clear();
-    b.params['voice'] = 'another';
+    b.params['lora'] = 'another';
     expect(b.assistedBy(a), isNull);
-    b.params = {'voice': 'one', 'semantic_reference': true};
+    b.params = {'lora': 'one', 'semantic_reference': true};
     expect(b.assistedBy(a), isNull);
     b.params.remove('semantic_reference');
     a.captions = ['Changed'];
@@ -210,7 +210,7 @@ void main() {
           'qwen3tts',
           'Coco',
           {
-            'voice': 'trained',
+            'lora': 'trained',
             'semantic_reference': true,
             'reference': 'style.wav',
             'ref_text': '我来啦！',
@@ -419,7 +419,7 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('studio-versions');
       addTearDown(() => dir.delete(recursive: true));
       final script = Script(dir);
-      final line = Line(['A.', ' B.'], 'voice', 'narrator', {});
+      final line = Line(['A.', ' B.'], 'engine', 'narrator', {});
       script.lines.add(line);
       final plan = <String, Object?>{
         'captions': [...line.captions],

@@ -9,7 +9,7 @@ use tokio_util::sync::CancellationToken;
 /// The point of the training a result was saved at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrainingStage {
-    /// Kept as a voice by the training program, or exported.
+    /// Kept as a finished result by the training program, or exported.
     Saved,
     Final,
     Best,
@@ -24,7 +24,7 @@ pub enum BaseEvidence {
     None,
     /// The configuration the training wrote beside the weights.
     Config,
-    /// The record of the program that saved the voice.
+    /// The record of the program that saved the result.
     Record,
     /// Names and shapes of the tensors.
     Tensors,
@@ -78,7 +78,7 @@ pub struct TrainingScan {
     pub unreadable: Vec<String>,
 }
 
-/// A base model a voice can belong to.
+/// A base model a training result can belong to.
 #[derive(Debug, Clone)]
 pub struct BaseModel {
     pub id: String,
@@ -172,7 +172,7 @@ pub async fn import_training(request: TrainingImport) -> Result<AssetEntry, Prob
     .await
 }
 
-/// The clip a voice was trained with, when its training project tells.
+/// The clip a LoRA was trained with, when its training project tells.
 pub async fn training_audio(path: String, inner: Option<String>) -> Option<String> {
     blocking(move || Ok(speaker::reference_audio(&source(path, inner))))
         .await

@@ -992,13 +992,15 @@ async fn bind(id: &str, cancel: &CancellationToken) -> Result<Bound> {
     })
 }
 
-/// Synthesizes `text` through the engine's queue. Cancelling `cancel`, or
+/// Synthesizes `text` through the engine's queue. With `declared_only`, a
+/// parameter the engine does not declare is an error instead of being left out. Cancelling `cancel`, or
 /// dropping the returned future, cancels the request: it leaves the queue,
 /// or the engine is asked to stop working on it.
 pub async fn synthesize(
     id: &str,
     text: &str,
     params: &Map<String, Value>,
+    declared_only: bool,
     project: Option<&Value>,
     cancel: &CancellationToken,
 ) -> Result<Synthesis> {
@@ -1012,6 +1014,9 @@ pub async fn synthesize(
             "text exceeds the engine limit of {limit} characters"
         );
     }
+    if declared_only {
+        spec::reject_undeclared(&bound.description.params, params)?;
+    }
     if id == "qwen3tts" && params.get("semantic_reference") == Some(&Value::Bool(true)) {
         ensure!(
             bound
@@ -1019,14 +1024,14 @@ pub async fn synthesize(
                 .params
                 .iter()
                 .any(|spec| spec.key == "semantic_reference"),
-            "this Qwen3-TTS engine does not support semantic references with a trained voice"
+            "this Qwen3-TTS engine does not support semantic references with a LoRA"
         );
         ensure!(
             params
-                .get("voice")
+                .get("lora")
                 .and_then(Value::as_str)
                 .is_some_and(|s| !s.trim().is_empty()),
-            "semantic reference requires a trained voice"
+            "semantic reference requires a LoRA"
         );
     }
     let params = spec::normalize(&bound.description.params, params)?;
@@ -1405,7 +1410,9 @@ mod tests {
         cancel: &CancellationToken,
     ) -> tokio::task::JoinHandle<Result<Synthesis>> {
         let (id, cancel) = (id.to_owned(), cancel.clone());
-        tokio::spawn(async move { synthesize(&id, "text", &Map::new(), None, &cancel).await })
+        tokio::spawn(
+            async move { synthesize(&id, "text", &Map::new(), false, None, &cancel).await },
+        )
     }
 
     #[tokio::test(flavor = "multi_thread")]

@@ -418,11 +418,11 @@ class Line {
         previous.stale ||
         !prior.healthy ||
         prior.parent != null ||
-        params['voice'] is! String ||
-        (params['voice'] as String).trim().isEmpty ||
+        params['lora'] is! String ||
+        (params['lora'] as String).trim().isEmpty ||
         params['semantic_reference'] == true ||
         prior.params['semantic_reference'] == true ||
-        params['voice'] != prior.params['voice'] ||
+        params['lora'] != prior.params['lora'] ||
         (params['lora_scale'] ?? 1) != (prior.params['lora_scale'] ?? 1) ||
         (params['language'] ?? 'auto') !=
             (prior.params['language'] ?? 'auto')) {
@@ -534,7 +534,7 @@ List<Line> schedule(List<Line> jobs) {
       flush();
       result.add(line);
     } else {
-      final key = jsonEncode([v['voice'], v['lora_scale']]);
+      final key = jsonEncode([v['lora'], v['lora_scale']]);
       groups.putIfAbsent(key, () => []).add(line);
     }
   }

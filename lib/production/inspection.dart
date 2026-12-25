@@ -273,7 +273,7 @@ class Inspection extends ChangeNotifier {
         'style': jsonEncode([
           take.meta['engine'] ?? line.engine,
           take.meta['style'],
-          take.params['voice'],
+          take.params['lora'],
           take.params['reference'],
         ]),
       });

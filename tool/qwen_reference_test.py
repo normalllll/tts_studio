@@ -1,4 +1,4 @@
-"""Real engine reference matrix; takes a voice folder and two transcribed WAVs."""
+"""Real engine reference matrix; takes a LoRA asset folder and two transcribed WAVs."""
 import argparse
 import json
 import os
@@ -12,7 +12,7 @@ import urllib.error
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model")
-    parser.add_argument("voice")
+    parser.add_argument("lora")
     parser.add_argument("natural")
     parser.add_argument("statement")
     parser.add_argument("question")
@@ -69,12 +69,12 @@ def main():
             (args.output / (name+".wav")).write_bytes(wav)
             return wav
 
-        voice = {"voice":args.voice}
+        lora = {"lora":args.lora}
         clip = {"reference":args.natural}
-        joint = {**voice, **clip, "semantic_reference":True}
+        joint = {**lora, **clip, "semantic_reference":True}
         natural = {**joint, "ref_text":args.statement}
         run("missing", {}, None)
-        run("missing-wav", {**voice,"semantic_reference":True}, None)
+        run("missing-wav", {**lora,"semantic_reference":True}, None)
         run("missing-transcript", joint, None)
         corrupt = args.output / "invalid.wav"
         corrupt.write_bytes(b"broken")
@@ -82,7 +82,7 @@ def main():
         run("deleted", {**natural,"reference":str(args.output / "absent")}, None)
         run("clone", clip, "clone")
         run("icl", {**clip, "ref_text":args.statement}, "icl")
-        pure = run("pure", voice, "lora")
+        pure = run("pure", lora, "lora")
         a = run("statement",natural,"lora_icl")
         assert a == run("repeat", natural,"lora_icl")
         b = run("question",{**natural,"reference":args.question,"ref_text":args.interrogative},"lora_icl")
@@ -95,14 +95,14 @@ def main():
         if args.cross:
             run("cross",{**natural,"reference":args.cross,"ref_text":"ignored"},"lora_icl")
         if args.other:
-            run("other",{**natural,"voice":args.other},"lora_icl")
+            run("other",{**natural,"lora":args.other},"lora_icl")
         run("scale",{**natural,"lora_scale":0.8},"lora_icl")
         assert a == run("restored",natural,"lora_icl")
         for option in ["off","codes","audio"]:
             run("long-"+option,{**natural,"continuation":option,"chunk_chars":20},"lora_icl",
                 "我们来听听第一段声音。第二段听起来是不是更自然？")
         if args.project:
-            project_matrix(call, args, natural, voice)
+            project_matrix(call, args, natural, lora)
     finally:
         if process.poll() is None:
             try:
@@ -152,10 +152,10 @@ def project_matrix(call, args, fixed, pure):
     changesets = [("transcript", {"ref_text": args.interrogative}), ("wav", {"reference": args.question}),
                   ("scale", {"lora_scale": .8}), ("language", {"language": "auto"})]
     if args.other:
-        changesets.append(("voice", {"voice": args.other}))
+        changesets.append(("lora", {"lora": args.other}))
     for name, changes in changesets:
         generate("reset-"+name, lines[1], {**fixed, **changes}, previous=prior, expected="reset")
-    absolute = {**fixed, "voice": str(Path(args.voice).resolve())}
+    absolute = {**fixed, "lora": str(Path(args.lora).resolve())}
     replay = generate("replay", lines[1], absolute, previous=prior)
     assert Path(replay["path"]).read_bytes() == (args.output / "codes-1.wav").read_bytes()
     for mode in ("audio", "codes"):

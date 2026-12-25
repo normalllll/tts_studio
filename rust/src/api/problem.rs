@@ -74,8 +74,8 @@ pub enum ProblemCode {
     EngineLibraryMissing,
     EngineLibraryMismatch,
     PrecisionUnsupported,
-    /// `detail` names the base model the voice was trained on, when known.
-    VoiceMismatch,
+    /// `detail` names the base model the asset was trained on, when known.
+    BaseModelMismatch,
     /// `detail` is the address.
     PortInUse,
     /// The engine's program is not there or cannot run. `detail` is its path.
@@ -305,8 +305,11 @@ impl fmt::Display for Problem {
                 "the engine cannot use the chosen GPU; set the device to auto ({detail})"
             ),
             ProblemCode::PrecisionUnsupported => f.write_str(detail),
-            ProblemCode::VoiceMismatch => {
-                f.write_str("the voice was trained on another base model than the loaded one")?;
+            ProblemCode::BaseModelMismatch => {
+                f.write_str(
+                    "the selected LoRA, condition vector or speaker embedding was trained on another \
+                     base model than the loaded one",
+                )?;
                 if !detail.is_empty() {
                     write!(f, "; it needs {detail}")?;
                 }
