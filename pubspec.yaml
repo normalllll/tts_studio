@@ -34,7 +34,7 @@ dependencies:
     git:
       url: https://github.com/normalllll/frost_ui.git
       path: packages/frost_ui
-      ref: c4c2277fab594b2fdef88edb86114bfac480ff00
+      ref: a92e641a85346afdb544a0cd74e8168eb60b5856
   flutter_rust_bridge: 2.14.0-beta.2
   flutter_rust_bridge_hooks: 2.14.0-beta.2
   crypto: ^3.0.8
