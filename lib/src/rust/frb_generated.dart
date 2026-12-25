@@ -2064,8 +2064,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AssetEntry dco_decode_asset_entry(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = dcoDecodeList(raw);
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return AssetEntry(
       id: dco_decode_String(arr[0]),
       directory: dco_decode_String(arr[1]),
@@ -2076,6 +2076,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       text: dco_decode_opt_String(arr[6]),
       language: dco_decode_opt_String(arr[7]),
       previewPath: dco_decode_opt_String(arr[8]),
+      loraScale: dco_decode_opt_box_autoadd_f_64(arr[9]),
     );
   }
 
@@ -2738,6 +2739,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_text = sse_decode_opt_String(deserializer);
     var var_language = sse_decode_opt_String(deserializer);
     var var_previewPath = sse_decode_opt_String(deserializer);
+    var var_loraScale = sse_decode_opt_box_autoadd_f_64(deserializer);
     return AssetEntry(
       id: var_id,
       directory: var_directory,
@@ -2748,6 +2750,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       text: var_text,
       language: var_language,
       previewPath: var_previewPath,
+      loraScale: var_loraScale,
     );
   }
 
@@ -3637,6 +3640,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.text, serializer);
     sse_encode_opt_String(self.language, serializer);
     sse_encode_opt_String(self.previewPath, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.loraScale, serializer);
   }
 
   @protected

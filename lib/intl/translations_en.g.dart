@@ -662,6 +662,9 @@ class Translations$params$en {
   /// en: 'Let the engine decide'
   String get autoOff => 'Let the engine decide';
 
+  /// en: 'Random'
+  String get random => 'Random';
+
   /// en: 'Auto'
   String get auto => 'Auto';
 
@@ -3861,6 +3864,7 @@ extension on Translations {
           'params.resetOne' => 'Restore default',
           'params.autoOn' => 'The engine decides. Click to set it yourself.',
           'params.autoOff' => 'Let the engine decide',
+          'params.random' => 'Random',
           'params.auto' => 'Auto',
           'params.preview' => 'Preview',
           'params.chooseFolder' => 'Choose a folder',
@@ -4395,10 +4399,10 @@ extension on Translations {
           'history.newResults' => ({required Object n}) => 'Show ${n} new',
           'history.warningShort' => 'Listen to check',
           'jianying.title' => 'Jianying dubbing',
-          'jianying.intro' => 'Jianying\'s text to speech uses the local engine with the settings below, whichever of its voices you pick.',
           _ => null,
         } ??
         switch (path) {
+          'jianying.intro' => 'Jianying\'s text to speech uses the local engine with the settings below, whichever of its voices you pick.',
           'jianying.stepGateway' => 'Gateway running',
           'jianying.stepEngine' => 'Engine ready',
           'jianying.stepInjected' => 'Jianying injected',

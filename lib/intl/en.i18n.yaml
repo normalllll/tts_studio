@@ -175,6 +175,7 @@ params:
   resetOne: "Restore default"
   autoOn: "The engine decides. Click to set it yourself."
   autoOff: "Let the engine decide"
+  random: "Random"
   auto: "Auto"
   preview: "Preview"
   chooseFolder: "Choose a folder"

@@ -20,6 +20,8 @@ pub struct AssetEntry {
     pub language: Option<String>,
     /// Audio the UI can play for this asset.
     pub preview_path: Option<String>,
+    /// The scale a LoRA was imported with.
+    pub lora_scale: Option<f64>,
 }
 
 #[derive(Debug, Clone)]
@@ -34,6 +36,11 @@ impl From<assets::Asset> for AssetEntry {
     fn from(asset: assets::Asset) -> Self {
         Self {
             preview_path: asset.preview_path().map(|path| path.display().to_string()),
+            lora_scale: asset
+                .manifest
+                .defaults
+                .get("lora_scale")
+                .and_then(serde_json::Value::as_f64),
             directory: asset.directory.display().to_string(),
             kind: asset.manifest.kind.id().to_owned(),
             id: asset.id,

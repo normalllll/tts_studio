@@ -2287,6 +2287,7 @@ impl SseDecode for crate::api::assets::AssetEntry {
         let mut var_text = <Option<String>>::sse_decode(deserializer);
         let mut var_language = <Option<String>>::sse_decode(deserializer);
         let mut var_previewPath = <Option<String>>::sse_decode(deserializer);
+        let mut var_loraScale = <Option<f64>>::sse_decode(deserializer);
         return crate::api::assets::AssetEntry {
             id: var_id,
             directory: var_directory,
@@ -2297,6 +2298,7 @@ impl SseDecode for crate::api::assets::AssetEntry {
             text: var_text,
             language: var_language,
             preview_path: var_previewPath,
+            lora_scale: var_loraScale,
         };
     }
 }
@@ -3293,6 +3295,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::assets::AssetEntry {
             self.text.into_into_dart().into_dart(),
             self.language.into_into_dart().into_dart(),
             self.preview_path.into_into_dart().into_dart(),
+            self.lora_scale.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4137,6 +4140,7 @@ impl SseEncode for crate::api::assets::AssetEntry {
         <Option<String>>::sse_encode(self.text, serializer);
         <Option<String>>::sse_encode(self.language, serializer);
         <Option<String>>::sse_encode(self.preview_path, serializer);
+        <Option<f64>>::sse_encode(self.lora_scale, serializer);
     }
 }
 

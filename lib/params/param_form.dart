@@ -54,6 +54,19 @@ class ParamForm extends ConsumerWidget {
     }
   }
 
+  static const _scales = {'lora_scale', 's2mel_lora_scale'};
+
+  /// The scale saved with the chosen LoRA; the engines take 1 for others.
+  double _ownScale(List<AssetEntry> assets) {
+    for (final spec in specs.whereType<AssetParam>()) {
+      final chosen = assets
+          .where((asset) => asset.directory == values[spec.key])
+          .firstOrNull;
+      if (chosen?.loraScale case final scale?) return scale;
+    }
+    return 1;
+  }
+
   /// Whether [spec] takes a trained file of which there is none, beside the
   /// form's main voice field: it would only be a field nobody can fill.
   bool _useless(ParamSpec spec, List<AssetEntry> assets) =>
@@ -83,16 +96,21 @@ class ParamForm extends ConsumerWidget {
           .firstOrNull;
       if (asset?.text?.trim().isNotEmpty == true) words = asset!.text;
     }
-    if (!foldAdvanced) return _sections(visible, words);
+    final scale = _ownScale(library?.assets ?? const []);
+    if (!foldAdvanced) return _sections(visible, words, scale);
     final advanced = [
       for (final spec in visible)
         if (spec.advanced || library != null && _useless(spec, library.assets))
           spec,
     ];
-    final basic = _sections([
-      for (final spec in visible)
-        if (!advanced.contains(spec)) spec,
-    ], words);
+    final basic = _sections(
+      [
+        for (final spec in visible)
+          if (!advanced.contains(spec)) spec,
+      ],
+      words,
+      scale,
+    );
     if (advanced.isEmpty) return basic;
     // The disclosure keeps its own open state while the form is on screen.
     return Column(
@@ -105,7 +123,7 @@ class ParamForm extends ConsumerWidget {
           title: t.params.advanced(count: advanced.length),
           child: Padding(
             padding: const EdgeInsets.only(top: FrostGap.group),
-            child: _sections(advanced, words),
+            child: _sections(advanced, words, scale),
           ),
         ),
       ],
@@ -114,8 +132,9 @@ class ParamForm extends ConsumerWidget {
 
   /// [fields] in their groups, each group under its label; a group whose
   /// first field is titled like the group lets that field head it. [words]
-  /// are those of the chosen reference audio, which then are not edited here.
-  Widget _sections(List<ParamSpec> fields, String? words) {
+  /// are those of the chosen reference audio, which then are not edited here;
+  /// [scale] is the one a LoRA is used with while its parameter is automatic.
+  Widget _sections(List<ParamSpec> fields, String? words, double scale) {
     final known = {for (final g in groups) g.key};
     final sections = <(ParamGroup?, List<ParamSpec>)>[
       (
@@ -147,6 +166,7 @@ class ParamForm extends ConsumerWidget {
                   ? words ?? values[spec.key]
                   : values[spec.key],
               values: values,
+              automatic: _scales.contains(spec.key) ? scale : null,
               error: spec.key == 'ref_text' && words != null
                   ? null
                   : validateValue(spec, values[spec.key], values),
@@ -191,6 +211,7 @@ class ParamField extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.values = const {},
+    this.automatic,
     this.error,
     this.enabled = true,
     super.key,
@@ -201,6 +222,9 @@ class ParamField extends StatelessWidget {
 
   /// All current values of the form, for option conditions.
   final Json values;
+
+  /// What the engine uses while the parameter is automatic, when that is known.
+  final num? automatic;
   final ValueChanged<Object?> onChanged;
   final String? error;
   final bool enabled;
@@ -236,7 +260,8 @@ class ParamField extends StatelessWidget {
               label: t.params.auto,
               selected: isAuto,
               onPressed: enabled
-                  ? () => onChanged(isAuto ? _fallback(spec) : null)
+                  ? () =>
+                        onChanged(isAuto ? automatic ?? _fallback(spec) : null)
                   : null,
             ),
           )
@@ -247,16 +272,22 @@ class ParamField extends StatelessWidget {
       case NumberParam number:
         headerTrailing = _NumberBox(
           spec: number,
-          value: value as num?,
+          value: value as num? ?? automatic,
+          isAuto: isAuto,
           enabled: enabled && !isAuto,
           onChanged: onChanged,
         );
         if (number.slidable) {
-          body = _NumberSlider(
-            spec: number,
-            value: value as num?,
-            enabled: enabled && !isAuto,
-            onChanged: onChanged,
+          // A slider always points at a value, so there is none to show while
+          // the engine's own is unknown.
+          body = Visibility.maintain(
+            visible: !isAuto || automatic != null,
+            child: _NumberSlider(
+              spec: number,
+              value: value as num? ?? automatic,
+              enabled: enabled && !isAuto,
+              onChanged: onChanged,
+            ),
           );
         }
       case BoolParam():
@@ -500,12 +531,14 @@ class _NumberBox extends StatelessWidget {
   const _NumberBox({
     required this.spec,
     required this.value,
+    required this.isAuto,
     required this.enabled,
     required this.onChanged,
   });
 
   final NumberParam spec;
   final num? value;
+  final bool isAuto;
   final bool enabled;
   final ValueChanged<Object?> onChanged;
 
@@ -528,18 +561,28 @@ class _NumberBox extends StatelessWidget {
         // it above the box.
         child: Semantics(
           label: spec.title,
-          child: FrostNumberField(
-            value: current,
-            min: min,
-            max: max,
-            step: spec.step ?? (spec.integer ? 1 : 0.01),
-            decimals: numberDecimals(spec),
-            size: FrostControlSize.compact,
-            onChanged: enabled
-                ? (next) =>
-                      onChanged(spec.integer ? next.round() : next.toDouble())
-                : null,
-          ),
+          // No figure for a value the engine keeps to itself.
+          child: isAuto && value == null
+              ? FrostTextField(
+                  size: FrostControlSize.compact,
+                  enabled: false,
+                  placeholder: spec.key == 'seed'
+                      ? t.params.random
+                      : t.params.auto,
+                )
+              : FrostNumberField(
+                  value: current,
+                  min: min,
+                  max: max,
+                  step: spec.step ?? (spec.integer ? 1 : 0.01),
+                  decimals: numberDecimals(spec),
+                  size: FrostControlSize.compact,
+                  onChanged: enabled
+                      ? (next) => onChanged(
+                          spec.integer ? next.round() : next.toDouble(),
+                        )
+                      : null,
+                ),
         ),
       ),
     );

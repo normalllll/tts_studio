@@ -67,6 +67,9 @@ class AssetEntry {
   /// Audio the UI can play for this asset.
   final String? previewPath;
 
+  /// The scale a LoRA was imported with.
+  final double? loraScale;
+
   const AssetEntry({
     required this.id,
     required this.directory,
@@ -77,6 +80,7 @@ class AssetEntry {
     this.text,
     this.language,
     this.previewPath,
+    this.loraScale,
   });
 
   @override
@@ -89,7 +93,8 @@ class AssetEntry {
       model.hashCode ^
       text.hashCode ^
       language.hashCode ^
-      previewPath.hashCode;
+      previewPath.hashCode ^
+      loraScale.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -104,7 +109,8 @@ class AssetEntry {
           model == other.model &&
           text == other.text &&
           language == other.language &&
-          previewPath == other.previewPath;
+          previewPath == other.previewPath &&
+          loraScale == other.loraScale;
 }
 
 class AssetLibrary {

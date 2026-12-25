@@ -169,6 +169,7 @@ params:
   resetOne: "恢复默认"
   autoOn: "当前由引擎决定，点击改为手动"
   autoOff: "交给引擎决定"
+  random: "随机"
   auto: "自动"
   preview: "试听"
   chooseFolder: "选择文件夹"

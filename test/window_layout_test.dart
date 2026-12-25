@@ -13,14 +13,18 @@ import 'package:frost_ui/frost_ui.dart'
     show
         FrostButton,
         FrostCheckbox,
+        FrostDialog,
         FrostEmptyState,
         FrostErrorContent,
         FrostGroupedSection,
+        FrostNumberField,
         FrostPicker,
         FrostProgressBar,
         FrostShellTaskButton,
+        FrostSlider,
         FrostSwitch,
-        FrostTooltip;
+        FrostTooltip,
+        showFrostDialog;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tts_studio/app/app.dart';
 import 'package:tts_studio/app/links.dart';
@@ -1542,6 +1546,108 @@ void main() {
       await tester.tap(find.text(t.common.cancel));
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('automatic parameters show what the engine uses', (tester) async {
+    api.assets = const [
+      AssetEntry(
+        id: 'own',
+        directory: 'C:/own',
+        kind: 'lora',
+        name: 'Own scale',
+        loraScale: .8,
+      ),
+      AssetEntry(
+        id: 'plain',
+        directory: 'C:/plain',
+        kind: 'lora',
+        name: 'No scale',
+      ),
+    ];
+    final specs = parseParams([
+      {
+        'key': 'lora',
+        'type': 'asset',
+        'kinds': ['lora'],
+        'default': '',
+      },
+      {
+        'key': 'lora_scale',
+        'type': 'float',
+        'label': 'LoRA scale',
+        'nullable': true,
+        'min': 0,
+        'max': 2,
+        'step': .05,
+      },
+      {
+        'key': 'seed',
+        'type': 'int',
+        'label': 'Seed',
+        'nullable': true,
+        'min': 0,
+        'max': 2147483647,
+      },
+    ]);
+    var values = <String, Object?>{
+      'lora': 'C:/plain',
+      'lora_scale': null,
+      'seed': null,
+    };
+    await _openStudio(tester, const Size(1360, 900));
+    await _navigate(tester, Destination.library);
+    unawaited(
+      showFrostDialog<void>(
+        context: tester.element(find.byType(LibraryPage)),
+        builder: (_) => FrostDialog(
+          title: 'Parameters',
+          content: StatefulBuilder(
+            builder: (_, update) => ParamForm(
+              specs: specs,
+              groups: const [],
+              values: values,
+              onChanged: (key, value) =>
+                  update(() => values = {...values, key: value}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    FrostNumberField box() =>
+        tester.widget<FrostNumberField>(find.byType(FrostNumberField).first);
+    FrostSlider slider() =>
+        tester.widget<FrostSlider>(find.byType(FrostSlider));
+    expect(box().value, 1);
+    expect(slider().value, 1);
+    expect(slider().onChanged, isNull);
+    // Without a seed each run takes another one, which no figure can say.
+    expect(find.byType(FrostNumberField), findsOneWidget);
+    expect(find.text(t.params.random), findsOneWidget);
+    final before = [
+      for (final auto in find.text(t.params.auto).evaluate())
+        tester.getRect(find.byWidget(auto.widget)),
+    ];
+
+    await tester.tap(find.text('No scale').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Own scale').last);
+    await tester.pumpAndSettle();
+    expect(box().value, .8);
+    expect(slider().value, .8);
+
+    // Taking over starts from what was in use.
+    await tester.tap(find.text(t.params.auto).first);
+    await tester.pumpAndSettle();
+    expect(values['lora_scale'], .8);
+    expect(slider().onChanged, isNotNull);
+    await tester.tap(find.text(t.params.auto).last);
+    await tester.pumpAndSettle();
+    expect(find.text(t.params.random), findsNothing);
+    expect([
+      for (final auto in find.text(t.params.auto).evaluate())
+        tester.getRect(find.byWidget(auto.widget)),
+    ], before);
   });
 
   testWidgets('dropped files open the import they belong to', (tester) async {

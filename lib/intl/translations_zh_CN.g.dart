@@ -517,6 +517,8 @@ class _Translations$params$zh_CN extends Translations$params$en {
   @override
   String get autoOff => '交给引擎决定';
   @override
+  String get random => '随机';
+  @override
   String get auto => '自动';
   @override
   String get preview => '试听';
@@ -2733,6 +2735,7 @@ extension on TranslationsZhCn {
           'params.resetOne' => '恢复默认',
           'params.autoOn' => '当前由引擎决定，点击改为手动',
           'params.autoOff' => '交给引擎决定',
+          'params.random' => '随机',
           'params.auto' => '自动',
           'params.preview' => '试听',
           'params.chooseFolder' => '选择文件夹',
@@ -3230,10 +3233,10 @@ extension on TranslationsZhCn {
           'history.newResults' => ({required Object n}) => '显示 ${n} 条新结果',
           'history.warningShort' => '请听一遍确认',
           'jianying.title' => '剪映配音',
-          'jianying.intro' => '剪映「文本朗读」改用本地引擎生成，使用下方的设置；在剪映里选哪个朗读音色都一样。',
           _ => null,
         } ??
         switch (path) {
+          'jianying.intro' => '剪映「文本朗读」改用本地引擎生成，使用下方的设置；在剪映里选哪个朗读音色都一样。',
           'jianying.stepGateway' => '网关运行中',
           'jianying.stepEngine' => '引擎就绪',
           'jianying.stepInjected' => '剪映已注入',
