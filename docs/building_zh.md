@@ -141,6 +141,8 @@ CUDA 构建也能用 CPU 运行。去掉 `ggml-cuda.dll`、`cublas64_13.dll` 和
 - `tts-studio-<version>-windows-x64-cpu.zip`
 - `tts-studio-<version>-windows-x64-cuda.zip`（`-Variant all`）
 
+每个压缩包里只有一个文件夹 `TTS-Studio`。各版本都用这个名字，新包可以直接解压覆盖旧包。
+
 可用选项有 `-Version`（默认取自 `pubspec.yaml`）、`-OutDir`、`-CudaArchitectures`（默认 `75;80;86;89;120`）、`-CudaRoot`、`-Jobs` 和 `-KeepStaging`。引擎使用 `-PortableCpu` 构建。`-Variant all` 需要 CUDA Toolkit，从同一次构建得到两个包，它们只差三个 CUDA 文件；大部分时间用于编译 CUDA 内核。CI 运行的是同一个脚本，见 [release_zh.md](release_zh.md)。
 
 ## 剪映注入器

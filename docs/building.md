@@ -141,6 +141,8 @@ The script builds the application, `studio-server`, `studio-mcp`, and the engine
 - `tts-studio-<version>-windows-x64-cpu.zip`
 - `tts-studio-<version>-windows-x64-cuda.zip` (`-Variant all`)
 
+Each archive holds one folder, `TTS-Studio`. Its name is the same in every version, so a new package extracts over an older one.
+
 Options include `-Version` (default: from `pubspec.yaml`), `-OutDir`, `-CudaArchitectures` (default `75;80;86;89;120`), `-CudaRoot`, `-Jobs` and `-KeepStaging`. Engines are built with `-PortableCpu`. `-Variant all` needs the CUDA Toolkit and makes both packages from one build; they differ only by the three CUDA files. Compiling the CUDA kernels takes most of its time. CI runs the same script; see [release.md](release.md).
 
 ## Jianying injector

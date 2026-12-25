@@ -8,8 +8,9 @@ Run it from a Visual Studio Developer PowerShell with Flutter, Rust, CMake, Ninj
 (and the CUDA Toolkit for -Variant all). It writes
   tts-studio-<version>-windows-x64-cuda.zip      (-Variant all)
   tts-studio-<version>-windows-x64-cpu.zip
-to -OutDir. Both application packages come from one build: the CPU package is the CUDA package
-without ggml-cuda.dll and the two cuBLAS files. They are built without the Jianying injector.
+to -OutDir. Each holds one folder, TTS-Studio, named the same in every version so that a new package
+extracts over an older one. Both application packages come from one build: the CPU package is the
+CUDA package without ggml-cuda.dll and the two cuBLAS files. They are built without the Jianying injector.
 The engines are built for generic x86-64 with AVX2 so the packages run on other machines.
 With -ReleaseTag the application packages are uploaded to the existing draft release of that tag, after
 checking that HEAD is the tag's commit, the tracked files are unmodified and the tag matches the
@@ -193,7 +194,7 @@ function New-Package([string]$kind) {
     }
     & (Join-Path $PSScriptRoot 'check-package.ps1') $stage
     $name = "tts-studio-$Version-windows-x64-$kind"
-    $folder = Join-Path $work $name
+    $folder = Join-Path $work 'TTS-Studio'
     $archive = Join-Path $OutDir "$name.zip"
     if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
     Move-Item -LiteralPath $stage -Destination $folder

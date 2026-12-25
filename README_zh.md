@@ -6,7 +6,7 @@ TTS Studio 是 Windows 上的语音合成软件：用你训练的 LoRA 模型，
 
 ## 首次使用
 
-1. **解压。** 打开[发布页](https://github.com/normalllll/tts_studio/releases)。有 NVIDIA 显卡（RTX 20 系、GTX 16 系或更新）下载文件名带 `cuda` 的压缩包，其他电脑下载带 `cpu` 的，后者慢得多。解压到一个你能写入的文件夹，不要直接在压缩包里打开。
+1. **解压。** 打开[发布页](https://github.com/normalllll/tts_studio/releases)。有 NVIDIA 显卡（RTX 20 系、GTX 16 系或更新）下载文件名带 `cuda` 的压缩包，其他电脑下载带 `cpu` 的，后者慢得多。解压到你能写入的位置，会得到一个 `TTS-Studio` 文件夹；不要直接在压缩包里打开。
 2. **打开。** 双击 `tts_studio.exe`。如果 Windows 弹出蓝色提示，点「更多信息」，再点「仍要运行」。第一次打开会自动进入引导。
 3. **底模。** 选一个模型，点「下载并安装」。有 LoRA 模型时必须选训练它的底模，不确定就点「从 LoRA 文件夹识别底模」。模型有几个 GB，下载时可以暂停，关掉软件后再打开也能继续。
 
@@ -67,7 +67,7 @@ TTS Studio 是 Windows 上的语音合成软件：用你训练的 LoRA 模型，
 | `library/` | LoRA 模型、条件向量、说话人嵌入和参考音频 |
 | `models/` | GGUF 模型；未完成的下载在 `.download/` 里 |
 
-升级时把新包解压覆盖到旧文件夹，保留 `user/`、`library/` 和 `models/`，其余文件都会被替换。窗口位置、外观和界面语言由程序自己保存，不在 Studio 文件夹里。
+升级时解压新包，用其中的 `TTS-Studio` 文件夹覆盖旧的，保留 `user/`、`library/` 和 `models/`，其余文件都会被替换。窗口位置、外观和界面语言由程序自己保存，不在 Studio 文件夹里。
 
 ## 使用自己的模型文件
 

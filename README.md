@@ -6,7 +6,7 @@ TTS Studio is a Windows application that reads text aloud with a LoRA model you 
 
 ## Getting started
 
-1. **Unzip.** Open the [release page](https://github.com/normalllll/tts_studio/releases). With an NVIDIA graphics card (RTX 20 series, GTX 16 series or newer) download the file with `cuda` in its name; for any other computer take the one with `cpu`, which is much slower. Unzip it to a folder you can write to; do not open the program inside the zip file.
+1. **Unzip.** Open the [release page](https://github.com/normalllll/tts_studio/releases). With an NVIDIA graphics card (RTX 20 series, GTX 16 series or newer) download the file with `cuda` in its name; for any other computer take the one with `cpu`, which is much slower. Unzip it somewhere you can write to, which gives you a `TTS-Studio` folder; do not open the program inside the zip file.
 2. **Open.** Double-click `tts_studio.exe`. If Windows shows a blue warning, choose "More info", then "Run anyway". The first time, a guide opens by itself.
 3. **Base model.** Pick a model and click "Download and install". A LoRA model needs the base model it was trained on; if you are not sure which, click "Read the base model from a LoRA folder". A model has several gigabytes. You can pause the download, and it continues after you close and reopen the program.
 
@@ -67,7 +67,7 @@ The folder holding `tts_studio.exe` is the Studio folder. Your data lives beside
 | `library/` | LoRA models, condition vectors, speaker embeddings and reference audio |
 | `models/` | GGUF models, and unfinished downloads in `.download/` |
 
-To upgrade, unzip the new package over the old folder and keep `user/`, `library/` and `models/`. Everything else is replaced. Window position, appearance and the interface language are stored by the application itself, outside the Studio folder.
+To upgrade, unzip the new package so that its `TTS-Studio` folder goes over the old one, and keep `user/`, `library/` and `models/`. Everything else is replaced. Window position, appearance and the interface language are stored by the application itself, outside the Studio folder.
 
 ## Your own model files
 
