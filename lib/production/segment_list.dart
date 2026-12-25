@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -151,12 +153,33 @@ class _SegmentListState extends State<SegmentList> {
     return KeyEventResult.handled;
   }
 
+  /// Wide enough for the longest of [roles], up to a limit.
+  static double _roleWidth(BuildContext context, Iterable<String> roles) {
+    final scale = textScale(context);
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    );
+    final style = FrostTypography.of(context).style(FrostTextRole.body);
+    var width = 52 * scale;
+    for (final role in roles) {
+      painter
+        ..text = TextSpan(text: role, style: style)
+        ..layout();
+      width = max(width, painter.width.ceilToDouble());
+    }
+    painter.dispose();
+    return min(width, 128 * scale);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = t.production;
     final dubbing = widget.dubbing;
     final extent = _rowHeight * textScale(context);
     final shown = dubbing.shown;
+    final roleWidth = _roleWidth(context, dubbing.roles.keys);
     _reveal(shown.indexOf(dubbing.activeIndex), extent);
     return Panel(
       padding: const EdgeInsets.fromLTRB(
@@ -209,6 +232,7 @@ class _SegmentListState extends State<SegmentList> {
                               key: ObjectKey(dubbing.lines[index]),
                               dubbing: dubbing,
                               index: index,
+                              roleWidth: roleWidth,
                               active: index == dubbing.activeIndex,
                               focused:
                                   widget.focusNode.hasPrimaryFocus &&
@@ -514,6 +538,7 @@ class SegmentRow extends ConsumerWidget {
   const SegmentRow({
     required this.dubbing,
     required this.index,
+    required this.roleWidth,
     required this.active,
     required this.focused,
     required this.onOpen,
@@ -522,6 +547,9 @@ class SegmentRow extends ConsumerWidget {
 
   final Dubbing dubbing;
   final int index;
+
+  /// The room for the role, the same in every row.
+  final double roleWidth;
   final bool active;
   final bool focused;
   final VoidCallback onOpen;
@@ -645,13 +673,16 @@ class SegmentRow extends ConsumerWidget {
             ),
             const SizedBox(width: FrostGap.related),
             SizedBox(
-              width: 52 * scale,
-              child: FrostText(
-                line.role,
-                tone: FrostTextTone.secondary,
-                content: true,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              width: roleWidth,
+              child: FrostTooltip(
+                message: line.role,
+                child: FrostText(
+                  line.role,
+                  tone: FrostTextTone.secondary,
+                  content: true,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             const SizedBox(width: FrostGap.related),
@@ -663,37 +694,40 @@ class SegmentRow extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const SizedBox(width: FrostGap.group),
-            SizedBox(
-              width: (width < 1100 * scale ? 72 : 104) * scale,
-              child: note.isEmpty
-                  ? null
-                  : FrostTooltip(
-                      message: notes.length > 1 ? notes.join('\n') : note,
-                      child: FrostText(
-                        note,
-                        role: FrostTextRole.footnote,
-                        tone: tone,
-                        content: true,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-            ),
-            const SizedBox(width: FrostGap.related),
-            SizedBox(
-              width: 48 * scale,
-              child: take == null
-                  ? null
-                  : FrostText(
-                      seconds(take.duration),
-                      role: FrostTextRole.footnote,
-                      tone: FrostTextTone.secondary,
-                      tabular: true,
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                    ),
-            ),
+            // The text has all the room that the note and the length leave.
+            if (note.isNotEmpty) ...[
+              const SizedBox(width: FrostGap.group),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: (width < 1100 * scale ? 72 : 104) * scale,
+                ),
+                child: FrostTooltip(
+                  message: notes.length > 1 ? notes.join('\n') : note,
+                  child: FrostText(
+                    note,
+                    role: FrostTextRole.footnote,
+                    tone: tone,
+                    content: true,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ],
+            if (take != null) ...[
+              const SizedBox(width: FrostGap.related),
+              SizedBox(
+                width: 48 * scale,
+                child: FrostText(
+                  seconds(take.duration),
+                  role: FrostTextRole.footnote,
+                  tone: FrostTextTone.secondary,
+                  tabular: true,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                ),
+              ),
+            ],
             const SizedBox(width: FrostGap.inline),
             SizedBox(
               width: 36,

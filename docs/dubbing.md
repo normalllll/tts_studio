@@ -8,7 +8,7 @@ A dubbing project turns a script into one complete track with matching captions:
 
 1. In Dubbing, paste a script or read a UTF-8 file with "Import TXT", then click "Next: preview segments".
 2. Each row on the right is a segment, that is, one generation; slashes separate captions. With "Read 'role: line'" on, role names at the start of a line are not spoken, and lines without one continue the previous role. "Split at line breaks" makes every line a segment; blank lines separate scenes. "Group sentences" joins the sentences of one role until a segment has "At most" that many characters; each sentence keeps its own caption.
-3. Below, choose a LoRA model or reference audio for each role. Roles start with the current Synthesis settings. Choose a preset instead, or any entry of the LoRA / Reference audio page directly, without saving a preset first. For reference audio you also choose the engine; engines without zero-shot support are not offered.
+3. Above them, choose a LoRA model or reference audio for each role. Roles start with the current Synthesis settings. Choose a preset instead, or any entry of the LoRA / Reference audio page directly, without saving a preset first. For reference audio you also choose the engine; engines without zero-shot support are not offered.
 4. Click "Create". The project is named after the first line and saved in `user/projects/`; click its title to rename or move it.
 
 Segments keep the parameters they were created with; later changes in Synthesis do not affect them. A project is a folder: move or back up all of it, and choose its `script.json` to open it again.

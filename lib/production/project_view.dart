@@ -524,7 +524,8 @@ class _Strip extends StatelessWidget {
     final remaining = dubbing.remaining.length;
     final review = dubbing.count(SegmentFilter.review);
     final failed = dubbing.failed;
-    final rest = total - dubbing.done;
+    final missing = dubbing.lines.where((line) => line.take == null).length;
+    final changed = total - dubbing.done - missing;
     Widget action(
       FrostIconData icon,
       String label,
@@ -610,9 +611,16 @@ class _Strip extends StatelessWidget {
       title = l.someFailed(n: failed.length);
       note = l.someFailedNote;
       actions = retry();
-    } else if (rest > 0) {
+    } else if (missing + changed > 0) {
       leading = FrostIcon(icons.clock, size: 16, color: tokens.textSecondary);
-      title = l.rest(n: rest);
+      title = changed == 0
+          ? l.rest(n: missing)
+          : missing == 0
+          ? l.restChanged(n: changed)
+          : l.restBoth(
+              rest: l.rest(n: missing),
+              changed: l.restChanged(n: changed),
+            );
       note = l.restNote;
     } else {
       leading = FrostIcon(icons.success, size: 16, color: tokens.positiveInk);
@@ -765,13 +773,15 @@ class _RoleChip extends ConsumerWidget {
       saveLabel: l.saveVoiceOf(n: dubbing.lines.indexOf(first) + 1),
       onSave: () => saveVoice(ref, first),
       builder: (context, focus, toggle) => ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 320 * textScale(context)),
+        constraints: BoxConstraints(maxWidth: 440 * textScale(context)),
         child: FrostButton.outlined(
           label: '$role $voice ${l.countSegments(n: lines.length)}',
           labelWidget: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(
+              // The role yields only to its limit, so the voice has the rest.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 140 * textScale(context)),
                 child: FrostText(
                   role,
                   weight: FrostTextWeight.semibold,

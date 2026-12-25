@@ -14,8 +14,8 @@ import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/shared/steady.dart';
 
-/// The script on one side, the segments it makes on the other and the voices
-/// of its roles below, before any segment exists.
+/// The voices of the roles above, the script below on one side and the segments
+/// it makes on the other, before any segment exists.
 class ScriptView extends ConsumerWidget {
   const ScriptView({required this.dubbing, super.key});
 
@@ -33,20 +33,27 @@ class ScriptView extends ConsumerWidget {
           final stacked = box.maxWidth < 720 * scale;
           final script = _ScriptPanel(dubbing: dubbing);
           final preview = _PreviewPanel(plan: dubbing.plan);
-          final roles = _RolesPanel(dubbing: dubbing);
+          // Above the rest, so the voice menus have room to open downwards. Its
+          // height does not follow the roles, which come and go while typing.
+          final roles = SizedBox(
+            height: min(box.maxHeight * .4, 168 * scale),
+            child: _RolesPanel(dubbing: dubbing),
+          );
           const gap = SizedBox.square(dimension: FrostGap.group);
           final body = stacked
               ? ListView(
                   children: [
+                    roles,
+                    gap,
                     SizedBox(height: 240 * scale, child: script),
                     gap,
                     SizedBox(height: 340 * scale, child: preview),
-                    gap,
-                    roles,
                   ],
                 )
               : Column(
                   children: [
+                    roles,
+                    gap,
                     Expanded(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -56,11 +63,6 @@ class ScriptView extends ConsumerWidget {
                           Expanded(flex: 5, child: preview),
                         ],
                       ),
-                    ),
-                    gap,
-                    SizedBox(
-                      height: min(box.maxHeight * .4, 168 * scale),
-                      child: roles,
                     ),
                   ],
                 );
@@ -458,12 +460,15 @@ class _PreviewPanel extends StatelessWidget {
                         minWidth: 32 * scale,
                         maxWidth: 88 * scale,
                       ),
-                      child: FrostText(
-                        plan.roleOf(unit),
-                        tone: FrostTextTone.secondary,
-                        content: true,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: FrostTooltip(
+                        message: plan.roleOf(unit),
+                        child: FrostText(
+                          plan.roleOf(unit),
+                          tone: FrostTextTone.secondary,
+                          content: true,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                     const SizedBox(width: FrostGap.group),
@@ -538,6 +543,10 @@ class _RolesPanel extends ConsumerWidget {
     final library = ref.watch(voiceLibraryProvider);
     final scale = textScale(context);
     final roles = plan.roles;
+    final hint = Note(dubbing.appending ? l.rolesHintAppend : l.rolesHint);
+    // Nothing is left to say it about once every role has a voice of its own.
+    final chosen =
+        roles.isNotEmpty && roles.keys.every(plan.voices.containsKey);
     return Panel(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(FrostGap.panelInset),
@@ -559,7 +568,7 @@ class _RolesPanel extends ConsumerWidget {
                       role: FrostTextRole.callout,
                       weight: FrostTextWeight.semibold,
                     ),
-                    Note(dubbing.appending ? l.rolesHintAppend : l.rolesHint),
+                    Steady(reserve: [hint], child: chosen ? null : hint),
                   ],
                 ),
                 Row(
@@ -650,13 +659,16 @@ class _RoleVoice extends StatelessWidget {
           children: [
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 96 * scale),
-              child: FrostText(
-                role,
-                role: FrostTextRole.callout,
-                weight: FrostTextWeight.semibold,
-                content: true,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: FrostTooltip(
+                message: role,
+                child: FrostText(
+                  role,
+                  role: FrostTextRole.callout,
+                  weight: FrostTextWeight.semibold,
+                  content: true,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             const SizedBox(width: FrostGap.related),
@@ -679,7 +691,7 @@ class _RoleVoice extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  chevron: FrostButtonChevron.upDown,
+                  chevron: FrostButtonChevron.down,
                   size: FrostControlSize.compact,
                   fillsWidth: true,
                   tooltip: voice == null

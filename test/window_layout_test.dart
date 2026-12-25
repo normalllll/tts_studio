@@ -19,7 +19,8 @@ import 'package:frost_ui/frost_ui.dart'
         FrostPicker,
         FrostProgressBar,
         FrostShellTaskButton,
-        FrostSwitch;
+        FrostSwitch,
+        FrostTooltip;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tts_studio/app/app.dart';
 import 'package:tts_studio/app/links.dart';
@@ -46,6 +47,7 @@ import 'package:tts_studio/production/readings.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/production/segment_details.dart';
 import 'package:tts_studio/production/segment_list.dart';
+import 'package:tts_studio/production/voice_menu.dart';
 import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/settings/logic.dart';
@@ -245,6 +247,126 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('missing and changed segments are counted apart', (
+      tester,
+    ) async {
+      final l = t.production;
+      Line changed() => recorded(['Old.'])..captions = ['New.'];
+      await open(tester, [
+        recorded(['Done.']),
+        changed(),
+        Line(['Two.'], 'test', 'Ann', {}),
+      ]);
+      expect(
+        find.text(l.restBoth(rest: l.rest(n: 1), changed: l.restChanged(n: 1))),
+        findsOneWidget,
+      );
+      final dubbing = state(tester);
+      dubbing.update(() => dubbing.lines.removeLast());
+      await settle(tester);
+      expect(find.text(l.restChanged(n: 1)), findsOneWidget);
+      expect(find.text(l.rest(n: 1)), findsNothing);
+      dubbing.update(() => dubbing.lines.last.captions = ['Old.']);
+      await settle(tester);
+      expect(find.text(l.finished), findsOneWidget);
+    });
+
+    testWidgets('a row gives its text the place of a note it lacks', (
+      tester,
+    ) async {
+      const role = 'Coco-JA-to-ZH-LoRA and a longer name';
+      final text =
+          'A line longer than the list is wide, and then some, ' * 4 + 'x';
+      await open(tester, [
+        recorded([text]),
+        Line([text], 'test', 'Ann', {}),
+        recorded(['Short.'], role: role),
+      ]);
+      final texts = find.descendant(
+        of: find.byType(SegmentRow),
+        matching: find.text(text),
+      );
+      final done = tester.getRect(texts.first);
+      final missing = tester.getRect(texts.last);
+      expect(done.left, missing.left);
+      expect(done.right, greaterThan(missing.right));
+      // The longest role sets the column, and its tooltip has all of it.
+      final name = find.descendant(
+        of: find.byType(SegmentRow),
+        matching: find.text(role),
+      );
+      expect(tester.getSize(name).width, greaterThan(100));
+      expect(
+        tester
+            .widgetList<FrostTooltip>(
+              find.ancestor(of: name, matching: find.byType(FrostTooltip)),
+            )
+            .map((tooltip) => tooltip.message),
+        contains(role),
+      );
+    });
+
+    for (final size in const [Size(1280, 800), Size(960, 640)]) {
+      testWidgets('voice menus open downwards and scroll at $size', (
+        tester,
+      ) async {
+        final l = t.production;
+        api.assets = [
+          for (var i = 0; i < 40; i++)
+            AssetEntry(
+              id: 'clip$i',
+              directory: 'C:/clips/$i',
+              kind: 'reference',
+              name: 'Clip $i',
+            ),
+        ];
+        await _openStudio(tester, size);
+        await _navigate(tester, Destination.production);
+        final dubbing = state(tester);
+        dubbing.plan.folder = dir.path;
+        await tester.enterText(
+          find.byType(EditableText).first,
+          'Ann: Is anyone there?\nBen: Up here.',
+        );
+        await tester.pumpAndSettle();
+        await tap(tester, find.text(l.toPreview));
+
+        Future<void> opens(Finder menu, String clip) async {
+          final button = tester.getRect(menu);
+          await tester.tap(menu);
+          await tester.pumpAndSettle();
+          final first = find.text(l.synthesisVoice);
+          expect(tester.getRect(first).top, greaterThan(button.bottom));
+          final last = find.text(clip);
+          expect(last.hitTestable(), findsNothing);
+          await tester.ensureVisible(last);
+          await tester.pumpAndSettle();
+          expect(last.hitTestable(), findsOneWidget);
+          expect(tester.getRect(last).bottom, lessThan(size.height));
+          await tester.tap(last);
+          await tester.pumpAndSettle();
+        }
+
+        // The hint is true until every role has a voice of its own, and
+        // leaves without moving anything.
+        final menus = find.byType(VoiceMenu);
+        final places = [
+          tester.getRect(menus.first),
+          tester.getRect(menus.last),
+        ];
+        await opens(menus.first, 'Clip 38');
+        expect(find.text(l.rolesHint).hitTestable(), findsOneWidget);
+        await opens(menus.last, 'Clip 39');
+        expect(find.text(l.rolesHint).hitTestable(), findsNothing);
+        expect([
+          tester.getRect(menus.first),
+          tester.getRect(menus.last),
+        ], places);
+        expect(dubbing.plan.voices.keys, ['Ann', 'Ben']);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('a pasted script becomes a project, then takes more lines', (
       tester,
     ) async {
@@ -272,7 +394,8 @@ void main() {
       expect(find.text(l.generateRest(n: 3)), findsOneWidget);
 
       await tap(tester, find.text(l.append));
-      await tester.enterText(find.byType(EditableText).first, 'Ben: Hello.');
+      // The first field names the narrator.
+      await tester.enterText(find.byType(EditableText).at(1), 'Ben: Hello.');
       await tester.pumpAndSettle();
       await tap(tester, find.text(l.appendCount(n: 1)));
       expect(Script.open(file).lines, hasLength(4));

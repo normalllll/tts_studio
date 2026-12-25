@@ -760,6 +760,10 @@ production:
   rest(param=n):
     one: "$n segment not generated yet"
     other: "$n segments not generated yet"
+  restChanged(param=n):
+    one: "$n segment with changed text"
+    other: "$n segments with changed text"
+  restBoth: "$rest, $changed"
   restNote: "Generation can be paused; finished segments are kept"
   finished: "All generated"
   finishedReview:

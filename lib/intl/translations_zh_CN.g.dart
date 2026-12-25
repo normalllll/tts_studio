@@ -1819,6 +1819,15 @@ class _Translations$production$zh_CN extends Translations$production$en {
         other: '${n} 段还没有生成',
       );
   @override
+  String restChanged({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+        n,
+        other: '${n} 段台词已改',
+      );
+  @override
+  String restBoth({required Object rest, required Object changed}) =>
+      '${rest}，${changed}';
+  @override
   String get restNote => '生成可随时暂停，已完成的段落会保留';
   @override
   String get finished => '全部生成完了';
@@ -3487,6 +3496,14 @@ extension on TranslationsZhCn {
             ({required num n}) =>
                 (_root.$meta.cardinalResolver ??
                 PluralResolvers.cardinal('zh'))(n, other: '${n} 段还没有生成'),
+          'production.restChanged' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('zh'))(n, other: '${n} 段台词已改'),
+          'production.restBoth' => ({
+            required Object rest,
+            required Object changed,
+          }) => '${rest}，${changed}',
           'production.restNote' => '生成可随时暂停，已完成的段落会保留',
           'production.finished' => '全部生成完了',
           'production.finishedReview' =>

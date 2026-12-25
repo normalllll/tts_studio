@@ -740,6 +740,9 @@ production:
   assetGone: "找不到「$name」：$path。它可能已被移动或删除，请重新选择后重试。"
   rest(param=n):
     other: "$n 段还没有生成"
+  restChanged(param=n):
+    other: "$n 段台词已改"
+  restBoth: "$rest，$changed"
   restNote: "生成可随时暂停，已完成的段落会保留"
   finished: "全部生成完了"
   finishedReview:

@@ -2554,6 +2554,18 @@ class Translations$production$en {
         other: '${n} segments not generated yet',
       );
 
+  /// en: '(one) {$n segment with changed text} (other) {$n segments with changed text}'
+  String restChanged({required num n}) =>
+      (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        n,
+        one: '${n} segment with changed text',
+        other: '${n} segments with changed text',
+      );
+
+  /// en: '$rest, $changed'
+  String restBoth({required Object rest, required Object changed}) =>
+      '${rest}, ${changed}';
+
   /// en: 'Generation can be paused; finished segments are kept'
   String get restNote => 'Generation can be paused; finished segments are kept';
 
@@ -4695,6 +4707,18 @@ extension on Translations {
                   one: '${n} segment not generated yet',
                   other: '${n} segments not generated yet',
                 ),
+          'production.restChanged' =>
+            ({required num n}) =>
+                (_root.$meta.cardinalResolver ??
+                PluralResolvers.cardinal('en'))(
+                  n,
+                  one: '${n} segment with changed text',
+                  other: '${n} segments with changed text',
+                ),
+          'production.restBoth' => ({
+            required Object rest,
+            required Object changed,
+          }) => '${rest}, ${changed}',
           'production.restNote' =>
             'Generation can be paused; finished segments are kept',
           'production.finished' => 'All generated',

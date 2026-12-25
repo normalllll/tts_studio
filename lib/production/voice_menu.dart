@@ -17,7 +17,7 @@ import 'package:tts_studio/synthesis/styles.dart';
 
 /// Opens the choice of voices: the synthesis page's, presets, and LoRA models
 /// and reference audio straight from the voice library.
-class VoiceMenu extends ConsumerWidget {
+class VoiceMenu extends ConsumerStatefulWidget {
   const VoiceMenu({
     required this.title,
     required this.onChosen,
@@ -43,17 +43,71 @@ class VoiceMenu extends ConsumerWidget {
   final VoidCallback? onSave;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => FrostPopover(
-    title: title,
-    builder: builder,
-    contentBuilder: (_, close) => _Voices(
-      current: current,
-      saveLabel: saveLabel,
+  ConsumerState<VoiceMenu> createState() => _VoiceMenuState();
+}
+
+class _VoiceMenuState extends ConsumerState<VoiceMenu> {
+  /// Below this the voices are better read above the control.
+  static const _least = 160.0;
+
+  /// What a popover keeps free around its content and to the window's edge.
+  static const _inset = 16.0, _margin = 8.0;
+
+  /// The height the voices can take below the control.
+  var _room = double.infinity;
+
+  /// A popover opens upwards when all of its content does not fit below, so
+  /// the content is kept to what fits and scrolls.
+  void _measure() {
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final bottom = box
+        .localToGlobal(Offset(0, box.size.height), ancestor: overlay)
+        .dy;
+    final title = TextPainter(
+      text: TextSpan(
+        text: widget.title,
+        style: FrostTypography.of(context).style(FrostTextRole.headline),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: 400 - 2 * _inset);
+    final room =
+        overlay.size.height -
+        bottom -
+        _margin -
+        2 * _inset -
+        title.height -
+        FrostGap.related;
+    title.dispose();
+    _room = room < _least * textScale(context) ? double.infinity : room;
+  }
+
+  @override
+  Widget build(BuildContext context) => FrostPopover(
+    title: widget.title,
+    builder: (context, focus, toggle) => widget.builder(context, focus, () {
+      _measure();
+      toggle();
+    }),
+    contentBuilder: (_, close) => ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: _room),
+      child: SingleChildScrollView(primary: false, child: _voices(close)),
+    ),
+  );
+
+  Widget _voices(VoidCallback close) {
+    final onSave = widget.onSave;
+    final onChosen = widget.onChosen;
+    return _Voices(
+      current: widget.current,
+      saveLabel: widget.saveLabel,
       onSave: onSave == null
           ? null
           : () {
               close();
-              onSave!();
+              onSave();
             },
       onPreset: (engine, preset) {
         close();
@@ -75,8 +129,8 @@ class VoiceMenu extends ConsumerWidget {
         close();
         attempt(() => onChosen(voice));
       },
-    ),
-  );
+    );
+  }
 }
 
 class _Voices extends ConsumerStatefulWidget {
