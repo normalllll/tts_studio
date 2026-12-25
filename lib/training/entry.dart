@@ -24,25 +24,26 @@ String stageText(TrainingItem item) {
 /// The rows of a scan. Results of one run get their stage in the name, so
 /// they stay apart in the library. The recommended one is ticked when there is
 /// one run only; among several, only the user knows which one is wanted.
-List<Voice> voicesOf(List<TrainingItem> items) {
+List<TrainingEntry> entriesOf(List<TrainingItem> items) {
   final counts = <String, int>{};
   for (final item in items) {
     counts[item.group] = (counts[item.group] ?? 0) + 1;
   }
-  final voices = [
-    for (final item in items) Voice(item, several: counts[item.group]! > 1),
+  final entries = [
+    for (final item in items)
+      TrainingEntry(item, several: counts[item.group]! > 1),
   ];
   if (counts.length > 1) {
-    for (final voice in voices) {
-      voice.checked = false;
+    for (final entry in entries) {
+      entry.checked = false;
     }
   }
-  return voices;
+  return entries;
 }
 
 /// A training result with the user's choices for its import.
-class Voice {
-  Voice(this.item, {bool several = false})
+class TrainingEntry {
+  TrainingEntry(this.item, {bool several = false})
     : path = item.path,
       inner = item.inner,
       base = item.baseModel,
@@ -96,7 +97,7 @@ class Voice {
       switch (item.kind) {
         'speaker_embedding' => t.training.kindSpeaker,
         'gpt_condition' => t.training.kindCondition,
-        _ => t.training.kindVoice,
+        _ => t.training.kindLora,
       },
       if (base != null)
         '${t.training.base} ${baseModelName(base)}'

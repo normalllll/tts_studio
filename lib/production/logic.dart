@@ -14,10 +14,10 @@ import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/production/audio.dart';
+import 'package:tts_studio/production/choice.dart';
 import 'package:tts_studio/production/draft.dart';
 import 'package:tts_studio/production/inspection.dart';
 import 'package:tts_studio/production/script.dart';
-import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/engines.dart' as core;
@@ -86,7 +86,7 @@ class ScriptPlan extends ChangeNotifier {
   }
 
   /// The most characters a segment of a role may have.
-  final int Function(Map<String, VoiceChoice> voices) _limitOf;
+  final int Function(Map<String, SpeechChoice> choices) _limitOf;
   final input = TextEditingController();
 
   /// Longer scripts are parsed once typing pauses.
@@ -100,8 +100,8 @@ class ScriptPlan extends ChangeNotifier {
   /// Who speaks lines without a role; empty takes the default name.
   String narrator = '';
 
-  /// Voices chosen for this plan, by role.
-  final voices = <String, VoiceChoice>{};
+  /// What was chosen for this plan, by role.
+  final choices = <String, SpeechChoice>{};
 
   /// The project's own name and folder, when the user chose them.
   String? name, folder;
@@ -138,7 +138,7 @@ class ScriptPlan extends ChangeNotifier {
         ? []
         : parseScript(
             input.text,
-            limit: min(limit, _limitOf(voices)),
+            limit: min(limit, _limitOf(choices)),
             group: group,
             preserveLines: keepLines,
             labels: labels,
@@ -153,7 +153,7 @@ class ScriptPlan extends ChangeNotifier {
 
   void clear() {
     input.clear();
-    voices.clear();
+    choices.clear();
     name = folder = null;
     parse();
   }
@@ -184,13 +184,13 @@ class ScriptPlan extends ChangeNotifier {
 class Dubbing extends ChangeNotifier {
   Dubbing(this.ref) {
     plan = ScriptPlan(
-      (voices) => [
-        for (final voice
-            in voices.isEmpty ? [?_synthesisVoice()] : voices.values)
+      (choices) => [
+        for (final choice
+            in choices.isEmpty ? [?_synthesisChoice()] : choices.values)
           requestLimit(
-            voice.engine,
-            voice.params,
-            maximum: _maximum(voice.engine),
+            choice.engine,
+            choice.params,
+            maximum: _maximum(choice.engine),
           ),
       ].fold(5000, min),
     );
@@ -221,8 +221,8 @@ class Dubbing extends ChangeNotifier {
   var detailsOpen = false;
   var timingOpen = false;
 
-  /// Queue Qwen3 lines of one voice together.
-  var byVoice = false;
+  /// Queue Qwen3 lines of one LoRA together.
+  var byLora = false;
 
   Line? _active;
   SegmentDraft? draft;
@@ -273,8 +273,8 @@ class Dubbing extends ChangeNotifier {
   /// Whether the text, timing and versions of [line] can be changed now.
   bool editable(Line line) => !line.locked && !working && hold(line) == null;
 
-  /// Whether all of [batch] can get another voice now; locked ones keep
-  /// theirs.
+  /// Whether all of [batch] can get another LoRA or reference audio now; locked
+  /// ones keep theirs.
   bool assignable(Iterable<Line> batch) =>
       !working && batch.every((line) => line.locked || hold(line) == null);
   int get activeIndex => _active == null ? -1 : lines.indexOf(_active!);
@@ -352,9 +352,9 @@ class Dubbing extends ChangeNotifier {
     if (next == DubbingView.review) inspection.settle();
   });
 
-  VoiceChoice? _synthesisVoice() {
+  SpeechChoice? _synthesisChoice() {
     try {
-      return synthesisVoice(ref);
+      return synthesisChoice(ref);
     } on UserMessage {
       return null;
     }
@@ -381,7 +381,7 @@ class Dubbing extends ChangeNotifier {
     inspection.showProject();
     _undo.clear();
     _filterBy(SegmentFilter.all);
-    byVoice = finished = detailsOpen = false;
+    byLora = finished = detailsOpen = false;
     view = DubbingView.project;
     for (final line in script.lines) {
       line.selected = false;
@@ -401,21 +401,21 @@ class Dubbing extends ChangeNotifier {
     return p.normalize(p.absolute(p.join(root, 'user', 'projects')));
   }
 
-  /// The voice of [role] in the plan: the one chosen for it, the one it has in
-  /// the open project, or the synthesis page's.
-  VoiceChoice? planVoice(String role) {
-    final chosen = plan.voices[role];
+  /// The settings of [role] in the plan: the ones chosen for it, the ones it has
+  /// in the open project, or the synthesis page's.
+  SpeechChoice? planChoice(String role) {
+    final chosen = plan.choices[role];
     if (chosen != null) return chosen;
     if (project != null && _appending) {
       final line = lines.where((line) => line.role == role).firstOrNull;
       if (line != null) {
-        return VoiceChoice.of(
+        return SpeechChoice.of(
           line,
-          ref.read(voiceLibraryProvider).labelOf(line),
+          ref.read(choiceLibraryProvider).labelOf(line),
         );
       }
     }
-    return _synthesisVoice();
+    return _synthesisChoice();
   }
 
   bool _appending = false;
@@ -433,14 +433,14 @@ class Dubbing extends ChangeNotifier {
   /// Creates the project, or appends to the open one, from the plan.
   Future<void> create() async {
     if (busy || plan.units.isEmpty) return;
-    final voices = {
+    final choices = {
       for (final role in plan.roles.keys)
         role:
-            planVoice(role) ?? (throw UserMessage(t.synthesis.engineNotReady)),
+            planChoice(role) ?? (throw UserMessage(t.synthesis.engineNotReady)),
     };
     final added = [
       for (final unit in plan.units)
-        _line(unit.captions, plan.roleOf(unit), voices[plan.roleOf(unit)]!),
+        _line(unit.captions, plan.roleOf(unit), choices[plan.roleOf(unit)]!),
     ];
     if (appending) {
       _remember();
@@ -462,15 +462,15 @@ class Dubbing extends ChangeNotifier {
     notifyListeners();
   }
 
-  static Line _line(List<String> captions, String role, VoiceChoice voice) =>
+  static Line _line(List<String> captions, String role, SpeechChoice choice) =>
       Line(
           captions,
-          voice.engine,
+          choice.engine,
           role,
-          engineValues(voice.params),
-          effects: jsonObject(voice.params['_mix']),
+          engineValues(choice.params),
+          effects: jsonObject(choice.params['_mix']),
         )
-        ..style = voice.params['_style'] as String?
+        ..style = choice.params['_style'] as String?
         ..namedRole = true
         ..selected = false;
 
@@ -621,36 +621,36 @@ class Dubbing extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// How many of [batch] a voice change leaves without a current recording,
-  /// and how many stay because they are locked.
-  ({int redo, int kept, int locked}) voiceEffect(
+  /// How many of [batch] a change to [choice] leaves without a current
+  /// recording, and how many stay because they are locked.
+  ({int redo, int kept, int locked}) choiceEffect(
     List<Line> batch,
-    VoiceChoice voice,
+    SpeechChoice choice,
   ) {
     var redo = 0, locked = 0;
     for (final line in batch) {
       if (line.locked) {
         locked++;
-      } else if (line.take != null && _differs(line, voice)) {
+      } else if (line.take != null && _differs(line, choice)) {
         redo++;
       }
     }
     return (redo: redo, kept: batch.length - redo - locked, locked: locked);
   }
 
-  static bool _differs(Line line, VoiceChoice voice) =>
-      line.engine != voice.engine ||
+  static bool _differs(Line line, SpeechChoice choice) =>
+      line.engine != choice.engine ||
       jsonEncode(line.params) !=
-          jsonEncode(engineValues(cleanStyle(voice.engine, voice.params)));
+          jsonEncode(engineValues(cleanStyle(choice.engine, choice.params)));
 
-  void assign(List<Line> batch, VoiceChoice voice) {
+  void assign(List<Line> batch, SpeechChoice choice) {
     if (!assignable(batch)) throw UserMessage(t.production.heldLines);
     final free = batch.where((line) => !line.locked).toList();
     change(() {
       for (final line in free) {
-        line.assign(voice.engine, voice.label, {
-          ...voice.params,
-          if (voice.keepsTiming) '_mix': line.effects,
+        line.assign(choice.engine, choice.label, {
+          ...choice.params,
+          if (choice.keepsTiming) '_mix': line.effects,
         });
       }
     }, of: free);
@@ -865,7 +865,7 @@ class Dubbing extends ChangeNotifier {
     final script = project!;
     _remember();
     finished = false;
-    var queue = script.queue(jobs, byVoice: byVoice);
+    var queue = script.queue(jobs, byLora: byLora);
     if (ref.read(settingsProvider).maxRunningEngines == 1) {
       queue = byEngine(
         queue,

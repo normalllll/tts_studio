@@ -12,8 +12,8 @@ import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/training.dart';
+import 'package:tts_studio/training/entry.dart';
 import 'package:tts_studio/training/speaker_dialog.dart';
-import 'package:tts_studio/training/voice.dart';
 
 Future<String?> pickTrainingFolder() async =>
     (await FilePicker.pickDirectory(dialogTitle: t.training.chooseProject))
@@ -28,7 +28,7 @@ Future<String?> pickTrainingFile() async => (await FilePicker.pickFile(
   allowedExtensions: trainingExtensions,
 ))?.path;
 
-/// Asks for a training folder, or a file when [file], and imports the voices
+/// Asks for a training folder, or a file when [file], and imports the results
 /// the user picks from it. Returns what was imported.
 Future<List<AssetEntry>> chooseTraining(
   BuildContext context, {
@@ -78,7 +78,7 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
   late var _path = widget.path;
   TrainingScan? _scan;
   Object? _error;
-  var _voices = const <Voice>[];
+  var _entries = const <TrainingEntry>[];
   var _importing = false;
   var _cancelled = false;
   final _imported = <AssetEntry>[];
@@ -101,14 +101,14 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
     setState(() {
       _scan = null;
       _error = null;
-      _voices = const [];
+      _entries = const [];
     });
     try {
       final scan = await scanTraining(path: path);
       if (!mounted || path != _path) return;
       setState(() {
         _scan = scan;
-        _voices = voicesOf(scan.items);
+        _entries = entriesOf(scan.items);
       });
     } catch (error) {
       if (mounted && path == _path) setState(() => _error = error);
@@ -126,35 +126,35 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
     }
   }
 
-  List<Voice> get _chosen => [
-    for (final voice in _voices)
-      if (voice.checked && voice.ready) voice,
+  List<TrainingEntry> get _chosen => [
+    for (final entry in _entries)
+      if (entry.checked && entry.ready) entry,
   ];
 
-  /// Imports the ticked voices. A failure stays on its row, and the dialog
+  /// Imports the ticked entries. A failure stays on its row, and the dialog
   /// closes only when all of them were imported. Those left after a cancel
   /// stay ticked.
   Future<bool> _import() async {
     setState(() => _importing = true);
     _cancelled = false;
     var failed = false;
-    for (final voice in _chosen) {
+    for (final entry in _chosen) {
       if (_cancelled) break;
       try {
-        final entry = await importTraining(
+        final asset = await importTraining(
           request: TrainingImport(
-            path: voice.path,
-            inner: voice.inner,
-            name: voice.name,
-            baseModel: voice.base!,
-            loraScale: voice.scale,
+            path: entry.path,
+            inner: entry.inner,
+            name: entry.name,
+            baseModel: entry.base!,
+            loraScale: entry.scale,
           ),
         );
-        _imported.add(entry);
-        voice.imported();
+        _imported.add(asset);
+        entry.imported();
       } catch (error) {
         failed = true;
-        voice.failure = _cancelled ? null : errorText(error);
+        entry.failure = _cancelled ? null : errorText(error);
       }
       if (!mounted) return false;
       setState(() {});
@@ -171,36 +171,36 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
     return false;
   }
 
-  Future<void> _chooseBase(Voice voice, String base) async {
-    setState(() => voice.checking = true);
+  Future<void> _chooseBase(TrainingEntry entry, String base) async {
+    setState(() => entry.checking = true);
     try {
       await checkTrainingBase(
-        path: voice.path,
-        inner: voice.inner,
+        path: entry.path,
+        inner: entry.inner,
         baseModel: base,
       );
-      voice.chooseBase(base);
+      entry.chooseBase(base);
     } catch (error) {
-      voice.failure = errorText(error);
+      entry.failure = errorText(error);
     }
-    if (mounted) setState(() => voice.checking = false);
+    if (mounted) setState(() => entry.checking = false);
   }
 
-  Future<void> _extract(Voice voice) async {
+  Future<void> _extract(TrainingEntry entry) async {
     final TrainingItem? result;
     try {
-      result = await showSpeakerDialog(context, ref, voice);
+      result = await showSpeakerDialog(context, ref, entry);
     } catch (error) {
       FrostToast.error(errorText(error));
       return;
     }
     if (result == null || !mounted) return;
-    setState(() => voice.completed(result!));
+    setState(() => entry.completed(result!));
     FrostToast.success(t.training.extracted);
   }
 
-  Future<void> _adjust(Voice voice) async {
-    await showVoiceSettings(context, voice);
+  Future<void> _adjust(TrainingEntry entry) async {
+    await showEntrySettings(context, entry);
     if (mounted) setState(() {});
   }
 
@@ -248,12 +248,12 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
 
   /// Names what was found, and LoRA models until it is known.
   String get _title {
-    final kinds = {for (final voice in _voices) voice.item.kind};
+    final kinds = {for (final entry in _entries) entry.item.kind};
     final condition = kinds.remove('gpt_condition');
     final speaker = kinds.remove('speaker_embedding');
     if (kinds.isEmpty && condition) return t.training.titleCondition;
     if (kinds.isEmpty && speaker) return t.training.titleSpeaker;
-    return condition ? t.training.titleBoth : t.training.titleVoice;
+    return condition ? t.training.titleBoth : t.training.titleLora;
   }
 
   Widget _hint(String text) => FrostText(
@@ -301,9 +301,9 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
         ].join('\n\n'),
       );
     }
-    final groups = <String, List<Voice>>{};
-    for (final voice in _voices) {
-      groups.putIfAbsent(voice.item.group, () => []).add(voice);
+    final groups = <String, List<TrainingEntry>>{};
+    for (final entry in _entries) {
+      groups.putIfAbsent(entry.item.group, () => []).add(entry);
     }
     final sections = groups.values.toList();
     return FrostPanelBleed(
@@ -323,12 +323,12 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
                     _hint(t.training.hintSingle),
                   ],
                   child: _hint(
-                    _voices.any((voice) => voice.checked)
+                    _entries.any((entry) => entry.checked)
                         ? t.training.hintSingle
                         : t.training.hint,
                   ),
                 ),
-                if (_voices.length > 1) ...[
+                if (_entries.length > 1) ...[
                   const SizedBox(height: FrostGap.related),
                   Row(
                     children: [
@@ -345,9 +345,9 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
                                 onPressed: _importing
                                     ? null
                                     : () => setState(() {
-                                        for (final voice in _voices) {
-                                          if (voice.ready) {
-                                            voice.checked = value;
+                                        for (final entry in _entries) {
+                                          if (entry.ready) {
+                                            entry.checked = value;
                                           }
                                         }
                                       }),
@@ -360,7 +360,7 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
                         padCount(
                           t.training.selected(n: _chosen.length),
                           _chosen.length,
-                          _voices.length,
+                          _entries.length,
                         ),
                       ),
                     ],
@@ -376,21 +376,21 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
               ],
             );
           }
-          final voices = sections[index - 1];
+          final entries = sections[index - 1];
           return Padding(
             padding: const EdgeInsets.only(top: FrostGap.section),
             child: FrostGroupedSection(
-              header: voices.first.item.groupName,
+              header: entries.first.item.groupName,
               children: [
-                for (final voice in voices)
-                  VoiceRow(
-                    key: ObjectKey(voice),
-                    voice: voice,
+                for (final entry in entries)
+                  EntryRow(
+                    key: ObjectKey(entry),
+                    entry: entry,
                     enabled: !_importing,
-                    onChecked: (value) => setState(() => voice.checked = value),
-                    onBase: (base) => _chooseBase(voice, base),
-                    onAdjust: () => _adjust(voice),
-                    onExtract: () => _extract(voice),
+                    onChecked: (value) => setState(() => entry.checked = value),
+                    onBase: (base) => _chooseBase(entry, base),
+                    onAdjust: () => _adjust(entry),
+                    onExtract: () => _extract(entry),
                   ),
               ],
             ),
@@ -402,9 +402,9 @@ class _TrainingImportDialogState extends ConsumerState<TrainingImportDialog> {
 }
 
 /// One training result: whether to import it, what it is and what it lacks.
-class VoiceRow extends StatelessWidget {
-  const VoiceRow({
-    required this.voice,
+class EntryRow extends StatelessWidget {
+  const EntryRow({
+    required this.entry,
     required this.enabled,
     required this.onChecked,
     required this.onBase,
@@ -413,7 +413,7 @@ class VoiceRow extends StatelessWidget {
     super.key,
   });
 
-  final Voice voice;
+  final TrainingEntry entry;
   final bool enabled;
   final ValueChanged<bool> onChecked;
   final ValueChanged<String> onBase;
@@ -422,22 +422,22 @@ class VoiceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final problem = voice.problem;
-    final (message, tone) = switch (voice.failure ??
+    final problem = entry.problem;
+    final (message, tone) = switch (entry.failure ??
         (problem == null ? null : problemText(problem))) {
       final failure? => (
         failure,
-        voice.state == TrainingState.needsSpeaker
+        entry.state == TrainingState.needsSpeaker
             ? FrostTextTone.caution
             : FrostTextTone.negative,
       ),
-      _ when voice.state == TrainingState.imported => (
+      _ when entry.state == TrainingState.imported => (
         t.training.stateImported,
         FrostTextTone.positive,
       ),
-      _ => (voice.summary, FrostTextTone.secondary),
+      _ => (entry.summary, FrostTextTone.secondary),
     };
-    final muted = switch (voice.state) {
+    final muted = switch (entry.state) {
       TrainingState.imported || TrainingState.unusable => true,
       _ => false,
     };
@@ -447,9 +447,9 @@ class VoiceRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           FrostCheckbox(
-            value: voice.checked && voice.ready,
-            semanticLabel: voice.name,
-            onChanged: enabled && voice.ready
+            value: entry.checked && entry.ready,
+            semanticLabel: entry.name,
+            onChanged: enabled && entry.ready
                 ? (value) => onChecked(value == true)
                 : null,
           ),
@@ -459,7 +459,7 @@ class VoiceRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 FrostText(
-                  voice.name,
+                  entry.name,
                   role: FrostTextRole.rowTitle,
                   content: true,
                   tone: muted ? FrostTextTone.secondary : FrostTextTone.primary,
@@ -477,20 +477,20 @@ class VoiceRow extends StatelessWidget {
                       tone: tone,
                       // An unusable file never changes, so its reason and the
                       // next step may take the space they need.
-                      maxLines: voice.state == TrainingState.unusable
+                      maxLines: entry.state == TrainingState.unusable
                           ? null
                           : 2,
-                      overflow: voice.state == TrainingState.unusable
+                      overflow: entry.state == TrainingState.unusable
                           ? null
                           : TextOverflow.ellipsis,
                     ),
                   ),
                 ),
                 // Both stay once they were used, so the list keeps its place.
-                if (voice.item.state == TrainingState.needsBase) ...[
+                if (entry.item.state == TrainingState.needsBase) ...[
                   const SizedBox(height: FrostGap.related),
                   Visibility.maintain(
-                    visible: voice.base == null,
+                    visible: entry.base == null,
                     child: FrostText(
                       t.training.baseUnknown,
                       role: FrostTextRole.footnote,
@@ -499,16 +499,16 @@ class VoiceRow extends StatelessWidget {
                   ),
                   const SizedBox(height: FrostGap.inline),
                   BasePicker(
-                    value: voice.base,
+                    value: entry.base,
                     onChanged:
                         enabled &&
-                            !voice.checking &&
-                            voice.state != TrainingState.imported
+                            !entry.checking &&
+                            entry.state != TrainingState.imported
                         ? onBase
                         : null,
                   ),
                 ],
-                if (voice.item.state == TrainingState.needsSpeaker) ...[
+                if (entry.item.state == TrainingState.needsSpeaker) ...[
                   const SizedBox(height: FrostGap.related),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
@@ -519,7 +519,7 @@ class VoiceRow extends StatelessWidget {
                           onPressed: enabled ? onExtract : null,
                         );
                         const done = _Extracted();
-                        return voice.state == TrainingState.needsSpeaker
+                        return entry.state == TrainingState.needsSpeaker
                             ? Steady(reserve: const [done], child: button)
                             : Steady(reserve: [button], child: done);
                       },
@@ -532,7 +532,7 @@ class VoiceRow extends StatelessWidget {
           const SizedBox(width: FrostGap.related),
           FrostButton.plain(
             label: t.training.adjust,
-            onPressed: enabled && voice.ready ? onAdjust : null,
+            onPressed: enabled && entry.ready ? onAdjust : null,
           ),
         ],
       ),
@@ -559,7 +559,7 @@ class _Extracted extends StatelessWidget {
   );
 }
 
-/// The models a voice can have been trained on, by the names users know.
+/// The models a result can have been trained on, by the names users know.
 class BasePicker extends StatelessWidget {
   const BasePicker({
     required this.value,
@@ -591,17 +591,20 @@ class BasePicker extends StatelessWidget {
   );
 }
 
-/// Name, base model and strength of one voice, before it is imported.
-Future<void> showVoiceSettings(BuildContext context, Voice voice) async {
-  final name = TextEditingController(text: voice.name);
-  var base = voice.base;
-  var scale = voice.scale;
+/// Name, base model and strength of one entry, before it is imported.
+Future<void> showEntrySettings(
+  BuildContext context,
+  TrainingEntry entry,
+) async {
+  final name = TextEditingController(text: entry.name);
+  var base = entry.base;
+  var scale = entry.scale;
   String? baseError;
   StateSetter? update;
   try {
     await showFrostFormDialog(
       context: context,
-      title: t.training.adjustTitle(name: voice.name),
+      title: t.training.adjustTitle(name: entry.name),
       submitLabel: t.training.done,
       sections: [
         FrostFormSection(
@@ -609,7 +612,7 @@ Future<void> showVoiceSettings(BuildContext context, Voice voice) async {
             StatefulBuilder(
               builder: (context, setState) {
                 update = setState;
-                final limit = voice.item.maxLoraScale;
+                final limit = entry.item.maxLoraScale;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -627,10 +630,10 @@ Future<void> showVoiceSettings(BuildContext context, Voice voice) async {
                         baseError = null;
                       }),
                     ),
-                    if (base == voice.base && voice.evidence != null) ...[
+                    if (base == entry.base && entry.evidence != null) ...[
                       const SizedBox(height: FrostGap.inline),
                       FrostText(
-                        voice.evidence!,
+                        entry.evidence!,
                         role: FrostTextRole.footnote,
                         tone: FrostTextTone.secondary,
                       ),
@@ -665,20 +668,20 @@ Future<void> showVoiceSettings(BuildContext context, Voice voice) async {
       ],
       onSubmit: () async {
         if (name.text.trim().isEmpty) return false;
-        if (base != voice.base) {
+        if (base != entry.base) {
           try {
             await checkTrainingBase(
-              path: voice.path,
-              inner: voice.inner,
+              path: entry.path,
+              inner: entry.inner,
               baseModel: base!,
             );
           } catch (error) {
             update?.call(() => baseError = errorText(error));
             return false;
           }
-          voice.chooseBase(base!);
+          entry.chooseBase(base!);
         }
-        voice
+        entry
           ..name = name.text.trim()
           ..scale = scale;
         return true;

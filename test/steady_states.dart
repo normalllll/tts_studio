@@ -164,7 +164,7 @@ void _guideModels(
     await _frames(tester);
     final names = {
       t.guide.stepModel,
-      t.guide.stepVoice,
+      t.guide.stepSpeaker,
       t.guide.stepListen,
       t.guide.trained,
       t.guide.trainedOrCondition,
@@ -310,17 +310,17 @@ void _guideModels(
           _expectWhole(tester, names, '$reason: $state');
         }
 
-        final voice = AssetEntry(
-          id: 'voice',
+        final lora = AssetEntry(
+          id: 'lora',
           kind: 'lora',
           name: 'A LoRA model',
           directory: _assetPath,
           model: base.id,
         );
-        api.assets = [...assets, voice];
+        api.assets = [...assets, lora];
         ref.invalidate(assetLibraryContentProvider);
         await check('something to choose');
-        if (purpose == GuidePurpose.trained) guide.chooseVoice(voice);
+        if (purpose == GuidePurpose.trained) guide.chooseLora(lora);
         await check('LoRA model chosen');
         guide.chooseReference('reference');
         await check('reference audio chosen');

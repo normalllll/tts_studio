@@ -13,7 +13,7 @@ import 'package:tts_studio/params/param_form.dart' show AudioPreviewButton;
 import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 
-/// Seconds of speech that imitate a voice well; longer recordings slow the
+/// Seconds of speech that imitate a speaker well; longer recordings slow the
 /// engines down or are cut by them.
 const _shortest = 3.0;
 const _longest = 15.0;

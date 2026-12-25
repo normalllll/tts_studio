@@ -146,8 +146,8 @@ class SynthesisPage extends ConsumerWidget {
     return ImportDrop(
       destination: Destination.synthesis,
       onRecording: imported,
-      onVoice: (voice) =>
-          FrostToast.success(t.library.imported(name: voice.name)),
+      onTrained: (asset) =>
+          FrostToast.success(t.library.imported(name: asset.name)),
       child: _Notices(
         engineId: engineId,
         child: FrostPinnedChrome(

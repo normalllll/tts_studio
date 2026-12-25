@@ -7,9 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/production/audio.dart';
+import 'package:tts_studio/production/choice.dart';
 import 'package:tts_studio/production/draft.dart';
 import 'package:tts_studio/production/script.dart';
-import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/frb_generated.dart';
@@ -255,8 +255,8 @@ void main() {
       final a = project.lines.first..locked = true;
       final b = project.lines[1], c = project.lines[2]..locked = true;
       final pinned = jsonEncode([a, c]);
-      expect(project.queue([c, b, a], byVoice: true), [b]);
-      expect(project.queue([project.lines.last, b], byVoice: true), [
+      expect(project.queue([c, b, a], byLora: true), [b]);
+      expect(project.queue([project.lines.last, b], byLora: true), [
         b,
         project.lines.last,
       ]);

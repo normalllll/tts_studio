@@ -38,7 +38,7 @@ Future<void> _act(Future<void> Function() action) async {
 }
 
 /// Whether Jianying is wired to the local engine: the gateway, the injection
-/// into Jianying, and the voice the dubbing uses. Built only while shown, since
+/// into Jianying, and the settings of the dubbing. Built only while shown, since
 /// the injector state is polled.
 class JianyingPage extends ConsumerWidget {
   const JianyingPage({super.key});
@@ -140,7 +140,7 @@ class JianyingPage extends ConsumerWidget {
                               injectorCard,
                             ],
                             const SizedBox(height: FrostGap.section),
-                            _VoiceSettings(beside: beside),
+                            _DubbingSettings(beside: beside),
                           ],
                         );
                       },
@@ -293,17 +293,17 @@ class _InjectorSection extends ConsumerWidget {
   }
 }
 
-class _VoiceSettings extends ConsumerStatefulWidget {
-  const _VoiceSettings({required this.beside});
+class _DubbingSettings extends ConsumerStatefulWidget {
+  const _DubbingSettings({required this.beside});
 
   /// Whether the engine column sits beside the parameters.
   final bool beside;
 
   @override
-  ConsumerState<_VoiceSettings> createState() => _VoiceSettingsState();
+  ConsumerState<_DubbingSettings> createState() => _DubbingSettingsState();
 }
 
-class _VoiceSettingsState extends ConsumerState<_VoiceSettings> {
+class _DubbingSettingsState extends ConsumerState<_DubbingSettings> {
   Json? _pending;
   Timer? _timer;
   late final Settings _settings;
@@ -385,7 +385,7 @@ class _VoiceSettingsState extends ConsumerState<_VoiceSettings> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FrostPicker<String>.menu(
-          label: t.jianying.voiceEngine,
+          label: t.jianying.dubbingEngine,
           value: engineId,
           options: [
             for (final engine in engines)
@@ -450,7 +450,7 @@ class _VoiceSettingsState extends ConsumerState<_VoiceSettings> {
           );
 
     return SectionCard(
-      title: t.jianying.voiceSettings,
+      title: t.jianying.dubbingSettings,
       trailing: [
         FrostButton.plain(
           label: t.jianying.useDraft,

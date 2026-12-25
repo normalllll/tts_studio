@@ -1059,7 +1059,7 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String get titleBoth => '导入 LoRA 模型 / 条件向量';
   @override
-  String get titleVoice => '导入 LoRA 模型';
+  String get titleLora => '导入 LoRA 模型';
   @override
   String get titleCondition => '导入条件向量';
   @override
@@ -1098,7 +1098,7 @@ class _Translations$training$zh_CN extends Translations$training$en {
   @override
   String epoch({required Object n}) => '第 ${n} 轮';
   @override
-  String get kindVoice => 'LoRA 模型';
+  String get kindLora => 'LoRA 模型';
   @override
   String get kindSpeaker => '说话人嵌入';
   @override
@@ -1194,7 +1194,7 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get stepModel => '底模';
   @override
-  String get stepVoice => 'LoRA 模型 / 参考音频';
+  String get stepSpeaker => 'LoRA 模型 / 参考音频';
   @override
   String get stepListen => '试听';
   @override
@@ -1235,7 +1235,7 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get needModel => '先完成第 1 步';
   @override
-  String get needVoice => '先完成第 2 步';
+  String get needSpeaker => '先完成第 2 步';
   @override
   String get engineMissing => '软件文件不完整，缺少对应的引擎。请重新解压安装包。';
   @override
@@ -1248,7 +1248,7 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get next => '下一步';
   @override
-  String usingVoice({required Object name}) => '正在使用「${name}」';
+  String usingLora({required Object name}) => '正在使用「${name}」';
   @override
   String get regenerate => '再生成一次';
   @override
@@ -1262,7 +1262,7 @@ class _Translations$guide$zh_CN extends Translations$guide$en {
   @override
   String get installModel => '先安装所选的底模';
   @override
-  String get chooseVoice => '先选择 LoRA 模型或参考音频';
+  String get chooseSpeaker => '先选择 LoRA 模型或参考音频';
 }
 
 // Path: history
@@ -1391,7 +1391,7 @@ class _Translations$jianying$zh_CN extends Translations$jianying$en {
   @override
   String get inject => '注入剪映';
   @override
-  String get voiceEngine => '引擎';
+  String get dubbingEngine => '引擎';
   @override
   String get saveHistory => '保存到历史';
   @override
@@ -1399,7 +1399,7 @@ class _Translations$jianying$zh_CN extends Translations$jianying$en {
   @override
   String get engineRequired => '引擎就绪后才能编辑参数。引擎未运行时，剪映任务会失败，除非在引擎页打开了「收到请求时启动」。';
   @override
-  String get voiceSettings => '配音设置';
+  String get dubbingSettings => '配音设置';
   @override
   String get useDraft => '使用合成页参数';
   @override
@@ -1616,7 +1616,7 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get stepPaste => '贴台词';
   @override
-  String get stepVoices => '选 LoRA / 参考音频';
+  String get stepChoices => '选 LoRA / 参考音频';
   @override
   String get stepGenerate => '生成';
   @override
@@ -1701,7 +1701,7 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get untitled => '未命名';
   @override
-  String voiceProblem({required Object role, required Object reason}) =>
+  String choiceProblem({required Object role, required Object reason}) =>
       '${role}：${reason}';
   @override
   String get saveTo => '保存到';
@@ -1767,7 +1767,7 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get qwenOnly => '仅 Qwen3';
   @override
-  String get byVoice => '相同的 LoRA / 参考音频排在一起生成';
+  String get byLora => '相同的 LoRA / 参考音频排在一起生成';
   @override
   String get continuity => '前后段连贯（实验）';
   @override
@@ -1854,19 +1854,19 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get fewerRoles => '收起';
   @override
-  String get mixedVoices => '多种设置';
+  String get mixedChoices => '多种设置';
   @override
-  String get changeVoice => 'LoRA / 参考音频';
+  String get changeChoice => 'LoRA / 参考音频';
   @override
-  String voiceFor({required Object role}) => '${role} · LoRA / 参考音频';
+  String choiceFor({required Object role}) => '${role} · LoRA / 参考音频';
   @override
-  String get chooseVoice => '选择 LoRA / 参考音频';
+  String get noChoice => '选择 LoRA / 参考音频';
   @override
-  String get synthesisVoice => '用合成页当前的设置';
+  String get synthesisChoice => '用合成页当前的设置';
   @override
-  String get presetVoices => '预设（点三角先试听）';
+  String get presetChoices => '预设（点三角先试听）';
   @override
-  String get trainedVoices => 'LoRA 模型';
+  String get loraModels => 'LoRA 模型';
   @override
   String get recordings => '参考音频';
   @override
@@ -1874,11 +1874,11 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get recordingsWith => '引擎';
   @override
-  String get noVoices => '没有符合的项';
+  String get noMatches => '没有符合的项';
   @override
-  String get searchVoices => '搜索';
+  String get searchChoices => '搜索';
   @override
-  String get listenVoice => '试听';
+  String get listenChoice => '试听';
   @override
   String get noPreview => '没有试听音频';
   @override
@@ -1886,9 +1886,9 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String needsModel({required Object name}) => '需要 ${name} 底模';
   @override
-  String saveVoiceOf({required Object n}) => '把第 ${n} 段的设置存为预设';
+  String saveChoiceOf({required Object n}) => '把第 ${n} 段的设置存为预设';
   @override
-  String changeVoiceTitle({required Object name}) => '换成“${name}”？';
+  String changeChoiceTitle({required Object name}) => '换成“${name}”？';
   @override
   String changeEngine({required Object name, required Object engine}) =>
       '“${name}”用 ${engine} 生成，和现在的引擎不同，第一次生成前要先载入它。';
@@ -1907,7 +1907,7 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get changeConfirm => '更换';
   @override
-  String voiceChanged({required Object name}) => '已换成“${name}”';
+  String choiceChanged({required Object name}) => '已换成“${name}”';
   @override
   String get allLocked => '这些段落都已锁定';
   @override
@@ -2130,7 +2130,7 @@ class _Translations$production$zh_CN extends Translations$production$en {
   @override
   String get original => '听未裁剪的音频';
   @override
-  String get saveVoice => '存为预设';
+  String get saveChoice => '存为预设';
   @override
   String get ignore => '忽略提示';
   @override
@@ -3078,7 +3078,7 @@ extension on TranslationsZhCn {
           'training.chooseProject' => '选择 LoRA 文件夹',
           'training.chooseFile' => '选择 LoRA 文件',
           'training.titleBoth' => '导入 LoRA 模型 / 条件向量',
-          'training.titleVoice' => '导入 LoRA 模型',
+          'training.titleLora' => '导入 LoRA 模型',
           'training.titleCondition' => '导入条件向量',
           'training.titleSpeaker' => '导入说话人嵌入',
           'training.scanning' => '正在读取所选文件',
@@ -3101,7 +3101,7 @@ extension on TranslationsZhCn {
           'training.bestStep' => ({required Object n}) => '最佳（第 ${n} 步）',
           'training.step' => ({required Object n}) => '第 ${n} 步',
           'training.epoch' => ({required Object n}) => '第 ${n} 轮',
-          'training.kindVoice' => 'LoRA 模型',
+          'training.kindLora' => 'LoRA 模型',
           'training.kindSpeaker' => '说话人嵌入',
           'training.kindCondition' => '条件向量',
           'training.base' => '底模',
@@ -3148,7 +3148,7 @@ extension on TranslationsZhCn {
           'guide.reopen' => '首次使用引导',
           'guide.open' => '打开',
           'guide.stepModel' => '底模',
-          'guide.stepVoice' => 'LoRA 模型 / 参考音频',
+          'guide.stepSpeaker' => 'LoRA 模型 / 参考音频',
           'guide.stepListen' => '试听',
           'guide.trained' => 'LoRA 模型',
           'guide.recording' => '参考音频（zero-shot）',
@@ -3170,20 +3170,20 @@ extension on TranslationsZhCn {
           'guide.success' => '生成成功。以后在「合成」页输入文字即可生成。',
           'guide.finish' => '完成',
           'guide.needModel' => '先完成第 1 步',
-          'guide.needVoice' => '先完成第 2 步',
+          'guide.needSpeaker' => '先完成第 2 步',
           'guide.engineMissing' => '软件文件不完整，缺少对应的引擎。请重新解压安装包。',
           'guide.sampleZh' => '你好，很高兴认识你。今天天气不错，我们一起出去走走吧。',
           'guide.sampleJa' => 'こんにちは。今日はとてもいい天気ですね。一緒に散歩に行きましょう。',
           'guide.sampleEn' => 'Hello, nice to meet you. The weather is lovely today, so let\'s go for a walk.',
           'guide.next' => '下一步',
-          'guide.usingVoice' => ({required Object name}) => '正在使用「${name}」',
+          'guide.usingLora' => ({required Object name}) => '正在使用「${name}」',
           'guide.regenerate' => '再生成一次',
           'guide.lighter' => '显存占用更少',
           'guide.trainedOrCondition' => 'LoRA 模型 / 条件向量',
           'guide.languages' => ({required Object n}) => '${n} 种语言',
           'guide.chooseModel' => '先选择底模',
           'guide.installModel' => '先安装所选的底模',
-          'guide.chooseVoice' => '先选择 LoRA 模型或参考音频',
+          'guide.chooseSpeaker' => '先选择 LoRA 模型或参考音频',
           'history.searchPlaceholder' => '搜索文本或引擎',
           'history.source' => '来源',
           'history.all' => '全部',
@@ -3252,12 +3252,12 @@ extension on TranslationsZhCn {
           'jianying.port' => '网关端口',
           'jianying.reinject' => '重新注入',
           'jianying.inject' => '注入剪映',
-          'jianying.voiceEngine' => '引擎',
+          'jianying.dubbingEngine' => '引擎',
           'jianying.saveHistory' => '保存到历史',
           'jianying.chooseEngine' => '先选择一个引擎。',
           'jianying.engineRequired' =>
             '引擎就绪后才能编辑参数。引擎未运行时，剪映任务会失败，除非在引擎页打开了「收到请求时启动」。',
-          'jianying.voiceSettings' => '配音设置',
+          'jianying.dubbingSettings' => '配音设置',
           'jianying.useDraft' => '使用合成页参数',
           'jianying.draftMismatch' => '合成页选的不是这个引擎，先在合成页切换到它',
           'jianying.draftApplied' => '已使用合成页参数',
@@ -3363,7 +3363,7 @@ extension on TranslationsZhCn {
           'production.uncertainSplit' => '还没有可靠的字幕分界。请先在台词之间设定分界时间，再拆开',
           'production.startTitle' => '把台词变成一整段配音',
           'production.stepPaste' => '贴台词',
-          'production.stepVoices' => '选 LoRA / 参考音频',
+          'production.stepChoices' => '选 LoRA / 参考音频',
           'production.stepGenerate' => '生成',
           'production.stepListen' => '逐段听和重做',
           'production.stepExport' => '导出',
@@ -3411,7 +3411,7 @@ extension on TranslationsZhCn {
           'production.narratorField' => '没写角色的台词算作',
           'production.narrator' => '旁白',
           'production.untitled' => '未命名',
-          'production.voiceProblem' => ({
+          'production.choiceProblem' => ({
             required Object role,
             required Object reason,
           }) => '${role}：${reason}',
@@ -3458,7 +3458,7 @@ extension on TranslationsZhCn {
                 (_root.$meta.cardinalResolver ??
                 PluralResolvers.cardinal('zh'))(n, other: '${n} 段'),
           'production.qwenOnly' => '仅 Qwen3',
-          'production.byVoice' => '相同的 LoRA / 参考音频排在一起生成',
+          'production.byLora' => '相同的 LoRA / 参考音频排在一起生成',
           'production.continuity' => '前后段连贯（实验）',
           'production.continuityOff' => '关闭，每段独立生成',
           'production.continuityCodes' => '接着上一段生成',
@@ -3524,30 +3524,30 @@ extension on TranslationsZhCn {
                 (_root.$meta.cardinalResolver ??
                 PluralResolvers.cardinal('zh'))(n, other: '全部 ${n} 个角色'),
           'production.fewerRoles' => '收起',
-          'production.mixedVoices' => '多种设置',
-          'production.changeVoice' => 'LoRA / 参考音频',
-          'production.voiceFor' => ({
+          'production.mixedChoices' => '多种设置',
+          'production.changeChoice' => 'LoRA / 参考音频',
+          'production.choiceFor' => ({
             required Object role,
           }) => '${role} · LoRA / 参考音频',
-          'production.chooseVoice' => '选择 LoRA / 参考音频',
-          'production.synthesisVoice' => '用合成页当前的设置',
-          'production.presetVoices' => '预设（点三角先试听）',
-          'production.trainedVoices' => 'LoRA 模型',
+          'production.noChoice' => '选择 LoRA / 参考音频',
+          'production.synthesisChoice' => '用合成页当前的设置',
+          'production.presetChoices' => '预设（点三角先试听）',
+          'production.loraModels' => 'LoRA 模型',
           'production.recordings' => '参考音频',
           'production.conditions' => '条件向量 / 说话人嵌入',
           'production.recordingsWith' => '引擎',
-          'production.noVoices' => '没有符合的项',
-          'production.searchVoices' => '搜索',
-          'production.listenVoice' => '试听',
+          'production.noMatches' => '没有符合的项',
+          'production.searchChoices' => '搜索',
+          'production.listenChoice' => '试听',
           'production.noPreview' => '没有试听音频',
           'production.noEngineFits' => '没有能用它的引擎',
           'production.needsModel' => ({
             required Object name,
           }) => '需要 ${name} 底模',
-          'production.saveVoiceOf' => ({
+          'production.saveChoiceOf' => ({
             required Object n,
           }) => '把第 ${n} 段的设置存为预设',
-          'production.changeVoiceTitle' => ({
+          'production.changeChoiceTitle' => ({
             required Object name,
           }) => '换成“${name}”？',
           'production.changeEngine' => ({
@@ -3566,7 +3566,7 @@ extension on TranslationsZhCn {
                 (_root.$meta.cardinalResolver ??
                 PluralResolvers.cardinal('zh'))(n, other: '${n} 段已锁定，保持不变。'),
           'production.changeConfirm' => '更换',
-          'production.voiceChanged' => ({
+          'production.choiceChanged' => ({
             required Object name,
           }) => '已换成“${name}”',
           'production.allLocked' => '这些段落都已锁定',
@@ -3698,7 +3698,7 @@ extension on TranslationsZhCn {
           'production.independentOnce' => '这次不接上一段，重做',
           'production.assisted' => '借上一段的语气，重做一次',
           'production.original' => '听未裁剪的音频',
-          'production.saveVoice' => '存为预设',
+          'production.saveChoice' => '存为预设',
           'production.ignore' => '忽略提示',
           'production.unignore' => '恢复提示',
           'production.deleteSegment' => '删除这一段',

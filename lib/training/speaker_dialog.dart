@@ -16,31 +16,31 @@ import 'package:tts_studio/src/rust/api/assets.dart' show recordingExtensions;
 import 'package:tts_studio/src/rust/api/models.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/training.dart';
-import 'package:tts_studio/training/voice.dart';
+import 'package:tts_studio/training/entry.dart';
 
-/// Computes the speaker embedding [voice] lacks from the audio it was trained
+/// Computes the speaker embedding [entry] lacks from the audio it was trained
 /// with. Null when the user closes the dialog without a result.
 Future<TrainingItem?> showSpeakerDialog(
   BuildContext context,
   WidgetRef ref,
-  Voice voice,
+  TrainingEntry entry,
 ) async {
   // Known before the dialog opens, so nothing in it moves afterwards.
   final (audio, models, inUse) = await (
-    trainingAudio(path: voice.path, inner: voice.inner),
+    trainingAudio(path: entry.path, inner: entry.inner),
     ref.read(modelsProvider.future),
     ref.read(engineModelsProvider.future),
   ).wait;
   if (!context.mounted) return null;
   final installed =
-      models.any((model) => _installed(model, voice.base)) ||
-      inUse.any((model) => model.baseModel == voice.base);
+      models.any((model) => _installed(model, entry.base)) ||
+      inUse.any((model) => model.baseModel == entry.base);
   final before = ref.read(playbackProvider).path;
   final item = await showFrostDialog<TrainingItem>(
     context: context,
     barrierDismissible: false,
     builder: (_) =>
-        _SpeakerDialog(voice: voice, audio: audio, needsModel: !installed),
+        _SpeakerDialog(entry: entry, audio: audio, needsModel: !installed),
   );
   // What was played here has no button left to stop it.
   if (context.mounted && ref.read(playbackProvider).path != before) {
@@ -54,12 +54,12 @@ bool _installed(ModelEntry model, String? base) =>
 
 class _SpeakerDialog extends ConsumerStatefulWidget {
   const _SpeakerDialog({
-    required this.voice,
+    required this.entry,
     required this.audio,
     required this.needsModel,
   });
 
-  final Voice voice;
+  final TrainingEntry entry;
 
   /// The clip the training project names.
   final String? audio;
@@ -80,7 +80,7 @@ class _SpeakerDialogState extends ConsumerState<_SpeakerDialog> {
   ModelEntry? get _model => ref
       .watch(modelsProvider)
       .value
-      ?.where((model) => model.baseModel == widget.voice.base)
+      ?.where((model) => model.baseModel == widget.entry.base)
       .firstOrNull;
 
   /// Stops the audio in view before its button shows another or is disabled.
@@ -117,8 +117,8 @@ class _SpeakerDialogState extends ConsumerState<_SpeakerDialog> {
     });
     try {
       final result = await computeSpeaker(
-        path: widget.voice.path,
-        inner: widget.voice.inner,
+        path: widget.entry.path,
+        inner: widget.entry.inner,
         audio: _audio!,
       );
       if (mounted) Navigator.of(context).pop(result);
@@ -138,7 +138,7 @@ class _SpeakerDialogState extends ConsumerState<_SpeakerDialog> {
     final model = _model;
     final hasModel = !widget.needsModel || _installed(model!, model.baseModel);
     return FrostDialog(
-      title: t.training.extractTitle(name: widget.voice.name),
+      title: t.training.extractTitle(name: widget.entry.name),
       actions: [
         FrostDialogAction(
           label: t.common.cancel,
@@ -192,7 +192,7 @@ class _SpeakerDialogState extends ConsumerState<_SpeakerDialog> {
             if (widget.needsModel) ...[
               const SizedBox(height: FrostGap.section),
               FrostText(
-                t.training.needsBase(name: baseModelName(widget.voice.base!)),
+                t.training.needsBase(name: baseModelName(widget.entry.base!)),
               ),
               const SizedBox(height: FrostGap.related),
               FrostGroupedSection(children: [ModelTile(model: model!)]),

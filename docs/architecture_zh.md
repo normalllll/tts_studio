@@ -55,7 +55,7 @@ Studio 文件夹里有 `engines/`、`bin/`（引擎程序），以及用户数�
 | `guide/` | 从空的 Studio 文件夹到第一次合成的引导，显示在合成页的位置 |
 | `library/` | LoRA / 参考音频页、参考音频对话框、把音频拖进窗口，以及资产列表状态；参数表单的资产下拉也读它 |
 | `synthesis/` | 合成草稿（持久化）、生成状态和合成页 |
-| `production/` | 配音项目：项目文件与分段（`script.dart`）、未应用的编辑（`draft.dart`）、LoRA 与参考音频的选择（`voices.dart`）、批量生成（`logic.dart`）、音频处理与导出（`audio.dart`）、质检及其报告（`lab.dart`、`inspection.dart`），以及各视图 |
+| `production/` | 配音项目：项目文件与分段（`script.dart`）、未应用的编辑（`draft.dart`）、LoRA 与参考音频的选择（`choice.dart`）、批量生成（`logic.dart`）、音频处理与导出（`audio.dart`）、质检及其报告（`lab.dart`、`inspection.dart`），以及各视图 |
 | `history/` | 历史记录、全局唯一的播放器、波形和结果卡片 |
 | `jianying/` | 注入器状态轮询和剪映页 |
 | `settings/` | 设置文档模型、按顺序保存和设置页 |

@@ -210,7 +210,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       body: ImportDrop(
         destination: Destination.library,
         onRecording: (_) => _showAll(),
-        onVoice: (_) => _showAll(),
+        onTrained: (_) => _showAll(),
         child: NoticeHost(
           id: problems.isEmpty ? null : problems.join('\n'),
           notice: FrostInlineBanner(

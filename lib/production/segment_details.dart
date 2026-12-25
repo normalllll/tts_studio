@@ -12,12 +12,12 @@ import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/production/actions.dart';
 import 'package:tts_studio/production/audio.dart';
+import 'package:tts_studio/production/choice.dart';
 import 'package:tts_studio/production/draft.dart';
 import 'package:tts_studio/production/logic.dart';
 import 'package:tts_studio/production/project_view.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/production/segment_list.dart';
-import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/shared/steady.dart';
 import 'package:tts_studio/ui/custom/waveform.dart';
@@ -43,7 +43,7 @@ class SegmentDetails extends ConsumerWidget {
     if (line == null || draft == null) {
       return Panel(child: Center(child: Note(t.production.emptyDetails)));
     }
-    final library = ref.watch(voiceLibraryProvider);
+    final library = ref.watch(choiceLibraryProvider);
     const inset = EdgeInsets.symmetric(horizontal: FrostGap.panelInset);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,7 +58,7 @@ class SegmentDetails extends ConsumerWidget {
           child: _Header(
             dubbing: dubbing,
             line: line,
-            voice: library.shownOf(line),
+            choice: library.shownOf(line),
             engine: library.engineName(line.engine),
             onBack: onBack,
           ),
@@ -148,14 +148,14 @@ class _Header extends ConsumerWidget {
   const _Header({
     required this.dubbing,
     required this.line,
-    required this.voice,
+    required this.choice,
     required this.engine,
     required this.onBack,
   });
 
   final Dubbing dubbing;
   final Line line;
-  final String voice;
+  final String choice;
   final String engine;
   final VoidCallback? onBack;
 
@@ -183,9 +183,9 @@ class _Header extends ConsumerWidget {
         const SizedBox(width: FrostGap.related),
         Expanded(
           child: FrostTooltip(
-            message: '${line.role} · $voice · $engine',
+            message: '${line.role} · $choice · $engine',
             child: FrostText(
-              voice,
+              choice,
               role: FrostTextRole.footnote,
               tone: FrostTextTone.secondary,
               content: true,
@@ -375,9 +375,9 @@ class _Header extends ConsumerWidget {
                   ref.read(playbackProvider.notifier).toggle(original),
             ),
           FrostMenuAction(
-            l.saveVoice,
+            l.saveChoice,
             leading: FrostGlyph.icon(AppIcons.presets),
-            onSelected: () => attempt(() => saveVoice(ref, line)),
+            onSelected: () => attempt(() => saveChoice(ref, line)),
           ),
           if (script.review(i) || line.ignored)
             FrostMenuAction(

@@ -8,17 +8,17 @@ import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/production/actions.dart';
-import 'package:tts_studio/production/voices.dart';
+import 'package:tts_studio/production/choice.dart';
 import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/synthesis/logic.dart';
 import 'package:tts_studio/synthesis/styles.dart';
 
-/// Opens the choice of voices: the synthesis page's, presets, and LoRA models
-/// and reference audio straight from the voice library.
-class VoiceMenu extends ConsumerStatefulWidget {
-  const VoiceMenu({
+/// Opens the choice of engine settings: the synthesis page's, presets, and LoRA models
+/// and reference audio straight from the library.
+class ChoiceMenu extends ConsumerStatefulWidget {
+  const ChoiceMenu({
     required this.title,
     required this.onChosen,
     required this.builder,
@@ -29,7 +29,7 @@ class VoiceMenu extends ConsumerStatefulWidget {
   });
 
   final String title;
-  final FutureOr<void> Function(VoiceChoice voice) onChosen;
+  final FutureOr<void> Function(SpeechChoice choice) onChosen;
   final Widget Function(
     BuildContext context,
     FocusNode focus,
@@ -37,23 +37,23 @@ class VoiceMenu extends ConsumerStatefulWidget {
   )
   builder;
 
-  /// The voice to keep settings of where the engine stays the same.
-  final VoiceChoice? current;
+  /// The choice to keep settings of where the engine stays the same.
+  final SpeechChoice? current;
   final String? saveLabel;
   final VoidCallback? onSave;
 
   @override
-  ConsumerState<VoiceMenu> createState() => _VoiceMenuState();
+  ConsumerState<ChoiceMenu> createState() => _ChoiceMenuState();
 }
 
-class _VoiceMenuState extends ConsumerState<VoiceMenu> {
-  /// Below this the voices are better read above the control.
+class _ChoiceMenuState extends ConsumerState<ChoiceMenu> {
+  /// Below this the choices are better read above the control.
   static const _least = 160.0;
 
   /// What a popover keeps free around its content and to the window's edge.
   static const _inset = 16.0, _margin = 8.0;
 
-  /// The height the voices can take below the control.
+  /// The height the choices can take below the control.
   var _room = double.infinity;
 
   /// A popover opens upwards when all of its content does not fit below, so
@@ -93,14 +93,14 @@ class _VoiceMenuState extends ConsumerState<VoiceMenu> {
     }),
     contentBuilder: (_, close) => ConstrainedBox(
       constraints: BoxConstraints(maxHeight: _room),
-      child: SingleChildScrollView(primary: false, child: _voices(close)),
+      child: SingleChildScrollView(primary: false, child: _choices(close)),
     ),
   );
 
-  Widget _voices(VoidCallback close) {
+  Widget _choices(VoidCallback close) {
     final onSave = widget.onSave;
     final onChosen = widget.onChosen;
-    return _Voices(
+    return _Choices(
       current: widget.current,
       saveLabel: widget.saveLabel,
       onSave: onSave == null
@@ -116,7 +116,7 @@ class _VoiceMenuState extends ConsumerState<VoiceMenu> {
           final style = await openStyle(ref, engine, preset);
           if (style == null) return;
           await onChosen(
-            VoiceChoice(
+            SpeechChoice(
               engine: engine,
               label: style.name,
               params: style.params,
@@ -125,34 +125,34 @@ class _VoiceMenuState extends ConsumerState<VoiceMenu> {
           );
         });
       },
-      onVoice: (voice) {
+      onChoice: (choice) {
         close();
-        attempt(() => onChosen(voice));
+        attempt(() => onChosen(choice));
       },
     );
   }
 }
 
-class _Voices extends ConsumerStatefulWidget {
-  const _Voices({
+class _Choices extends ConsumerStatefulWidget {
+  const _Choices({
     required this.current,
     required this.saveLabel,
     required this.onSave,
     required this.onPreset,
-    required this.onVoice,
+    required this.onChoice,
   });
 
-  final VoiceChoice? current;
+  final SpeechChoice? current;
   final String? saveLabel;
   final VoidCallback? onSave;
   final void Function(String engine, Preset preset) onPreset;
-  final ValueChanged<VoiceChoice> onVoice;
+  final ValueChanged<SpeechChoice> onChoice;
 
   @override
-  ConsumerState<_Voices> createState() => _VoicesState();
+  ConsumerState<_Choices> createState() => _ChoicesState();
 }
 
-class _VoicesState extends ConsumerState<_Voices> {
+class _ChoicesState extends ConsumerState<_Choices> {
   static const _searchFrom = 9;
   final _search = TextEditingController();
   String? _engine;
@@ -166,7 +166,7 @@ class _VoicesState extends ConsumerState<_Voices> {
   @override
   Widget build(BuildContext context) {
     final l = t.production;
-    final library = ref.watch(voiceLibraryProvider);
+    final library = ref.watch(choiceLibraryProvider);
     final settings = ref.watch(settingsProvider);
     final engines = ref.watch(installedEnginesProvider).value ?? const [];
     final draft = ref.watch(draftProvider);
@@ -175,7 +175,7 @@ class _VoicesState extends ConsumerState<_Voices> {
         for (final preset in settings.presets(engine.id)) (engine, preset),
     ];
     final many =
-        presets.length + library.voices.length + library.recordings.length >=
+        presets.length + library.trained.length + library.recordings.length >=
         _searchFrom;
     final query = _search.text.trim().toLowerCase();
     bool matches(String text) => text.toLowerCase().contains(query);
@@ -183,9 +183,9 @@ class _VoicesState extends ConsumerState<_Voices> {
       for (final (engine, preset) in presets)
         if (matches('${styleLabel(preset)} ${engine.name}')) (engine, preset),
     ];
-    final voices = library.voices.where((v) => matches(v.asset.name));
-    final loras = voices.where((v) => loraKinds.contains(v.asset.kind));
-    final conditions = voices.where((v) => !loraKinds.contains(v.asset.kind));
+    final trained = library.trained.where((v) => matches(v.asset.name));
+    final loras = trained.where((v) => loraKinds.contains(v.asset.kind));
+    final conditions = trained.where((v) => !loraKinds.contains(v.asset.kind));
     final recordings = library.recordings
         .where((v) => matches(v.asset.name))
         .toList();
@@ -208,19 +208,20 @@ class _VoicesState extends ConsumerState<_Voices> {
             ),
           );
 
-    Widget asset(LibraryVoice voice, String? engine) => _VoiceRow(
-      label: voice.asset.name,
-      detail: voice.blocked ?? library.engineName(engine!),
-      preview: voice.asset.previewPath,
-      onPressed: voice.blocked != null
+    Widget asset(LibraryChoice choice, String? engine) => _ChoiceRow(
+      label: choice.asset.name,
+      detail: choice.blocked ?? library.engineName(engine!),
+      preview: choice.asset.previewPath,
+      onPressed: choice.blocked != null
           ? null
-          : () =>
-                widget.onVoice(library.choose(voice, engine!, widget.current)),
+          : () => widget.onChoice(
+              library.choose(choice, engine!, widget.current),
+            ),
     );
-    String? engineFor(LibraryVoice voice) =>
-        voice.engines.contains(widget.current?.engine)
+    String? engineFor(LibraryChoice choice) =>
+        choice.engines.contains(widget.current?.engine)
         ? widget.current!.engine
-        : voice.engines.firstOrNull;
+        : choice.engines.firstOrNull;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -228,7 +229,7 @@ class _VoicesState extends ConsumerState<_Voices> {
         if (many) ...[
           FrostTextField(
             controller: _search,
-            placeholder: l.searchVoices,
+            placeholder: l.searchChoices,
             leading: FrostIconSet.of(context).search,
             clearable: true,
             size: FrostControlSize.compact,
@@ -237,21 +238,21 @@ class _VoicesState extends ConsumerState<_Voices> {
           const SizedBox(height: FrostGap.inline),
         ],
         if (query.isEmpty)
-          _VoiceRow(
+          _ChoiceRow(
             icon: AppIcons.generate,
-            label: l.synthesisVoice,
+            label: l.synthesisChoice,
             detail: synthesisName ?? t.synthesis.noEngines,
             onPressed: synthesis == null
                 ? null
                 : () => attempt(() {
-                    final voice = ref.read(synthesisVoiceProvider)();
-                    if (voice != null) widget.onVoice(voice);
+                    final choice = ref.read(synthesisChoiceProvider)();
+                    if (choice != null) widget.onChoice(choice);
                   }),
           ),
         if (shownPresets.isNotEmpty) ...[
-          _Group(l.presetVoices, first: query.isNotEmpty),
+          _Group(l.presetChoices, first: query.isNotEmpty),
           for (final (engine, preset) in shownPresets)
-            _VoiceRow(
+            _ChoiceRow(
               label: styleLabel(preset),
               detail: engine.name,
               preview: preset.params['_preview'] as String?,
@@ -259,12 +260,12 @@ class _VoicesState extends ConsumerState<_Voices> {
             ),
         ],
         for (final (title, group) in [
-          (l.trainedVoices, loras),
+          (l.loraModels, loras),
           (l.conditions, conditions),
         ])
           if (group.isNotEmpty) ...[
             _Group(title, first: false),
-            for (final voice in group) asset(voice, engineFor(voice)),
+            for (final choice in group) asset(choice, engineFor(choice)),
           ],
         if (recordings.isNotEmpty) ...[
           _Group(l.recordings, first: false),
@@ -282,26 +283,26 @@ class _VoicesState extends ConsumerState<_Voices> {
                 onChanged: (id) => setState(() => _engine = id),
               ),
             ),
-          for (final voice in recordings)
+          for (final choice in recordings)
             asset(
-              voice,
-              voice.engines.contains(speaker) ? speaker : engineFor(voice),
+              choice,
+              choice.engines.contains(speaker) ? speaker : engineFor(choice),
             ),
         ],
         if (query.isNotEmpty &&
             shownPresets.isEmpty &&
-            voices.isEmpty &&
+            trained.isEmpty &&
             recordings.isEmpty)
           Padding(
             padding: const EdgeInsets.all(FrostGap.related),
-            child: Note(l.noVoices),
+            child: Note(l.noMatches),
           ),
         if (widget.saveLabel != null && widget.onSave != null) ...[
           const Padding(
             padding: EdgeInsets.symmetric(vertical: FrostGap.inline),
             child: FrostDivider(),
           ),
-          _VoiceRow(
+          _ChoiceRow(
             icon: AppIcons.presets,
             label: widget.saveLabel!,
             onPressed: widget.onSave,
@@ -338,9 +339,9 @@ class _Group extends StatelessWidget {
   );
 }
 
-/// A voice: its clip plays from the triangle, the rest of the row chooses it.
-class _VoiceRow extends StatelessWidget {
-  const _VoiceRow({
+/// A choice: its clip plays from the triangle, the rest of the row chooses it.
+class _ChoiceRow extends StatelessWidget {
+  const _ChoiceRow({
     required this.label,
     required this.onPressed,
     this.icon,

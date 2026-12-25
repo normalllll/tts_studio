@@ -6,7 +6,7 @@ String get driverDownloads => LocaleSettings.currentLocale == AppLocale.zhCn
     ? 'https://www.nvidia.cn/drivers/'
     : 'https://www.nvidia.com/drivers/';
 
-/// The tutorial for the first voice, by the language it is written in. A
+/// The tutorial for the first speech, by the language it is written in. A
 /// language without its own is offered the Chinese one, named as Chinese.
 /// Without any address the application shows no tutorial entry.
 const _tutorials = <AppLocale, String>{};

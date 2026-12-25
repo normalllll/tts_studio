@@ -20,7 +20,7 @@ AssetEntry _asset(String id, String kind, {String? family}) => AssetEntry(
 );
 
 void main() {
-  test('voices go to the parameters that accept them', () {
+  test('assets go to the parameters that accept them', () {
     final specs = parseParams([
       {
         'key': 'reference',
@@ -41,15 +41,15 @@ void main() {
       {'key': 'speed', 'type': 'float'},
     ]);
     expect(
-      voiceParams(
+      assetParams(
         specs,
         {'speed': 1.2, 'emotion': 'library/old', 'lora': 'library/other'},
         [
-          _asset('voice', 's2mel_lora', family: 'index_tts2'),
+          _asset('tone', 's2mel_lora', family: 'index_tts2'),
           _asset('clip', 'reference'),
         ],
       ),
-      {'speed': 1.2, 'lora': 'library/voice', 'reference': 'library/clip'},
+      {'speed': 1.2, 'lora': 'library/tone', 'reference': 'library/clip'},
     );
   });
 
@@ -140,19 +140,19 @@ void main() {
     addTearDown(container.dispose);
     final guide = container.read(guideProvider.notifier)
       ..chooseBase('index-tts-2.5')
-      ..chooseVoice(_asset('lora', 's2mel_lora'))
+      ..chooseLora(_asset('lora', 's2mel_lora'))
       ..chooseReference('clip');
     for (final purpose in [GuidePurpose.recording, GuidePurpose.trained]) {
       guide.choosePurpose(purpose);
       final state = container.read(guideProvider);
       expect(
-        (state.purpose, state.base, state.voice, state.reference),
+        (state.purpose, state.base, state.lora, state.reference),
         (purpose, 'index-tts-2.5', 'lora', 'clip'),
       );
     }
     // A LoRA belongs to one base model.
     guide.chooseBase('irodori-v5-small');
-    expect(container.read(guideProvider).voice, isNull);
+    expect(container.read(guideProvider).lora, isNull);
     expect(container.read(guideProvider).reference, 'clip');
   });
 }

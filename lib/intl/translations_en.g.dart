@@ -1439,7 +1439,7 @@ class Translations$training$en {
   String get titleBoth => 'Import LoRA models / condition vectors';
 
   /// en: 'Import LoRA models'
-  String get titleVoice => 'Import LoRA models';
+  String get titleLora => 'Import LoRA models';
 
   /// en: 'Import condition vectors'
   String get titleCondition => 'Import condition vectors';
@@ -1496,7 +1496,7 @@ class Translations$training$en {
   String epoch({required Object n}) => 'epoch ${n}';
 
   /// en: 'LoRA model'
-  String get kindVoice => 'LoRA model';
+  String get kindLora => 'LoRA model';
 
   /// en: 'speaker embedding'
   String get kindSpeaker => 'speaker embedding';
@@ -1639,7 +1639,7 @@ class Translations$guide$en {
   String get stepModel => 'Base model';
 
   /// en: 'LoRA model / Reference audio'
-  String get stepVoice => 'LoRA model / Reference audio';
+  String get stepSpeaker => 'LoRA model / Reference audio';
 
   /// en: 'Listen'
   String get stepListen => 'Listen';
@@ -1704,7 +1704,7 @@ class Translations$guide$en {
   String get needModel => 'Finish step 1 first';
 
   /// en: 'Finish step 2 first'
-  String get needVoice => 'Finish step 2 first';
+  String get needSpeaker => 'Finish step 2 first';
 
   /// en: 'Program files are incomplete: the engine for it is missing. Extract the package again.'
   String get engineMissing =>
@@ -1724,7 +1724,7 @@ class Translations$guide$en {
   String get next => 'Next';
 
   /// en: 'Using “$name”'
-  String usingVoice({required Object name}) => 'Using “${name}”';
+  String usingLora({required Object name}) => 'Using “${name}”';
 
   /// en: 'Generate again'
   String get regenerate => 'Generate again';
@@ -1745,7 +1745,7 @@ class Translations$guide$en {
   String get installModel => 'Install the chosen base model first';
 
   /// en: 'Choose a LoRA model or reference audio first'
-  String get chooseVoice => 'Choose a LoRA model or reference audio first';
+  String get chooseSpeaker => 'Choose a LoRA model or reference audio first';
 }
 
 // Path: history
@@ -1924,7 +1924,7 @@ class Translations$jianying$en {
   String get inject => 'Inject into Jianying';
 
   /// en: 'Engine'
-  String get voiceEngine => 'Engine';
+  String get dubbingEngine => 'Engine';
 
   /// en: 'Save to history'
   String get saveHistory => 'Save to history';
@@ -1937,7 +1937,7 @@ class Translations$jianying$en {
       'Parameters can be edited once the engine is ready. While it is not running, Jianying tasks fail unless “Start on request” is on for it on the Engines page.';
 
   /// en: 'Dubbing settings'
-  String get voiceSettings => 'Dubbing settings';
+  String get dubbingSettings => 'Dubbing settings';
 
   /// en: 'Use Synthesis parameters'
   String get useDraft => 'Use Synthesis parameters';
@@ -2262,7 +2262,7 @@ class Translations$production$en {
   String get stepPaste => 'Paste the script';
 
   /// en: 'Choose LoRA / reference audio'
-  String get stepVoices => 'Choose LoRA / reference audio';
+  String get stepChoices => 'Choose LoRA / reference audio';
 
   /// en: 'Generate'
   String get stepGenerate => 'Generate';
@@ -2389,7 +2389,7 @@ class Translations$production$en {
   String get untitled => 'Untitled';
 
   /// en: '$role: $reason'
-  String voiceProblem({required Object role, required Object reason}) =>
+  String choiceProblem({required Object role, required Object reason}) =>
       '${role}: ${reason}';
 
   /// en: 'Save to'
@@ -2481,7 +2481,7 @@ class Translations$production$en {
   String get qwenOnly => 'Qwen3 only';
 
   /// en: 'Group segments with the same LoRA / reference audio'
-  String get byVoice => 'Group segments with the same LoRA / reference audio';
+  String get byLora => 'Group segments with the same LoRA / reference audio';
 
   /// en: 'Continuity between segments (experimental)'
   String get continuity => 'Continuity between segments (experimental)';
@@ -2605,25 +2605,26 @@ class Translations$production$en {
   String get fewerRoles => 'Show fewer';
 
   /// en: 'Several settings'
-  String get mixedVoices => 'Several settings';
+  String get mixedChoices => 'Several settings';
 
   /// en: 'LoRA / reference audio'
-  String get changeVoice => 'LoRA / reference audio';
+  String get changeChoice => 'LoRA / reference audio';
 
   /// en: '$role · LoRA / reference audio'
-  String voiceFor({required Object role}) => '${role} · LoRA / reference audio';
+  String choiceFor({required Object role}) =>
+      '${role} · LoRA / reference audio';
 
   /// en: 'Choose LoRA / Reference audio'
-  String get chooseVoice => 'Choose LoRA / Reference audio';
+  String get noChoice => 'Choose LoRA / Reference audio';
 
   /// en: 'Use the current Synthesis settings'
-  String get synthesisVoice => 'Use the current Synthesis settings';
+  String get synthesisChoice => 'Use the current Synthesis settings';
 
   /// en: 'Presets (▶ to listen first)'
-  String get presetVoices => 'Presets (▶ to listen first)';
+  String get presetChoices => 'Presets (▶ to listen first)';
 
   /// en: 'LoRA models'
-  String get trainedVoices => 'LoRA models';
+  String get loraModels => 'LoRA models';
 
   /// en: 'Reference audio'
   String get recordings => 'Reference audio';
@@ -2635,13 +2636,13 @@ class Translations$production$en {
   String get recordingsWith => 'Engine';
 
   /// en: 'No matches'
-  String get noVoices => 'No matches';
+  String get noMatches => 'No matches';
 
   /// en: 'Search'
-  String get searchVoices => 'Search';
+  String get searchChoices => 'Search';
 
   /// en: 'Listen'
-  String get listenVoice => 'Listen';
+  String get listenChoice => 'Listen';
 
   /// en: 'No audio to listen to'
   String get noPreview => 'No audio to listen to';
@@ -2653,11 +2654,11 @@ class Translations$production$en {
   String needsModel({required Object name}) => 'Needs the ${name} model';
 
   /// en: 'Save the settings of segment $n as a preset'
-  String saveVoiceOf({required Object n}) =>
+  String saveChoiceOf({required Object n}) =>
       'Save the settings of segment ${n} as a preset';
 
   /// en: 'Change to “$name”?'
-  String changeVoiceTitle({required Object name}) => 'Change to “${name}”?';
+  String changeChoiceTitle({required Object name}) => 'Change to “${name}”?';
 
   /// en: '“$name” is generated by $engine, not the current engine. It loads before the first segment.'
   String changeEngine({required Object name, required Object engine}) =>
@@ -2686,7 +2687,7 @@ class Translations$production$en {
   String get changeConfirm => 'Change';
 
   /// en: 'Changed to “$name”'
-  String voiceChanged({required Object name}) => 'Changed to “${name}”';
+  String choiceChanged({required Object name}) => 'Changed to “${name}”';
 
   /// en: 'These segments are all locked'
   String get allLocked => 'These segments are all locked';
@@ -3026,7 +3027,7 @@ class Translations$production$en {
   String get original => 'Listen to the untrimmed take';
 
   /// en: 'Save as preset'
-  String get saveVoice => 'Save as preset';
+  String get saveChoice => 'Save as preset';
 
   /// en: 'Dismiss notes'
   String get ignore => 'Dismiss notes';
@@ -4231,7 +4232,7 @@ extension on Translations {
           'training.chooseProject' => 'Choose the LoRA folder',
           'training.chooseFile' => 'Choose the LoRA file',
           'training.titleBoth' => 'Import LoRA models / condition vectors',
-          'training.titleVoice' => 'Import LoRA models',
+          'training.titleLora' => 'Import LoRA models',
           'training.titleCondition' => 'Import condition vectors',
           'training.titleSpeaker' => 'Import speaker embeddings',
           'training.scanning' => 'Reading the chosen files',
@@ -4257,7 +4258,7 @@ extension on Translations {
           'training.bestStep' => ({required Object n}) => 'best, step ${n}',
           'training.step' => ({required Object n}) => 'step ${n}',
           'training.epoch' => ({required Object n}) => 'epoch ${n}',
-          'training.kindVoice' => 'LoRA model',
+          'training.kindLora' => 'LoRA model',
           'training.kindSpeaker' => 'speaker embedding',
           'training.kindCondition' => 'condition vector',
           'training.base' => 'Base model',
@@ -4308,7 +4309,7 @@ extension on Translations {
           'guide.reopen' => 'Getting started',
           'guide.open' => 'Open',
           'guide.stepModel' => 'Base model',
-          'guide.stepVoice' => 'LoRA model / Reference audio',
+          'guide.stepSpeaker' => 'LoRA model / Reference audio',
           'guide.stepListen' => 'Listen',
           'guide.trained' => 'LoRA model',
           'guide.recording' => 'Reference audio (zero-shot)',
@@ -4333,20 +4334,21 @@ extension on Translations {
             'Generated. From now on, enter text on the Synthesis page.',
           'guide.finish' => 'Done',
           'guide.needModel' => 'Finish step 1 first',
-          'guide.needVoice' => 'Finish step 2 first',
+          'guide.needSpeaker' => 'Finish step 2 first',
           'guide.engineMissing' => 'Program files are incomplete: the engine for it is missing. Extract the package again.',
           'guide.sampleZh' => '你好，很高兴认识你。今天天气不错，我们一起出去走走吧。',
           'guide.sampleJa' => 'こんにちは。今日はとてもいい天気ですね。一緒に散歩に行きましょう。',
           'guide.sampleEn' => 'Hello, nice to meet you. The weather is lovely today, so let\'s go for a walk.',
           'guide.next' => 'Next',
-          'guide.usingVoice' => ({required Object name}) => 'Using “${name}”',
+          'guide.usingLora' => ({required Object name}) => 'Using “${name}”',
           'guide.regenerate' => 'Generate again',
           'guide.lighter' => 'Uses less GPU memory',
           'guide.trainedOrCondition' => 'LoRA model / Condition vector',
           'guide.languages' => ({required Object n}) => '${n} languages',
           'guide.chooseModel' => 'Choose a base model first',
           'guide.installModel' => 'Install the chosen base model first',
-          'guide.chooseVoice' => 'Choose a LoRA model or reference audio first',
+          'guide.chooseSpeaker' =>
+            'Choose a LoRA model or reference audio first',
           'history.searchPlaceholder' => 'Search text or engine',
           'history.source' => 'Source',
           'history.all' => 'All',
@@ -4418,11 +4420,11 @@ extension on Translations {
           'jianying.port' => 'Gateway port',
           'jianying.reinject' => 'Inject again',
           'jianying.inject' => 'Inject into Jianying',
-          'jianying.voiceEngine' => 'Engine',
+          'jianying.dubbingEngine' => 'Engine',
           'jianying.saveHistory' => 'Save to history',
           'jianying.chooseEngine' => 'Choose an engine first.',
           'jianying.engineRequired' => 'Parameters can be edited once the engine is ready. While it is not running, Jianying tasks fail unless “Start on request” is on for it on the Engines page.',
-          'jianying.voiceSettings' => 'Dubbing settings',
+          'jianying.dubbingSettings' => 'Dubbing settings',
           'jianying.useDraft' => 'Use Synthesis parameters',
           'jianying.draftMismatch' => 'The Synthesis page has a different engine selected. Switch it to this one first.',
           'jianying.draftApplied' => 'Using the Synthesis parameters',
@@ -4533,7 +4535,7 @@ extension on Translations {
           'production.uncertainSplit' => 'There is no reliable caption boundary yet. Set the time between the captions before splitting.',
           'production.startTitle' => 'Turn a script into finished dubbing',
           'production.stepPaste' => 'Paste the script',
-          'production.stepVoices' => 'Choose LoRA / reference audio',
+          'production.stepChoices' => 'Choose LoRA / reference audio',
           'production.stepGenerate' => 'Generate',
           'production.stepListen' => 'Listen and redo',
           'production.stepExport' => 'Export',
@@ -4597,7 +4599,7 @@ extension on Translations {
           'production.narratorField' => 'Lines without a role go to',
           'production.narrator' => 'Narrator',
           'production.untitled' => 'Untitled',
-          'production.voiceProblem' => ({
+          'production.choiceProblem' => ({
             required Object role,
             required Object reason,
           }) => '${role}: ${reason}',
@@ -4657,7 +4659,7 @@ extension on Translations {
                   other: '${n} segments',
                 ),
           'production.qwenOnly' => 'Qwen3 only',
-          'production.byVoice' =>
+          'production.byLora' =>
             'Group segments with the same LoRA / reference audio',
           'production.continuity' =>
             'Continuity between segments (experimental)',
@@ -4749,30 +4751,30 @@ extension on Translations {
                   other: 'All ${n} roles',
                 ),
           'production.fewerRoles' => 'Show fewer',
-          'production.mixedVoices' => 'Several settings',
-          'production.changeVoice' => 'LoRA / reference audio',
-          'production.voiceFor' => ({
+          'production.mixedChoices' => 'Several settings',
+          'production.changeChoice' => 'LoRA / reference audio',
+          'production.choiceFor' => ({
             required Object role,
           }) => '${role} · LoRA / reference audio',
-          'production.chooseVoice' => 'Choose LoRA / Reference audio',
-          'production.synthesisVoice' => 'Use the current Synthesis settings',
-          'production.presetVoices' => 'Presets (▶ to listen first)',
-          'production.trainedVoices' => 'LoRA models',
+          'production.noChoice' => 'Choose LoRA / Reference audio',
+          'production.synthesisChoice' => 'Use the current Synthesis settings',
+          'production.presetChoices' => 'Presets (▶ to listen first)',
+          'production.loraModels' => 'LoRA models',
           'production.recordings' => 'Reference audio',
           'production.conditions' => 'Condition vectors / speaker embeddings',
           'production.recordingsWith' => 'Engine',
-          'production.noVoices' => 'No matches',
-          'production.searchVoices' => 'Search',
-          'production.listenVoice' => 'Listen',
+          'production.noMatches' => 'No matches',
+          'production.searchChoices' => 'Search',
+          'production.listenChoice' => 'Listen',
           'production.noPreview' => 'No audio to listen to',
           'production.noEngineFits' => 'No engine can use it',
           'production.needsModel' => ({
             required Object name,
           }) => 'Needs the ${name} model',
-          'production.saveVoiceOf' => ({
+          'production.saveChoiceOf' => ({
             required Object n,
           }) => 'Save the settings of segment ${n} as a preset',
-          'production.changeVoiceTitle' => ({
+          'production.changeChoiceTitle' => ({
             required Object name,
           }) => 'Change to “${name}”?',
           'production.changeEngine' => ({
@@ -4798,7 +4800,7 @@ extension on Translations {
                   other: '${n} locked segments stay as they are.',
                 ),
           'production.changeConfirm' => 'Change',
-          'production.voiceChanged' => ({
+          'production.choiceChanged' => ({
             required Object name,
           }) => 'Changed to “${name}”',
           'production.allLocked' => 'These segments are all locked',
@@ -4956,7 +4958,7 @@ extension on Translations {
           'production.independentOnce' => 'Redo without the previous segment',
           'production.assisted' => 'Redo once with the previous tone',
           'production.original' => 'Listen to the untrimmed take',
-          'production.saveVoice' => 'Save as preset',
+          'production.saveChoice' => 'Save as preset',
           'production.ignore' => 'Dismiss notes',
           'production.unignore' => 'Restore notes',
           'production.deleteSegment' => 'Delete segment',

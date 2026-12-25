@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:tts_studio/engines/logic.dart';
 import 'package:tts_studio/engines/models.dart';
-import 'package:tts_studio/guide/logic.dart' show voiceParams;
+import 'package:tts_studio/guide/logic.dart' show assetParams;
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/library/logic.dart';
 import 'package:tts_studio/models/logic.dart';
@@ -14,12 +14,12 @@ import 'package:tts_studio/shared/problem.dart';
 import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/synthesis/logic.dart';
 import 'package:tts_studio/synthesis/styles.dart';
-import 'package:tts_studio/training/voice.dart' show baseModelName;
+import 'package:tts_studio/training/entry.dart' show baseModelName;
 
-/// Everything a line needs to be spoken in one voice: the engine and its
+/// Everything a line needs to be spoken: the engine and its
 /// parameters, with the preset, timing and role they were saved with.
-class VoiceChoice {
-  const VoiceChoice({
+class SpeechChoice {
+  const SpeechChoice({
     required this.engine,
     required this.label,
     required this.params,
@@ -27,8 +27,8 @@ class VoiceChoice {
     this.keepsTiming = false,
   });
 
-  /// The voice [line] has.
-  factory VoiceChoice.of(Line line, String label) => VoiceChoice(
+  /// The choice [line] has.
+  factory SpeechChoice.of(Line line, String label) => SpeechChoice(
     engine: line.engine,
     label: label,
     params: {
@@ -43,13 +43,13 @@ class VoiceChoice {
   final String label;
   final Json params;
 
-  /// A clip of the voice to listen to.
+  /// A clip of the choice to listen to.
   final String? preview;
 
-  /// Whether a line keeps its own timing settings with this voice.
+  /// Whether a line keeps its own timing settings with this choice.
   final bool keepsTiming;
 
-  /// What is missing before the engine can speak with this voice.
+  /// What is missing before the engine can speak with this choice.
   String? problem(EngineDescription? form) =>
       draftBlocker(engine, '-', engineValues(params), form);
 }
@@ -58,9 +58,9 @@ class VoiceChoice {
 /// audio are condition vectors and speaker embeddings.
 const loraKinds = {'qwen3_lora', 'lora', 's2mel_lora'};
 
-/// An entry of the voice library, with the engines that can speak it.
-class LibraryVoice {
-  const LibraryVoice(this.asset, this.engines, this.blocked);
+/// A library asset, with the engines that can speak it.
+class LibraryChoice {
+  const LibraryChoice(this.asset, this.engines, this.blocked);
 
   final AssetEntry asset;
 
@@ -71,10 +71,10 @@ class LibraryVoice {
   final String? blocked;
 }
 
-/// What the voice menus offer besides presets.
-class VoiceLibrary {
-  const VoiceLibrary({
-    required this.voices,
+/// What the menus offer besides presets.
+class ChoiceLibrary {
+  const ChoiceLibrary({
+    required this.trained,
     required this.recordings,
     required this.names,
     required this.forms,
@@ -82,8 +82,8 @@ class VoiceLibrary {
   });
 
   /// LoRA models, condition vectors and speaker embeddings.
-  final List<LibraryVoice> voices;
-  final List<LibraryVoice> recordings;
+  final List<LibraryChoice> trained;
+  final List<LibraryChoice> recordings;
 
   /// Engine names by id.
   final Map<String, String> names;
@@ -102,8 +102,8 @@ class VoiceLibrary {
     return null;
   }
 
-  /// What to call the voice [params] make on [engine]: the preset, the
-  /// library voice, or the engine's own voice.
+  /// What to call the settings [params] make on [engine]: the preset, the
+  /// library asset, or the engine itself.
   String label(String engine, Json params, {String? style}) {
     if (style != null && style.isNotEmpty) return style;
     final asset = assetOf(params);
@@ -115,27 +115,31 @@ class VoiceLibrary {
   String labelOf(Line line) =>
       label(line.engine, line.params, style: line.style);
 
-  /// What pages show for a voice called [label]. The bare name of [engine]
+  /// What pages show for a choice called [label]. The bare name of [engine]
   /// would read as a choice made while a LoRA model or reference audio is
   /// still to be chosen.
   String shown(String engine, String label) =>
       label == engineName(engine) &&
           (forms[engine]?.params.any((spec) => spec is AssetParam) ?? false)
-      ? t.production.chooseVoice
+      ? t.production.noChoice
       : label;
 
   String shownOf(Line line) => shown(line.engine, labelOf(line));
 
-  /// [voice] on [engine]. Settings of the current voice stay when the engine
+  /// [choice] on [engine]. Settings of the current choice stay when the engine
   /// does; another engine starts from its own defaults.
-  VoiceChoice choose(LibraryVoice voice, String engine, [VoiceChoice? now]) {
-    final asset = voice.asset;
+  SpeechChoice choose(
+    LibraryChoice choice,
+    String engine, [
+    SpeechChoice? now,
+  ]) {
+    final asset = choice.asset;
     final specs = forms[engine]?.params ?? const <ParamSpec>[];
     final same = now?.engine == engine;
     var values = same ? engineValues(now!.params) : <String, Object?>{};
     final before = values;
-    values = voiceParams(specs, values, [asset]);
-    // A trained voice can need a recording beside it, as IndexTTS does.
+    values = assetParams(specs, values, [asset]);
+    // A trained asset can need a recording beside it, as IndexTTS does.
     for (final spec in specs.whereType<AssetParam>()) {
       if (spec.required &&
           spec.visibleWhen == null &&
@@ -155,7 +159,7 @@ class VoiceLibrary {
       }
       if (asset.kind == 'reference') values['ref_text'] = asset.text ?? '';
     }
-    return VoiceChoice(
+    return SpeechChoice(
       engine: engine,
       label: asset.name,
       params: requestParams(specs, values),
@@ -179,7 +183,7 @@ String? missingAsset(EngineDescription? form, Json params) {
   return null;
 }
 
-final voiceLibraryProvider = Provider<VoiceLibrary>((ref) {
+final choiceLibraryProvider = Provider<ChoiceLibrary>((ref) {
   final engines = ref.watch(installedEnginesProvider).value ?? const [];
   final models = ref.watch(engineModelsProvider).value ?? const [];
   final settings = ref.watch(settingsProvider);
@@ -191,12 +195,12 @@ final voiceLibraryProvider = Provider<VoiceLibrary>((ref) {
       engine.id: ?ref.watch(engineFormProvider(engine.id)),
   };
   final names = {for (final engine in engines) engine.id: engine.name};
-  // The model decides which trained voices fit; an engine that is not running
+  // The model decides which trained assets fit; an engine that is not running
   // only knows it from its settings.
   String? modelOf(String id) =>
       forms[id]?.model ??
       models.where((m) => m.engineId == id).firstOrNull?.baseModel;
-  LibraryVoice voice(AssetEntry asset) {
+  LibraryChoice choice(AssetEntry asset) {
     final accepting = [
       for (final engine in engines)
         if (forms[engine.id]?.params.whereType<AssetParam>().any(
@@ -216,7 +220,7 @@ final voiceLibraryProvider = Provider<VoiceLibrary>((ref) {
       for (final engine in fitting)
         if (canSpeak(engine, models, settings)) engine.id,
     ];
-    return LibraryVoice(
+    return LibraryChoice(
       asset,
       usable,
       usable.isNotEmpty
@@ -227,14 +231,14 @@ final voiceLibraryProvider = Provider<VoiceLibrary>((ref) {
     );
   }
 
-  return VoiceLibrary(
-    voices: [
+  return ChoiceLibrary(
+    trained: [
       for (final asset in assets)
-        if (asset.kind != 'reference') voice(asset),
+        if (asset.kind != 'reference') choice(asset),
     ],
     recordings: [
       for (final asset in assets)
-        if (asset.kind == 'reference') voice(asset),
+        if (asset.kind == 'reference') choice(asset),
     ],
     names: names,
     forms: forms,
@@ -242,12 +246,12 @@ final voiceLibraryProvider = Provider<VoiceLibrary>((ref) {
   );
 });
 
-/// The voice the synthesis page is set to.
-VoiceChoice? synthesisVoice(Ref ref) {
+/// The choice the synthesis page is set to.
+SpeechChoice? synthesisChoice(Ref ref) {
   final draft = ref.read(draftProvider);
   final id = draft.engineId;
   if (id == null) return null;
-  final library = ref.read(voiceLibraryProvider);
+  final library = ref.read(choiceLibraryProvider);
   final form = library.forms[id];
   final values = draft.paramsFor(id);
   if (id == 'qwen3tts' &&
@@ -256,7 +260,7 @@ VoiceChoice? synthesisVoice(Ref ref) {
       !form.params.any((spec) => spec.key == 'semantic_reference')) {
     throw UserMessage(t.params.unsupportedReference);
   }
-  return VoiceChoice(
+  return SpeechChoice(
     engine: id,
     label: library.label(id, values, style: values['_style'] as String?),
     params: {
@@ -270,8 +274,8 @@ VoiceChoice? synthesisVoice(Ref ref) {
   );
 }
 
-/// Reads the synthesis page's voice when it is chosen, for widgets.
-final synthesisVoiceProvider = Provider<VoiceChoice? Function()>(
+/// Reads the synthesis page's choice when it is chosen, for widgets.
+final synthesisChoiceProvider = Provider<SpeechChoice? Function()>(
   (ref) =>
-      () => synthesisVoice(ref),
+      () => synthesisChoice(ref),
 );

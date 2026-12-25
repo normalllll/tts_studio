@@ -17,7 +17,7 @@ import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/shared/problem.dart' show errorText;
 import 'package:tts_studio/src/rust/api/models.dart' as core;
 import 'package:tts_studio/src/rust/api/quality.dart' as quality;
-import 'package:tts_studio/training/voice.dart' show baseModelName;
+import 'package:tts_studio/training/entry.dart' show baseModelName;
 
 part 'logic.g.dart';
 

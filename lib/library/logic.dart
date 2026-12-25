@@ -3,7 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/src/rust/api/assets.dart' as core;
-import 'package:tts_studio/training/voice.dart' show baseModelName;
+import 'package:tts_studio/training/entry.dart' show baseModelName;
 
 part 'logic.g.dart';
 

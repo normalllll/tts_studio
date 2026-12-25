@@ -55,7 +55,7 @@ Organized by feature. The state of each feature is in its `logic.dart` (Riverpod
 | `guide/` | The guide from an empty Studio folder to the first synthesis; it takes the place of the Synthesis page |
 | `library/` | The LoRA / Reference audio page, the reference audio dialog, dropping audio into the window, and asset list state; the asset drop-downs of parameter forms read it too |
 | `synthesis/` | The synthesis draft (persisted), generation state and the Synthesis page |
-| `production/` | Dubbing projects: the project file and segmentation (`script.dart`), unapplied edits (`draft.dart`), the choice of LoRA and reference audio (`voices.dart`), batches (`logic.dart`), audio processing and export (`audio.dart`), the review and its reports (`lab.dart`, `inspection.dart`) and the views |
+| `production/` | Dubbing projects: the project file and segmentation (`script.dart`), unapplied edits (`draft.dart`), the choice of LoRA and reference audio (`choice.dart`), batches (`logic.dart`), audio processing and export (`audio.dart`), the review and its reports (`lab.dart`, `inspection.dart`) and the views |
 | `history/` | History, the single global player, the waveform and result cards |
 | `jianying/` | Injector status polling and the Jianying page |
 | `settings/` | The settings document model, ordered saving and the Settings page |

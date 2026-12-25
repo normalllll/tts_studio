@@ -8,13 +8,13 @@ import 'package:path/path.dart' as p;
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/params/param_form.dart';
 import 'package:tts_studio/production/actions.dart';
+import 'package:tts_studio/production/choice.dart';
+import 'package:tts_studio/production/choice_menu.dart';
 import 'package:tts_studio/production/logic.dart';
-import 'package:tts_studio/production/voice_menu.dart';
-import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/shared/steady.dart';
 
-/// The voices of the roles above, the script below on one side and the segments
+/// The choices of the roles above, the script below on one side and the segments
 /// it makes on the other, before any segment exists.
 class ScriptView extends ConsumerWidget {
   const ScriptView({required this.dubbing, super.key});
@@ -23,8 +23,8 @@ class ScriptView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The voices offered and the synthesis page's own follow the engines.
-    ref.watch(voiceLibraryProvider);
+    // The choices offered and the synthesis page's own follow the engines.
+    ref.watch(choiceLibraryProvider);
     return ListenableBuilder(
       listenable: dubbing.plan,
       builder: (context, _) => LayoutBuilder(
@@ -33,7 +33,7 @@ class ScriptView extends ConsumerWidget {
           final stacked = box.maxWidth < 720 * scale;
           final script = _ScriptPanel(dubbing: dubbing);
           final preview = _PreviewPanel(plan: dubbing.plan);
-          // Above the rest, so the voice menus have room to open downwards. Its
+          // Above the rest, so the choice menus have room to open downwards. Its
           // height does not follow the roles, which come and go while typing.
           final roles = SizedBox(
             height: min(box.maxHeight * .4, 168 * scale),
@@ -139,7 +139,7 @@ class _Header extends StatelessWidget {
           size: FrostControlSize.compact,
           onPressed: () {
             final text = plan.input.text;
-            final voices = {...plan.voices};
+            final choices = {...plan.choices};
             final (name, folder) = (plan.name, plan.folder);
             plan.clear();
             leave();
@@ -152,7 +152,7 @@ class _Header extends StatelessWidget {
                   ..input.text = text
                   ..update(() {
                     plan
-                      ..voices.addAll(voices)
+                      ..choices.addAll(choices)
                       ..name = name
                       ..folder = folder;
                   });
@@ -540,13 +540,13 @@ class _RolesPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = t.production;
     final plan = dubbing.plan;
-    final library = ref.watch(voiceLibraryProvider);
+    final library = ref.watch(choiceLibraryProvider);
     final scale = textScale(context);
     final roles = plan.roles;
     final hint = Note(dubbing.appending ? l.rolesHintAppend : l.rolesHint);
-    // Nothing is left to say it about once every role has a voice of its own.
+    // Nothing is left to say it about once every role has its own choice.
     final chosen =
-        roles.isNotEmpty && roles.keys.every(plan.voices.containsKey);
+        roles.isNotEmpty && roles.keys.every(plan.choices.containsKey);
     return Panel(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(FrostGap.panelInset),
@@ -606,13 +606,13 @@ class _RolesPanel extends ConsumerWidget {
                         in roles.entries)
                       SizedBox(
                         width: width,
-                        child: _RoleVoice(
+                        child: _RoleChoice(
                           role: role,
                           count: count,
-                          voice: dubbing.planVoice(role),
+                          choice: dubbing.planChoice(role),
                           library: library,
-                          onChosen: (voice) =>
-                              plan.update(() => plan.voices[role] = voice),
+                          onChosen: (choice) =>
+                              plan.update(() => plan.choices[role] = choice),
                         ),
                       ),
                   ],
@@ -626,32 +626,32 @@ class _RolesPanel extends ConsumerWidget {
   }
 }
 
-class _RoleVoice extends StatelessWidget {
-  const _RoleVoice({
+class _RoleChoice extends StatelessWidget {
+  const _RoleChoice({
     required this.role,
     required this.count,
-    required this.voice,
+    required this.choice,
     required this.library,
     required this.onChosen,
   });
 
   final String role;
   final int count;
-  final VoiceChoice? voice;
-  final VoiceLibrary library;
-  final ValueChanged<VoiceChoice> onChosen;
+  final SpeechChoice? choice;
+  final ChoiceLibrary library;
+  final ValueChanged<SpeechChoice> onChosen;
 
   @override
   Widget build(BuildContext context) {
     final l = t.production;
     final scale = textScale(context);
-    final voice = this.voice;
-    final problem = voice == null
+    final choice = this.choice;
+    final problem = choice == null
         ? t.synthesis.engineNotReady
-        : voice.problem(library.forms[voice.engine]);
-    final name = voice == null
+        : choice.problem(library.forms[choice.engine]);
+    final name = choice == null
         ? t.synthesis.noEngines
-        : library.shown(voice.engine, voice.label);
+        : library.shown(choice.engine, choice.label);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -674,14 +674,14 @@ class _RoleVoice extends StatelessWidget {
             const SizedBox(width: FrostGap.related),
             FigureText(padCount(l.countSegments(n: count), count, 99)),
             FrostTooltip(
-              message: voice?.preview == null ? l.noPreview : l.listenVoice,
-              child: ClipButton(voice?.preview, label: l.listenVoice),
+              message: choice?.preview == null ? l.noPreview : l.listenChoice,
+              child: ClipButton(choice?.preview, label: l.listenChoice),
             ),
             const SizedBox(width: FrostGap.inline),
             Expanded(
-              child: VoiceMenu(
-                title: l.voiceFor(role: role),
-                current: voice,
+              child: ChoiceMenu(
+                title: l.choiceFor(role: role),
+                current: choice,
                 onChosen: onChosen,
                 builder: (context, focus, toggle) => FrostButton.outlined(
                   label: name,
@@ -694,10 +694,10 @@ class _RoleVoice extends StatelessWidget {
                   chevron: FrostButtonChevron.down,
                   size: FrostControlSize.compact,
                   fillsWidth: true,
-                  tooltip: voice == null
+                  tooltip: choice == null
                       ? null
-                      : '${library.shown(voice.engine, voice.label)}'
-                            ' · ${library.engineName(voice.engine)}',
+                      : '${library.shown(choice.engine, choice.label)}'
+                            ' · ${library.engineName(choice.engine)}',
                   onPressed: toggle,
                 ),
               ),
@@ -709,9 +709,9 @@ class _RoleVoice extends StatelessWidget {
           child: problem == null
               ? null
               : FrostTooltip(
-                  message: l.voiceProblem(role: role, reason: problem),
+                  message: l.choiceProblem(role: role, reason: problem),
                   child: FigureText(
-                    l.voiceProblem(role: role, reason: problem),
+                    l.choiceProblem(role: role, reason: problem),
                     tone: FrostTextTone.caution,
                   ),
                 ),

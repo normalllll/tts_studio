@@ -12,20 +12,20 @@ import 'package:tts_studio/src/rust/api/assets.dart';
 import 'package:tts_studio/training/import_dialog.dart';
 
 /// Takes what is dropped on the window while [destination] shows and opens its
-/// import. A recording goes to [onRecording]; of the voices in a folder or file
-/// from a training, [onVoice] gets the first that was imported.
+/// import. A recording goes to [onRecording]; of the results in a folder or file
+/// from a training, [onTrained] gets the first that was imported.
 class ImportDrop extends ConsumerStatefulWidget {
   const ImportDrop({
     required this.destination,
     required this.onRecording,
-    required this.onVoice,
+    required this.onTrained,
     required this.child,
     super.key,
   });
 
   final Destination destination;
   final ValueChanged<AssetEntry> onRecording;
-  final ValueChanged<AssetEntry> onVoice;
+  final ValueChanged<AssetEntry> onTrained;
   final Widget child;
 
   @override
@@ -47,8 +47,8 @@ class _ImportDropState extends ConsumerState<ImportDrop> {
       }
       if (trainingExtensions.contains(extension) ||
           FileSystemEntity.isDirectorySync(path)) {
-        final voices = await showTrainingImport(context, path);
-        if (voices.isNotEmpty && mounted) widget.onVoice(voices.first);
+        final imported = await showTrainingImport(context, path);
+        if (imported.isNotEmpty && mounted) widget.onTrained(imported.first);
         return;
       }
     }

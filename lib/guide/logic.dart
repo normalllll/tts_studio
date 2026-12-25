@@ -23,7 +23,7 @@ class GuideState {
     this.done = false,
     this.purpose,
     this.base,
-    this.voice,
+    this.lora,
     this.reference,
   });
 
@@ -38,7 +38,7 @@ class GuideState {
   final String? base;
 
   /// Asset ids of the LoRA model and the reference audio.
-  final String? voice;
+  final String? lora;
   final String? reference;
 
   factory GuideState.fromJson(Object? value) {
@@ -48,7 +48,7 @@ class GuideState {
       done: json['done'] == true,
       purpose: GuidePurpose.values.asNameMap()[json['purpose']],
       base: json['base'] as String?,
-      voice: json['lora'] as String?,
+      lora: json['lora'] as String?,
       reference: json['reference'] as String?,
     );
   }
@@ -58,7 +58,7 @@ class GuideState {
     'done': done,
     'purpose': purpose?.name,
     'base': base,
-    'lora': voice,
+    'lora': lora,
     'reference': reference,
   };
 }
@@ -120,7 +120,7 @@ class GuideController extends Notifier<GuideState> {
       done: state.done,
       purpose: purpose,
       base: state.base,
-      voice: state.voice,
+      lora: state.lora,
       reference: state.reference,
     ),
   );
@@ -132,19 +132,19 @@ class GuideController extends Notifier<GuideState> {
       done: state.done,
       purpose: state.purpose,
       base: base,
-      voice: base == state.base ? state.voice : null,
+      lora: base == state.base ? state.lora : null,
       reference: state.reference,
     ),
   );
 
   /// The files of a LoRA model also tell its base model.
-  void chooseVoice(AssetEntry voice) => _set(
+  void chooseLora(AssetEntry lora) => _set(
     GuideState(
       active: true,
       done: state.done,
       purpose: GuidePurpose.trained,
-      base: voice.model ?? state.base,
-      voice: voice.id,
+      base: lora.model ?? state.base,
+      lora: lora.id,
       reference: state.reference,
     ),
   );
@@ -155,7 +155,7 @@ class GuideController extends Notifier<GuideState> {
       done: state.done,
       purpose: state.purpose,
       base: state.base,
-      voice: state.voice,
+      lora: state.lora,
       reference: id,
     ),
   );
@@ -205,7 +205,7 @@ GuideModel? modelFor(
 class GuideProgress {
   const GuideProgress({
     required this.model,
-    required this.voice,
+    required this.lora,
     required this.reference,
     required this.needsReference,
     required this.purpose,
@@ -213,7 +213,7 @@ class GuideProgress {
   });
 
   final GuideModel? model;
-  final AssetEntry? voice;
+  final AssetEntry? lora;
   final AssetEntry? reference;
 
   /// Whether reference audio is needed, alone or beside the LoRA model.
@@ -223,9 +223,9 @@ class GuideProgress {
   /// Whether the model can speak with reference audio alone.
   final bool zeroShot;
 
-  bool get voiceDone => switch (purpose) {
+  bool get speakerDone => switch (purpose) {
     GuidePurpose.trained =>
-      voice != null && (!needsReference || reference != null),
+      lora != null && (!needsReference || reference != null),
     GuidePurpose.recording => reference != null,
   };
 }
@@ -250,40 +250,40 @@ final guideProgressProvider = Provider<GuideProgress>((ref) {
     purpose: purpose,
     zeroShot: specs.zeroShot,
     model: modelFor(guide.base, engines, models),
-    voice: purpose == GuidePurpose.trained ? find(guide.voice) : null,
+    lora: purpose == GuidePurpose.trained ? find(guide.lora) : null,
     reference: find(guide.reference),
     needsReference:
         purpose == GuidePurpose.recording || specs.alwaysNeedsReference,
   );
 });
 
-/// The voices in the library trained on [base].
-List<AssetEntry> trainedVoices(List<AssetEntry> assets, String? base) => [
+/// The assets in the library trained on [base].
+List<AssetEntry> trainedAssets(List<AssetEntry> assets, String? base) => [
   for (final asset in assets)
     if (asset.kind != 'reference' && (base == null || asset.model == base))
       asset,
 ];
 
-/// The parameter values that make an engine speak with [voices]: each goes to
-/// the first parameter that accepts it, and other voices are cleared.
-Json voiceParams(List<ParamSpec> specs, Json current, List<AssetEntry> voices) {
+/// The parameter values that make an engine speak with [chosen]: each goes to
+/// the first parameter that accepts it, and other assets are cleared.
+Json assetParams(List<ParamSpec> specs, Json current, List<AssetEntry> chosen) {
   final values = {...current};
   final assets = specs.whereType<AssetParam>().toList();
   for (final spec in assets) {
     values.remove(spec.key);
   }
-  for (final voice in voices) {
+  for (final asset in chosen) {
     final spec = assets
         .where(
           (spec) =>
-              spec.kinds.contains(voice.kind) &&
+              spec.kinds.contains(asset.kind) &&
               (spec.family == null ||
-                  voice.family == null ||
-                  spec.family == voice.family) &&
+                  asset.family == null ||
+                  spec.family == asset.family) &&
               !values.containsKey(spec.key),
         )
         .firstOrNull;
-    if (spec != null) values[spec.key] = voice.directory;
+    if (spec != null) values[spec.key] = asset.directory;
   }
   return values;
 }

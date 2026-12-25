@@ -11,9 +11,9 @@ import 'package:tts_studio/engines/start.dart';
 import 'package:tts_studio/history/logic.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/models/logic.dart';
+import 'package:tts_studio/production/choice.dart';
 import 'package:tts_studio/production/logic.dart';
 import 'package:tts_studio/production/script.dart';
-import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/settings/models.dart';
 import 'package:tts_studio/shared/problem.dart';
@@ -221,23 +221,24 @@ Future<void> generateLines(
   );
 }
 
-/// Gives [lines] another voice. Where that means another engine for finished
-/// recordings, the consequences come first; every change can be undone.
-Future<void> changeVoice(
+/// Gives [lines] another LoRA or reference audio. Where that means another
+/// engine for finished recordings, the consequences come first; every change can
+/// be undone.
+Future<void> changeChoice(
   BuildContext context,
   WidgetRef ref,
   Dubbing dubbing,
   List<Line> lines,
-  VoiceChoice voice,
+  SpeechChoice choice,
 ) async {
   final l = t.production;
-  final library = ref.read(voiceLibraryProvider);
-  final problem = voice.problem(library.forms[voice.engine]);
+  final library = ref.read(choiceLibraryProvider);
+  final problem = choice.problem(library.forms[choice.engine]);
   if (problem != null) {
     FrostToast.error(problem);
     return;
   }
-  final effect = dubbing.voiceEffect(lines, voice);
+  final effect = dubbing.choiceEffect(lines, choice);
   if (effect.locked == lines.length) {
     FrostToast.warning(l.allLocked);
     return;
@@ -248,16 +249,16 @@ Future<void> changeVoice(
     if (effect.locked > 0) l.changeLocked(n: effect.locked),
   ];
   final otherEngine = lines.any(
-    (line) => !line.locked && line.engine != voice.engine,
+    (line) => !line.locked && line.engine != choice.engine,
   );
   if (otherEngine && effect.redo > 0) {
     final confirmed = await showFrostConfirm(
       context: context,
-      title: l.changeVoiceTitle(name: voice.label),
+      title: l.changeChoiceTitle(name: choice.label),
       message: [
         l.changeEngine(
-          name: voice.label,
-          engine: library.engineName(voice.engine),
+          name: choice.label,
+          engine: library.engineName(choice.engine),
         ),
         ...notes,
       ].join('\n'),
@@ -267,9 +268,9 @@ Future<void> changeVoice(
     if (!confirmed) return;
   }
   await attempt(() {
-    dubbing.assign(lines, voice);
+    dubbing.assign(lines, choice);
     FrostToast.success(
-      l.voiceChanged(name: voice.label),
+      l.choiceChanged(name: choice.label),
       description: notes.isEmpty ? null : notes.join('\n'),
       actionLabel: t.common.undo,
       onAction: () => attempt(dubbing.undo),
@@ -277,8 +278,8 @@ Future<void> changeVoice(
   });
 }
 
-/// Saves the voice of [line], with its timing, as a preset.
-Future<void> saveVoice(WidgetRef ref, Line line) => openStyle(
+/// Saves the settings of [line], with its timing, as a preset.
+Future<void> saveChoice(WidgetRef ref, Line line) => openStyle(
   ref,
   line.engine,
   Preset(

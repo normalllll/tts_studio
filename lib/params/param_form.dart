@@ -40,7 +40,7 @@ class ParamForm extends ConsumerWidget {
   final bool enabled;
 
   /// Applies a change, then resets any option list whose current choice is
-  /// no longer offered (for example a reference clip of another voice).
+  /// no longer offered (for example a reference clip of another speaker).
   void _change(String key, Object? value) {
     onChanged(key, value);
     final next = {...values, key: value};
@@ -68,7 +68,7 @@ class ParamForm extends ConsumerWidget {
   }
 
   /// Whether [spec] takes a trained file of which there is none, beside the
-  /// form's main voice field: it would only be a field nobody can fill.
+  /// form's LoRA or reference field: it would only be a field nobody can fill.
   bool _useless(ParamSpec spec, List<AssetEntry> assets) =>
       spec is AssetParam &&
       !spec.required &&

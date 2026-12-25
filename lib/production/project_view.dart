@@ -10,13 +10,13 @@ import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/production/actions.dart';
 import 'package:tts_studio/production/audio.dart' show rate, timeline;
+import 'package:tts_studio/production/choice.dart';
+import 'package:tts_studio/production/choice_menu.dart';
 import 'package:tts_studio/production/export_dialog.dart';
 import 'package:tts_studio/production/logic.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/production/segment_details.dart';
 import 'package:tts_studio/production/segment_list.dart';
-import 'package:tts_studio/production/voice_menu.dart';
-import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/shared/steady.dart';
 
@@ -347,7 +347,7 @@ class _Header extends StatelessWidget {
     void continuity(String mode) => attempt(() {
       dubbing.update(() {
         script.continuation = mode;
-        if (mode != 'off') dubbing.byVoice = false;
+        if (mode != 'off') dubbing.byLora = false;
       });
       dubbing.save();
     });
@@ -365,10 +365,10 @@ class _Header extends StatelessWidget {
             header: l.qwenOnly,
             entries: [
               FrostMenuAction(
-                l.byVoice,
-                checked: dubbing.byVoice,
+                l.byLora,
+                checked: dubbing.byLora,
                 onSelected: () =>
-                    dubbing.update(() => dubbing.byVoice = !dubbing.byVoice),
+                    dubbing.update(() => dubbing.byLora = !dubbing.byLora),
               ),
             ],
           ),
@@ -642,7 +642,7 @@ class _Strip extends StatelessWidget {
   }
 }
 
-/// The project's roles with their voices; many of them fold into a few.
+/// The project's roles with their choices; many of them fold into a few.
 class _Roles extends ConsumerStatefulWidget {
   const _Roles({
     required this.dubbing,
@@ -668,7 +668,7 @@ class _RolesState extends ConsumerState<_Roles> {
   Widget build(BuildContext context) {
     final l = t.production;
     final dubbing = widget.dubbing;
-    final library = ref.watch(voiceLibraryProvider);
+    final library = ref.watch(choiceLibraryProvider);
     final roles = dubbing.roles;
     final limit = widget.narrow ? _shownNarrow : _shown;
     final folds = roles.length > limit;
@@ -756,30 +756,30 @@ class _RoleChip extends ConsumerWidget {
   final Dubbing dubbing;
   final String role;
   final List<Line> lines;
-  final VoiceLibrary library;
+  final ChoiceLibrary library;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = t.production;
     final names = {for (final line in lines) library.shownOf(line)};
     final engines = {for (final line in lines) library.engineName(line.engine)};
-    final voice = names.length == 1 ? names.single : l.mixedVoices;
+    final choice = names.length == 1 ? names.single : l.mixedChoices;
     final first = lines.first;
     final assignable = dubbing.assignable(lines);
-    return VoiceMenu(
-      title: l.voiceFor(role: role),
-      current: VoiceChoice.of(first, library.labelOf(first)),
-      onChosen: (voice) => changeVoice(context, ref, dubbing, lines, voice),
-      saveLabel: l.saveVoiceOf(n: dubbing.lines.indexOf(first) + 1),
-      onSave: () => saveVoice(ref, first),
+    return ChoiceMenu(
+      title: l.choiceFor(role: role),
+      current: SpeechChoice.of(first, library.labelOf(first)),
+      onChosen: (choice) => changeChoice(context, ref, dubbing, lines, choice),
+      saveLabel: l.saveChoiceOf(n: dubbing.lines.indexOf(first) + 1),
+      onSave: () => saveChoice(ref, first),
       builder: (context, focus, toggle) => ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 440 * textScale(context)),
         child: FrostButton.outlined(
-          label: '$role $voice ${l.countSegments(n: lines.length)}',
+          label: '$role $choice ${l.countSegments(n: lines.length)}',
           labelWidget: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // The role yields only to its limit, so the voice has the rest.
+              // The role yields only to its limit, so the choice has the rest.
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 140 * textScale(context)),
                 child: FrostText(
@@ -793,7 +793,7 @@ class _RoleChip extends ConsumerWidget {
               const SizedBox(width: FrostGap.related),
               Flexible(
                 child: FrostText(
-                  voice,
+                  choice,
                   tone: FrostTextTone.secondary,
                   content: true,
                   maxLines: 1,

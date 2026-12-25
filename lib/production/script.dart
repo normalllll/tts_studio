@@ -552,12 +552,12 @@ class Script {
   String? name;
   String get title => name ?? p.basename(folder.path);
 
-  List<Line> queue(Iterable<Line> jobs, {bool byVoice = false}) {
+  List<Line> queue(Iterable<Line> jobs, {bool byLora = false}) {
     final requested = jobs.toSet();
     final ordered = lines
         .where((l) => !l.locked && requested.contains(l))
         .toList();
-    return byVoice && continuation == 'off' ? schedule(ordered) : ordered;
+    return byLora && continuation == 'off' ? schedule(ordered) : ordered;
   }
 
   bool linked(int i) =>
@@ -620,7 +620,7 @@ class Script {
         take.meta['binding'] != await take.fingerprint()) {
       return context;
     }
-    // The engine additionally checks the loaded model, voice revision, scale,
+    // The engine additionally checks the loaded model, LoRA revision, scale,
     // language and actual fixed audio + transcript, including in-place edits.
     context['previous'] = {
       'scope': take.meta['context_scope'],
@@ -735,7 +735,9 @@ class Script {
 
   void merge(int i) {
     final line = lines[i], next = lines[i + 1];
-    if (!line.compatible(next)) throw StateError('Different voices or locked');
+    if (!line.compatible(next)) {
+      throw StateError('Different settings or locked');
+    }
     line.captions = [...line.captions, ...next.captions];
     line.boundaryAfter = next.boundaryAfter;
     line.effects = {

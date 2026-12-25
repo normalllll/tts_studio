@@ -31,8 +31,8 @@ import 'package:tts_studio/src/rust/api/models.dart';
 import 'package:tts_studio/src/rust/api/problem.dart';
 import 'package:tts_studio/src/rust/api/training.dart' show baseModels;
 import 'package:tts_studio/synthesis/logic.dart';
+import 'package:tts_studio/training/entry.dart' show baseModelName;
 import 'package:tts_studio/training/import_dialog.dart';
-import 'package:tts_studio/training/voice.dart' show baseModelName;
 import 'package:tts_studio/ui/custom/setup_steps.dart';
 import 'package:tts_studio/ui/custom/waveform.dart';
 
@@ -71,7 +71,7 @@ class _GuideViewState extends ConsumerState<GuideView> {
 
   static int _next(GuideProgress progress) => progress.model == null
       ? 0
-      : progress.voiceDone
+      : progress.speakerDone
       ? 2
       : 1;
 
@@ -100,8 +100,8 @@ class _GuideViewState extends ConsumerState<GuideView> {
     final progress = ref.read(guideProgressProvider);
     final model = progress.model!;
     final id = model.engine.engineId;
-    final voices = [
-      ?progress.voice,
+    final chosen = [
+      ?progress.lora,
       if (progress.needsReference) ?progress.reference,
     ];
     setState(() {
@@ -133,10 +133,10 @@ class _GuideViewState extends ConsumerState<GuideView> {
           ..setText(_text.text)
           ..replaceParams(
             id,
-            voiceParams(
+            assetParams(
               description.params,
               ref.read(draftProvider).paramsFor(id),
-              voices,
+              chosen,
             ),
           );
         result = (await generation.run())?.audioPath;
@@ -168,7 +168,7 @@ class _GuideViewState extends ConsumerState<GuideView> {
     // Another choice makes the result one of something else.
     ref.listen(
       guideProvider.select(
-        (guide) => (guide.base, guide.voice, guide.reference),
+        (guide) => (guide.base, guide.lora, guide.reference),
       ),
       (_, _) => setState(() {
         final sample = _sample();
@@ -195,9 +195,9 @@ class _GuideViewState extends ConsumerState<GuideView> {
         values: [for (final base in baseModels()) base.name],
       ),
       SetupStep(
-        label: t.guide.stepVoice,
-        done: progress.voiceDone,
-        value: [?progress.voice?.name, ?recording].join(' + '),
+        label: t.guide.stepSpeaker,
+        done: progress.speakerDone,
+        value: [?progress.lora?.name, ?recording].join(' + '),
       ),
       SetupStep(label: t.guide.stepListen, done: _result != null),
     ];
@@ -243,7 +243,7 @@ class _GuideViewState extends ConsumerState<GuideView> {
     return ImportDrop(
       destination: Destination.synthesis,
       onRecording: _imported,
-      onVoice: ref.read(guideProvider.notifier).chooseVoice,
+      onTrained: ref.read(guideProvider.notifier).chooseLora,
       child: FrostPinnedChrome(
         chrome: FrostPageHeader(
           title: FrostText(t.guide.title),
@@ -336,11 +336,11 @@ class _GuideViewState extends ConsumerState<GuideView> {
         ? generation
         : null;
     final result = _working ? null : _result;
-    final ready = progress.model != null && progress.voiceDone;
+    final ready = progress.model != null && progress.speakerDone;
     final listen = ready && !_working && _text.text.trim().isNotEmpty
         ? _listen
         : null;
-    final done = step == 0 ? progress.model != null : progress.voiceDone;
+    final done = step == 0 ? progress.model != null : progress.speakerDone;
     final (String label, VoidCallback? action) = switch (step) {
       2 when result != null => (
         t.guide.finish,
@@ -365,9 +365,9 @@ class _GuideViewState extends ConsumerState<GuideView> {
       status = FigureText(switch (step) {
         0 when guide.base == null => t.guide.chooseModel,
         0 when !done => t.guide.installModel,
-        1 when !done => t.guide.chooseVoice,
+        1 when !done => t.guide.chooseSpeaker,
         2 when progress.model == null => t.guide.needModel,
-        2 when !progress.voiceDone => t.guide.needVoice,
+        2 when !progress.speakerDone => t.guide.needSpeaker,
         2 when result != null => t.guide.success,
         2 when !_working => t.guide.listenHint,
         _ => '',
@@ -445,14 +445,14 @@ class _GuideViewState extends ConsumerState<GuideView> {
 }
 
 /// Lets the user pick LoRA models and continues with the first of them.
-Future<void> _importVoice(
+Future<void> _importLora(
   BuildContext context,
   WidgetRef ref, {
   bool file = false,
 }) async {
   final imported = await chooseTraining(context, file: file);
   if (imported.isNotEmpty && context.mounted) {
-    ref.read(guideProvider.notifier).chooseVoice(imported.first);
+    ref.read(guideProvider.notifier).chooseLora(imported.first);
   }
 }
 
@@ -488,7 +488,7 @@ class _ModelStep extends ConsumerWidget {
           children: [
             FrostButton.outlined(
               label: t.guide.identify,
-              onPressed: () => _importVoice(context, ref),
+              onPressed: () => _importLora(context, ref),
             ),
             FrostText(
               t.guide.modelUnknown,
@@ -727,7 +727,7 @@ class _SpeakerStep extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ChoiceCards<GuidePurpose>(
-          label: t.guide.stepVoice,
+          label: t.guide.stepSpeaker,
           value: progress.purpose,
           otherLabels: [
             t.guide.trained,
@@ -748,9 +748,9 @@ class _SpeakerStep extends ConsumerWidget {
         if (trained) ...[
           _Choice(
             label: lora,
-            assets: trainedVoices(assets, guide.base),
-            value: progress.voice,
-            onChanged: controller.chooseVoice,
+            assets: trainedAssets(assets, guide.base),
+            value: progress.lora,
+            onChanged: controller.chooseLora,
           ),
           const SizedBox(height: FrostGap.related),
           FrostWrap(
@@ -759,13 +759,13 @@ class _SpeakerStep extends ConsumerWidget {
                 label: conditions
                     ? t.training.withConditionFolder
                     : t.training.fromProject,
-                onPressed: () => _importVoice(context, ref),
+                onPressed: () => _importLora(context, ref),
               ),
               FrostButton.outlined(
                 label: conditions
                     ? t.training.withConditionFile
                     : t.training.fromFile,
-                onPressed: () => _importVoice(context, ref, file: true),
+                onPressed: () => _importLora(context, ref, file: true),
               ),
             ],
           ),
@@ -912,8 +912,8 @@ class _ListenStep extends ConsumerWidget {
     final active = result != null && playback.path == result;
     final playing = active && playback.playing;
     final icons = FrostIconSet.of(context);
-    final chosen = progress.voice;
-    final choices = trainedVoices(
+    final chosen = progress.lora;
+    final choices = trainedAssets(
       ref.watch(assetLibraryContentProvider).value?.assets ?? const [],
       guide.base,
     );
@@ -922,7 +922,7 @@ class _ListenStep extends ConsumerWidget {
       children: [
         if (chosen != null && choices.length > 1) ...[
           FrostText(
-            t.guide.usingVoice(name: chosen.name),
+            t.guide.usingLora(name: chosen.name),
             role: FrostTextRole.callout,
             tone: FrostTextTone.secondary,
           ),

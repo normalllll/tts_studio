@@ -45,14 +45,14 @@ import 'package:tts_studio/library/page.dart';
 import 'package:tts_studio/models/logic.dart';
 import 'package:tts_studio/models/tile.dart';
 import 'package:tts_studio/params/param_form.dart';
+import 'package:tts_studio/production/choice.dart';
+import 'package:tts_studio/production/choice_menu.dart';
 import 'package:tts_studio/production/lab.dart';
 import 'package:tts_studio/production/logic.dart';
 import 'package:tts_studio/production/readings.dart';
 import 'package:tts_studio/production/script.dart';
 import 'package:tts_studio/production/segment_details.dart';
 import 'package:tts_studio/production/segment_list.dart';
-import 'package:tts_studio/production/voice_menu.dart';
-import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/settings/logic.dart';
 import 'package:tts_studio/settings/models.dart';
@@ -69,8 +69,8 @@ import 'package:tts_studio/src/rust/api/training.dart';
 import 'package:tts_studio/src/rust/frb_generated.dart';
 import 'package:tts_studio/synthesis/logic.dart';
 import 'package:tts_studio/synthesis/styles.dart';
+import 'package:tts_studio/training/entry.dart';
 import 'package:tts_studio/training/import_dialog.dart';
-import 'package:tts_studio/training/voice.dart';
 import 'package:tts_studio/ui/custom/setup_steps.dart';
 
 part 'reviews.dart';
@@ -216,7 +216,7 @@ void main() {
     }
 
     for (final (clip, shown) in [
-      ('', () => t.production.chooseVoice),
+      ('', () => t.production.noChoice),
       (_assetPath, () => _longAssetName),
     ]) {
       testWidgets('a new role shows what synthesis speaks with: "$clip"', (
@@ -245,7 +245,7 @@ void main() {
         Line(['One.'], 'test', 'Ann', {}),
         Line(['Two.'], 'test', 'Ben', {'clip': _assetPath}),
       ]);
-      expect(find.text(t.production.chooseVoice), findsWidgets);
+      expect(find.text(t.production.noChoice), findsWidgets);
       expect(find.text(_longAssetName), findsOneWidget);
       expect(find.text('Test engine'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -311,7 +311,7 @@ void main() {
     });
 
     for (final size in const [Size(1280, 800), Size(960, 640)]) {
-      testWidgets('voice menus open downwards and scroll at $size', (
+      testWidgets('choice menus open downwards and scroll at $size', (
         tester,
       ) async {
         final l = t.production;
@@ -339,7 +339,7 @@ void main() {
           final button = tester.getRect(menu);
           await tester.tap(menu);
           await tester.pumpAndSettle();
-          final first = find.text(l.synthesisVoice);
+          final first = find.text(l.synthesisChoice);
           expect(tester.getRect(first).top, greaterThan(button.bottom));
           final last = find.text(clip);
           expect(last.hitTestable(), findsNothing);
@@ -351,9 +351,9 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        // The hint is true until every role has a voice of its own, and
+        // The hint is true until every role has a choice of its own, and
         // leaves without moving anything.
-        final menus = find.byType(VoiceMenu);
+        final menus = find.byType(ChoiceMenu);
         final places = [
           tester.getRect(menus.first),
           tester.getRect(menus.last),
@@ -366,7 +366,7 @@ void main() {
           tester.getRect(menus.first),
           tester.getRect(menus.last),
         ], places);
-        expect(dubbing.plan.voices.keys, ['Ann', 'Ben']);
+        expect(dubbing.plan.choices.keys, ['Ann', 'Ben']);
         expect(tester.takeException(), isNull);
       });
     }
@@ -668,17 +668,17 @@ void main() {
       expect(Script.open(file).lines.first.text, 'Gamma.');
       expect(Script.open(file).lines[1].failure, isNotNull);
 
-      // A voice changes only where the batch needs none of the segments.
-      const voice = VoiceChoice(
+      // A choice changes only where the batch needs none of the segments.
+      const choice = SpeechChoice(
         engine: 'test',
         label: 'Other',
         params: {'seed': 9},
       );
       expect(
-        () => dubbing.assign(dubbing.lines, voice),
+        () => dubbing.assign(dubbing.lines, choice),
         throwsA(isA<UserMessage>()),
       );
-      dubbing.assign([dubbing.lines.first], voice);
+      dubbing.assign([dubbing.lines.first], choice);
       await tap(tester, find.text(t.common.cancel));
       final after = Script.open(file);
       expect(after.lines.first.text, 'Gamma.');
@@ -1360,7 +1360,7 @@ void main() {
       state: TrainingState.ready,
       recommended: false,
     );
-    final names = voicesOf([best(10), best(20)]).map((voice) => voice.name);
+    final names = entriesOf([best(10), best(20)]).map((entry) => entry.name);
 
     expect(names.toSet(), hasLength(2));
   });
@@ -1484,14 +1484,11 @@ void main() {
 
     expect(await dialog, hasLength(3));
     expect(api.trainingImports.map((r) => (r.path, r.baseModel)), [
-      ('C:/runs/voice', 'irodori-v5-small'),
+      ('C:/runs/tone', 'irodori-v5-small'),
       ('C:/runs/unknown', 'irodori-v5-small'),
       ('C:/temp/completed', 'irodori-v5-small'),
     ]);
-    expect(
-      api.trainingImports.first.name,
-      'voice · ${t.training.step(n: 200)}',
-    );
+    expect(api.trainingImports.first.name, 'tone · ${t.training.step(n: 200)}');
     expect(tester.takeException(), isNull);
   });
 
@@ -1499,7 +1496,7 @@ void main() {
     api.training = TrainingScan(
       root: 'C:/runs',
       unreadable: const [],
-      items: [_item('voice', recommended: true)],
+      items: [_item('tone', recommended: true)],
     );
     await _openStudio(tester, const Size(1360, 1000));
     await _navigate(tester, Destination.library);
@@ -1514,7 +1511,7 @@ void main() {
     await tester.tap(find.text(t.common.cancel));
     await tester.pumpAndSettle();
     expect(api.trainingImports, hasLength(1));
-    expect(find.text(t.training.titleVoice), findsOneWidget);
+    expect(find.text(t.training.titleLora), findsOneWidget);
     expect(find.text(t.problem.cancelled), findsNothing);
 
     api.heldImport = null;
@@ -1527,8 +1524,8 @@ void main() {
     await _openStudio(tester, const Size(1360, 900));
     await _navigate(tester, Destination.library);
     for (final (kinds, title) in [
-      (['lora'], t.training.titleVoice),
-      (['qwen3_lora', 'qwen3_lora'], t.training.titleVoice),
+      (['lora'], t.training.titleLora),
+      (['qwen3_lora', 'qwen3_lora'], t.training.titleLora),
       (['gpt_condition'], t.training.titleCondition),
       (['speaker_embedding'], t.training.titleSpeaker),
       (['s2mel_lora', 'gpt_condition'], t.training.titleBoth),
@@ -1670,9 +1667,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    for (final path in ['adapter_model.bin', '模型.PT', 'voice.zip']) {
+    for (final path in ['adapter_model.bin', '模型.PT', 'tone.zip']) {
       await drop('C:/runs/$path');
-      expect(find.text(t.training.titleVoice), findsOneWidget, reason: path);
+      expect(find.text(t.training.titleLora), findsOneWidget, reason: path);
       await tester.tap(find.text(t.common.cancel));
       await tester.pumpAndSettle();
     }
@@ -1722,7 +1719,7 @@ void main() {
     expect(find.text(t.models.converting), findsOneWidget);
   });
 
-  testWidgets('without a usable model the guide leads to a voice', (
+  testWidgets('without a usable model the guide leads to speech', (
     tester,
   ) async {
     const missing = EngineModel(
@@ -2139,7 +2136,7 @@ void main() {
     expect(find.textContaining('{'), findsNothing);
   });
 
-  test('voices of several runs are left for the user to tick', () {
+  test('results of several runs are left for the user to tick', () {
     TrainingItem item(String group, {bool recommended = false}) => TrainingItem(
       path: 'C:/runs/$group',
       kind: 'lora',
@@ -2154,9 +2151,9 @@ void main() {
       recommended: recommended,
     );
     final first = item('a', recommended: true);
-    expect(voicesOf([first]).single.checked, isTrue);
+    expect(entriesOf([first]).single.checked, isTrue);
     expect(
-      voicesOf([first, item('b', recommended: true)]).map((v) => v.checked),
+      entriesOf([first, item('b', recommended: true)]).map((v) => v.checked),
       [false, false],
     );
   });
@@ -2269,7 +2266,7 @@ final _training = TrainingScan(
   root: 'C:/runs',
   unreadable: const [_longPath],
   items: [
-    _item('voice', recommended: true, step: 200),
+    _item('tone', recommended: true, step: 200),
     _item('unknown', state: TrainingState.needsBase, base: null),
     _item(
       'speaker',

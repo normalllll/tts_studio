@@ -8,11 +8,11 @@ import 'package:tts_studio/app/frost_config.dart';
 import 'package:tts_studio/engines/models.dart';
 import 'package:tts_studio/intl/translations.g.dart';
 import 'package:tts_studio/production/actions.dart';
+import 'package:tts_studio/production/choice.dart';
+import 'package:tts_studio/production/choice_menu.dart';
 import 'package:tts_studio/production/lab.dart';
 import 'package:tts_studio/production/logic.dart';
 import 'package:tts_studio/production/script.dart';
-import 'package:tts_studio/production/voice_menu.dart';
-import 'package:tts_studio/production/voices.dart';
 import 'package:tts_studio/production/widgets.dart';
 import 'package:tts_studio/shared/steady.dart';
 
@@ -436,7 +436,7 @@ class _BatchTools extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = t.production;
     final icons = FrostIconSet.of(context);
-    final library = ref.watch(voiceLibraryProvider);
+    final library = ref.watch(choiceLibraryProvider);
     final chosen = dubbing.selected;
     final busy = dubbing.busy;
     final assignable = dubbing.assignable(chosen);
@@ -491,15 +491,16 @@ class _BatchTools extends ConsumerWidget {
       ),
     ];
     final end = [
-      VoiceMenu(
-        title: l.changeVoice,
-        current: VoiceChoice.of(first, library.labelOf(first)),
-        onChosen: (voice) => changeVoice(context, ref, dubbing, chosen, voice),
-        saveLabel: l.saveVoiceOf(n: dubbing.lines.indexOf(first) + 1),
-        onSave: () => saveVoice(ref, first),
+      ChoiceMenu(
+        title: l.changeChoice,
+        current: SpeechChoice.of(first, library.labelOf(first)),
+        onChosen: (choice) =>
+            changeChoice(context, ref, dubbing, chosen, choice),
+        saveLabel: l.saveChoiceOf(n: dubbing.lines.indexOf(first) + 1),
+        onSave: () => saveChoice(ref, first),
         builder: (context, focus, toggle) => FrostButton(
           icon: AppIcons.library,
-          label: l.changeVoice,
+          label: l.changeChoice,
           tooltip: dubbing.batch == null || assignable ? null : l.heldLines,
           chevron: FrostButtonChevron.down,
           size: FrostControlSize.compact,

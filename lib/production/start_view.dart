@@ -78,7 +78,7 @@ class _StartViewState extends ConsumerState<StartView> {
                 children: [
                   for (final (i, (icon, label)) in [
                     (icons.textFormat, l.stepPaste),
-                    (AppIcons.library, l.stepVoices),
+                    (AppIcons.library, l.stepChoices),
                     (AppIcons.generate, l.stepGenerate),
                     (icons.play, l.stepListen),
                     (AppIcons.export, l.stepExport),
