@@ -66,6 +66,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: false
+  assets:
+    - assets/app_icon.png
   fonts:
     - family: NotoSansSC
       fonts:

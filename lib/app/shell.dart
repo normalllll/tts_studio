@@ -49,7 +49,7 @@ class StudioShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final startup = ref.watch(startupProvider);
     final brand = FrostShellBrand(
-      icon: FrostIcon(AppIcons.generate),
+      icon: Image.asset('assets/app_icon.png', width: 24, height: 24),
       label: 'TTS Studio',
     );
     final expanded = ref.watch(sidebarExpandedProvider);
